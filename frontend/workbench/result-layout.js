@@ -300,13 +300,15 @@
         N("span", null, "Coverage"),
         N("b", null, cov.attempted ? cov.pct + "%" : "—"),
         N("small", null, cov.attempted
-          ? fmtCount(cov.answered) + " of " + fmtCount(cov.attempted) + " " + (cov.attempted === 1 ? c.unit[0] : unit) + " checked gave a definite answer"
+          ? fmtCount(cov.answered) + " of " + fmtCount(cov.attempted) + " " + (cov.attempted === 1 ? c.unit[0] : unit) + " checked gave a definite answer" + (c.notChecked ? " \u00b7 " + fmtCount(c.notChecked) + " not checked" : "")
           : c.total ? "Nothing was checked online; " + plural(c.notChecked, c.unit[0], unit) + " not checked" : "No sources ran"),
       );
+      // The bar shows the checked sources only, so its filled share matches
+      // the coverage percentage; skipped sources are counted in the label.
       const track = N("div", "rv-coverage-track");
       track.setAttribute("role", "img");
-      track.setAttribute("aria-label", `${c.found} found, ${c.notFound} not found, ${c.unknown} unknown, ${c.notChecked} not checked of ${c.total} ${unit}`);
-      for (const [key, value] of [["found", c.found], ["not-found", c.notFound], ["unknown", c.unknown], ["not-checked", c.notChecked]]) {
+      track.setAttribute("aria-label", `${c.found} found, ${c.notFound} not found, ${c.unknown} unknown of ${cov.attempted} checked; ${c.notChecked} not checked of ${c.total} ${unit}`);
+      for (const [key, value] of [["found", c.found], ["not-found", c.notFound], ["unknown", c.unknown]]) {
         if (!value) continue;
         const seg = N("i", "rv-seg rv-seg-" + key);
         seg.style.flexGrow = String(value);

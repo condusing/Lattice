@@ -29,5 +29,6 @@ jobs:
           tests/lattice-security-boundaries.cjs tests/lattice-modules-email-username.cjs
           tests/lattice-modules-phone-ip.cjs tests/lattice-modules-crypto-text-image-deep.cjs
           tests/lattice-graph-reliability.cjs tests/lattice-launch.cjs tests/lattice-legal.cjs
+          tests/lattice-desktop-fixes.cjs
       - name: Legal pages match docs
         run: node tools/build-legal.cjs --check

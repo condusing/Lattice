@@ -7,7 +7,7 @@
   // full; they do not raise the load on any single site.
   const CATALOG_WORKERS = 12;
   const VARIANT_LIMIT = 6;
-  const HOLEHE_SETUP = "Holehe is optional. Install Python 3.11.5 or newer from python.org (tick \u201cAdd python.exe to PATH\u201d), then run start.bat again: it installs Holehe offline into .lattice-holehe from vendor/holehe. Restart Lattice afterwards. Until then the email registration checks stay unknown, not negative.";
+  const HOLEHE_SETUP = "Holehe is optional. Install Python 3.11.5 or newer (on Windows, from python.org with \u201cAdd python.exe to PATH\u201d ticked), then run start.bat or start.sh again: it installs Holehe into .lattice-holehe from vendor/holehe. Restart Lattice afterwards. Until then the email registration checks stay unknown, not negative.";
 
   async function runPool(items, workers, signal, task) {
     let i = 0;

@@ -1,0 +1,27 @@
+/* Lattice — results focus after a lookup.
+   When a lookup finishes the welcome text, the lookup picker and the form
+   fold into one summary bar. Folding applies only while results are on
+   screen, so the form can never disappear with nothing in its place. */
+
+.content.wb-results-focus:has(> #results:not([hidden])) > .welcome,
+.content.wb-results-focus:has(> #results:not([hidden])) > .section-heading,
+.content.wb-results-focus:has(> #results:not([hidden])) > #module-grid,
+.content.wb-results-focus:has(> #results:not([hidden])) > #search-panel { display: none !important; }
+
+.run-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+  margin: 0 0 18px; padding: 14px 18px; min-width: 0; scroll-margin-top: 76px;
+  background: var(--surface, #fff); color: var(--text, #1d1d1f); border-radius: var(--r-card, 18px); box-shadow: var(--sh-card, none); }
+.run-summary[hidden], .content:has(> #results[hidden]) > .run-summary { display: none !important; }
+.run-summary-main { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1 1 260px; }
+.run-summary-module { flex: none; padding: 3px 10px; border-radius: var(--r-pill, 999px); background: var(--accent-soft, rgba(0,113,227,.08));
+  color: var(--accent-strong, #0066cc); font-size: 12px; font-weight: 600; line-height: 18px; }
+.run-summary-query { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; color: var(--text, #1d1d1f); }
+.run-summary-actions { display: flex; gap: 8px; flex: none; }
+.run-summary-actions button { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .run-summary { padding: 12px 14px; margin-bottom: 14px; }
+  .run-summary-main { flex-basis: 100%; }
+  .run-summary-actions { width: 100%; }
+  .run-summary-actions button { flex: 1 1 0; }
+}

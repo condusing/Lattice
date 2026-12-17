@@ -54,3 +54,44 @@ test('email, domain, IP, username and wallet leads each run their own module',as
     assert.deepEqual(errors,[]);
   }finally{await c.close();}
 });
+
+test('generated guesses stay out of Leads and Bridges until shown, then carry a Guess badge',async()=>{
+  const c=await browser.newContext({locale:'en-US'}),p=await c.newPage(),errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+  try{
+    await p.goto(base+'#workbench');await p.locator('#module-nav').waitFor({state:'visible'});
+    await p.waitForFunction(()=>window.LatticeInsights?.getHistoryAccess()==='held');
+    await p.evaluate(()=>{const a=window.LatticeInsights,now=Date.now();
+      const perm=(about,list)=>({name:'Local address permutation candidates',endpoint:'local generation; no request is made',status:'ok',ok:true,data:{about,candidates:list,note:'Locally generated sibling-address candidates.'}});
+      const mk=(id,q,text,list,at)=>({id,source:'email',query:q,status:'partial',completedAt:new Date(at).toISOString(),data:{local:{},notes:[],links:[],sources:[{name:'Synthetic profile source',status:'ok',ok:true,data:{profile:text,displayName:'Synthetic'}},perm(q,list)]}});
+      a.recordCompleted(mk('g-a','first@example.com','reported handle @alexr_demo and mail reported@example.org',['guessone@example.com','reported@example.org'],now-7200e3));
+      a.recordCompleted(mk('g-b','second@example.com','reported handle @alexr_demo',['guessone@example.com','guesstwo@example.com'],now-3600e3));
+      a.setView('leads');});
+    const values=async(sel)=>p.locator(sel).evaluateAll(els=>els.map(e=>e.textContent.trim()));
+    let leads=await values('.lx-row .lx-value'),bridges=await values('.lx-bridge b');
+    assert.ok(leads.includes('reported@example.org'),'a value a provider reported stays a lead even when it was also guessed');
+    assert.ok(leads.includes('alexr_demo'));
+    assert.ok(!leads.some(v=>/^guess/.test(v)),'guesses hidden from Leads by default: '+leads.join(', '));
+    assert.ok(!bridges.some(v=>/^guess/.test(v)),'guesses hidden from Bridges by default');
+    assert.ok(bridges.includes('alexr_demo'));
+    assert.equal(await p.locator('.lx-guess').count(),0);
+    const toggle=p.locator('[data-lead-guesses]');
+    assert.ok(await toggle.isVisible(),'the Show generated guesses toggle is visible');
+    assert.equal(await toggle.isChecked(),false);
+    await toggle.check();
+    leads=await values('.lx-row .lx-value');bridges=await values('.lx-bridge b');
+    assert.ok(leads.includes('guessone@example.com')&&leads.includes('guesstwo@example.com'),'guesses listed when shown');
+    assert.ok(bridges.includes('guessone@example.com'),'a guess shared by two subjects is a bridge only when shown');
+    for(const v of ['guessone@example.com','guesstwo@example.com']){
+      const row=p.locator('.lx-row').filter({has:p.locator('.lx-value',{hasText:v})});
+      assert.equal(await row.locator('.lx-guess').textContent(),'Guess',v+' has a Guess badge');
+    }
+    const confirmed=p.locator('.lx-row').filter({has:p.locator('.lx-value',{hasText:'reported@example.org'})});
+    assert.equal(await confirmed.locator('.lx-guess').count(),0,'reported values never carry the Guess badge');
+    assert.equal(await p.locator('.lx-bridge').filter({hasText:'guessone@example.com'}).locator('.lx-guess').count(),1);
+    await p.locator('[data-lead-guesses]').uncheck();
+    assert.ok(!(await values('.lx-row .lx-value')).some(v=>/^guess/.test(v)),'hidden again when turned off');
+    assert.deepEqual(errors,[]);
+  }finally{await c.close();}
+});

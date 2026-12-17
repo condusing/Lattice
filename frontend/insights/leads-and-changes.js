@@ -60,6 +60,37 @@
     return out;
   };
 
+  // The same entities, each marked guess:true when it appears only in parts
+  // Lattice generated (variants, permutations, catalog candidates, guessed
+  // pivots) and never in what a provider reported or Lattice observed.
+  const provenanceCache = new WeakMap();
+  const entitiesFrom = (value, extract) => {
+    let blob = "";
+    try { blob = JSON.stringify(value || {}); } catch (_) { blob = ""; }
+    const ents = extract(blob.slice(0, 80000)) || {}, out = new Map();
+    Object.keys(KIND).forEach((k) => (Array.isArray(ents[k]) ? ents[k] : []).forEach((v) => {
+      const [type, label, mod] = KIND[k];
+      if (type === "domain" && PROVIDER_HOSTS.test(v)) return;
+      const key = norm(type, v);
+      if (!out.has(key)) out.set(key, { key, type, value: String(v).trim(), label, module: mod });
+    }));
+    return out;
+  };
+  __lattice_env.runEntitiesWithProvenance = function runEntitiesWithProvenance(r) {
+    if (!r || typeof r !== "object") return [];
+    if (provenanceCache.has(r)) return provenanceCache.get(r);
+    const extract = window.LatticeEngine?.extractEntities, split = window.LatticeLeadProvenance?.splitFindings;
+    let out = [];
+    if (typeof extract === "function" && typeof split === "function") {
+      const parts = split(r.findings || {});
+      const reported = entitiesFrom(parts.reported, extract), guessed = entitiesFrom(parts.guessed, extract);
+      out = [...reported.values()].map((e) => ({ ...e, guess: false }))
+        .concat([...guessed.values()].filter((e) => !reported.has(e.key)).map((e) => ({ ...e, guess: true })));
+    } else out = __lattice_env.runEntities(r).map((e) => ({ ...e, guess: false }));
+    provenanceCache.set(r, out);
+    return out;
+  };
+
   __lattice_env.findingSources = function findingSources(r) {
     const s = new Set();
     ["observed", "exposure", "candidates"].forEach((k) => (Array.isArray(r?.findings?.[k]) ? r.findings[k] : []).forEach((f) => { if (f && f.source) s.add(String(f.source)); }));
@@ -75,10 +106,12 @@
     runs.forEach((r) => {
       const own = queryType(r) && r.query ? norm(queryType(r), r.query) : "";
       const exposureBlob = (() => { try { return JSON.stringify(r.findings?.exposure || []); } catch (_) { return ""; } })();
-      __lattice_env.runEntities(r).forEach((e) => {
+      __lattice_env.runEntitiesWithProvenance(r).forEach((e) => {
         if (e.key === own) return;
         let x = map.get(e.key);
-        if (!x) { x = { ...e, runs: [], subjects: new Set(), first: Infinity, last: 0, exposure: false }; map.set(e.key, x); }
+        if (!x) { x = { ...e, guess: true, runs: [], subjects: new Set(), first: Infinity, last: 0, exposure: false }; map.set(e.key, x); }
+        // One reported or observed mention anywhere makes it a finding.
+        if (!e.guess) x.guess = false;
         if (!x.runs.includes(r)) x.runs.push(r);
         x.subjects.add(subjectKey(r));
         const t = Number(r.at) || 0;
@@ -86,12 +119,18 @@
         if (exposureBlob && exposureBlob.includes(e.value)) x.exposure = true;
       });
     });
-    const all = [...map.values()].map((x) => ({ ...x, searched: searched.has(x.key), weight: x.subjects.size * 3 + x.runs.length + (x.exposure ? 2 : 0) }));
-    const leads = all.filter((x) => !x.searched).sort((a, b) => b.weight - a.weight || b.last - a.last);
-    const bridges = all.filter((x) => x.subjects.size >= 2).sort((a, b) => b.subjects.size - a.subjects.size || b.runs.length - a.runs.length);
+    // Generated guesses stay out of Leads and Bridges unless the reviewer
+    // turns on "Show generated guesses"; then they carry a Guess badge.
+    const showGuesses = __lattice_env.leadsShowGuesses === true;
+    const visible = window.LatticeLeadProvenance?.visibleLeads || ((items, show) => items.filter((x) => show || x.guess !== true));
+    const everything = [...map.values()].map((x) => ({ ...x, searched: searched.has(x.key), weight: x.subjects.size * 3 + x.runs.length + (x.exposure ? 2 : 0) }));
+    const all = visible(everything, showGuesses);
+    const leads = all.filter((x) => !x.searched).sort((a, b) => (a.guess === b.guess ? 0 : a.guess ? 1 : -1) || b.weight - a.weight || b.last - a.last);
+    const bridges = all.filter((x) => x.subjects.size >= 2).sort((a, b) => (a.guess === b.guess ? 0 : a.guess ? 1 : -1) || b.subjects.size - a.subjects.size || b.runs.length - a.runs.length);
     const byType = {};
     leads.forEach((x) => { byType[x.type] = (byType[x.type] || 0) + 1; });
-    return { runs, leads, bridges, all, byType, explored: all.filter((x) => x.searched).length };
+    const guessCount = everything.filter((x) => x.guess === true && (!x.searched || x.subjects.size >= 2)).length;
+    return { runs, leads, bridges, all, byType, explored: all.filter((x) => x.searched).length, guessCount, showGuesses };
   };
 
   // Phone leads are stored as they appeared in findings ("+1 202-555-0147",
@@ -153,6 +192,7 @@
       '<li class="lx-row">' +
         '<div class="lx-strength" aria-hidden="true"><span style="--h:' + Math.max(12, Math.round((x.weight / maxW) * 100)) + '%"></span></div>' +
         '<div class="lx-main">' + chip(x.type) + '<b class="lx-value" title="' + esc(x.value) + '">' + esc(x.value) + "</b>" +
+          (x.guess ? '<span class="lx-flag lx-guess" title="Generated by Lattice (variant, permutation, catalog candidate or guessed pivot). No provider reported it.">Guess</span>' : "") +
           (x.exposure ? '<span class="lx-flag">In exposure context</span>' : "") +
           '<small>' + x.runs.length + " run" + (x.runs.length === 1 ? "" : "s") + " · " + x.subjects.size + " subject" + (x.subjects.size === 1 ? "" : "s") + " · last seen " + esc(day(x.last)) + "</small></div>" +
         '<div class="lx-actions"><button type="button" class="lx-btn" data-lead-runs="' + i + '">Where</button>' +
@@ -161,8 +201,8 @@
           '<button type="button" class="lx-run" data-select-run="' + esc(r.id) + '"><span>' + esc(moduleLabel(r.module)) + '</span>' + esc(String(r.query || "Lookup").slice(0, 60)) + '<small>' + esc(stamp(r.at)) + "</small></button>").join("") + "</div>" +
       "</li>").join("");
     const bridges = m.bridges.slice(0, 6).map((x) => {
-      const subs = [...x.subjects].slice(0, 4).map((s) => { const [mod, q] = s.split("|"); return '<span class="lx-sub"><i>' + esc(moduleLabel(mod)) + "</i>" + esc(q.slice(0, 40)) + "</span>"; }).join('<span class="lx-link" aria-hidden="true"></span>');
-      return '<li class="lx-bridge"><div>' + chip(x.type) + "<b>" + esc(x.value) + '</b></div><div class="lx-subs">' + subs + "</div></li>";
+      const subs = [...x.subjects].slice(0, 4).map((s) => { const i = s.indexOf("|"), mod = s.slice(0, i), q = s.slice(i + 1); return '<span class="lx-sub"><i>' + esc(moduleLabel(mod)) + '</i><span class="lx-sub-q" title="' + esc(q) + '">' + esc(q.slice(0, 80)) + "</span></span>"; }).join('<span class="lx-link" aria-hidden="true"></span>') + (x.subjects.size > 4 ? '<span class="lx-sub lx-sub-more">+' + (x.subjects.size - 4) + " more</span>" : "");
+      return '<li class="lx-bridge' + (x.guess ? " is-guess" : "") + '"><div>' + chip(x.type) + '<b title="' + esc(x.value) + '">' + esc(x.value) + "</b>" + (x.guess ? '<span class="lx-flag lx-guess" title="Generated by Lattice. No provider reported it.">Guess</span>' : "") + '</div><div class="lx-subs">' + subs + "</div></li>";
     }).join("");
     __lattice_env._leadRows = list;
     return head +
@@ -172,6 +212,8 @@
         '<div class="lx-stat lx-frontier"><div class="lx-frontier-top"><strong>' + pct + '%</strong><span>of mentioned identifiers explored</span></div>' +
           '<div class="lx-frontier-bar" role="img" aria-label="' + esc(m.explored + " explored of " + m.all.length) + '"><span class="lx-explored" style="flex:' + m.explored + '"></span>' + seg + "</div></div>" +
       "</section>" +
+      '<div class="lx-guess-bar"><label class="lx-guess-toggle"><input type="checkbox" data-lead-guesses' + (m.showGuesses ? " checked" : "") + '> Show generated guesses</label>' +
+        '<small>' + (m.guessCount ? m.guessCount + " generated guess" + (m.guessCount === 1 ? "" : "es") + (m.showGuesses ? " shown with a Guess badge" : " hidden") : "No generated guesses in saved findings") + ' · variants, permutations, catalog candidates and guessed pivots that no provider reported</small></div>' +
       '<div class="lx-layout"><section class="insight-panel"><div class="insight-panel-head"><h2>Next to look up</h2>' +
         '<div class="lx-filters" role="group" aria-label="Filter leads">' + ["all"].concat(types).map((t) => '<button type="button" data-lead-filter="' + t + '" aria-pressed="' + (filter === t) + '">' + (t === "all" ? "All" : esc(TYPE_LABEL[t])) + (t === "all" ? "" : " " + m.byType[t]) + "</button>").join("") + "</div></div>" +
         '<div class="insight-panel-body">' + (rows ? '<ol class="lx-list">' + rows + "</ol>" : '<p class="insight-footnote">Every identifier your saved findings mention has been looked up.</p>') +
@@ -183,6 +225,7 @@
 
   __lattice_env.bindLeads = function bindLeads() {
     __lattice_env.$$("[data-lead-filter]").forEach((b) => b.addEventListener("click", () => { __lattice_env.leadsFilter = b.dataset.leadFilter; __lattice_env.render(); }));
+    __lattice_env.$$("[data-lead-guesses]").forEach((b) => b.addEventListener("change", () => { __lattice_env.leadsShowGuesses = b.checked === true; __lattice_env.render(); }));
     __lattice_env.$$("[data-lead-runs]").forEach((b) => b.addEventListener("click", () => {
       const box = __lattice_env.$('[data-lead-where="' + b.dataset.leadRuns + '"]');
       if (box) { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); }
@@ -214,7 +257,7 @@
   };
 
   __lattice_env.diffRuns = function diffRuns(a, b) {
-    const ea = new Map(__lattice_env.runEntities(a).map((e) => [e.key, e])), eb = new Map(__lattice_env.runEntities(b).map((e) => [e.key, e]));
+    const ea = new Map(__lattice_env.runEntitiesWithProvenance(a).map((e) => [e.key, e])), eb = new Map(__lattice_env.runEntitiesWithProvenance(b).map((e) => [e.key, e]));
     const sa = __lattice_env.findingSources(a), sb = __lattice_env.findingSources(b);
     const cov = (r) => __lattice_env.riskCoverageCounts ? __lattice_env.riskCoverageCounts(r) : { data: Number(r.data) || 0, empty: Number(r.empty) || 0, failed: Number(r.unavailable) || 0, notRun: Number(r.notChecked) || 0 };
     const ca = cov(a), cb = cov(b);
@@ -263,7 +306,7 @@
       return '<button type="button" class="cx-subject" data-change-subject="' + esc(s.key) + '" aria-pressed="' + (s.key === sel.key) + '"><span class="cx-subj-mod">' + esc(moduleLabel(mod)) + '</span><b>' + esc(last.query || q) + '</b><small>' + s.runs.length + " runs · " + esc(day(last.at)) + "</small>" +
         '<span class="cx-badge">' + (dd.appeared.length ? '<i class="is-up">+' + dd.appeared.length + "</i>" : "") + (dd.gone.length ? '<i class="is-down">\u2212' + dd.gone.length + "</i>" : "") + (!dd.appeared.length && !dd.gone.length ? '<i>No change</i>' : "") + "</span></button>";
     }).join("");
-    const ents = (arr, cls, empty) => arr.length ? '<ul class="cx-ents">' + arr.slice(0, 24).map((e) => '<li class="' + cls + '">' + chip(e.type) + '<span title="' + esc(e.value) + '">' + esc(e.value) + "</span></li>").join("") + (arr.length > 24 ? '<li class="cx-more">and ' + (arr.length - 24) + " more</li>" : "") + "</ul>" : '<p class="cx-none">' + empty + "</p>";
+    const ents = (arr, cls, empty) => arr.length ? '<ul class="cx-ents">' + arr.slice(0, 24).map((e) => '<li class="' + cls + '">' + chip(e.type) + '<span title="' + esc(e.value) + '">' + esc(e.value) + "</span>" + (e.guess ? '<span class="lx-flag lx-guess" title="Generated by Lattice. No provider reported it.">Guess</span>' : "") + "</li>").join("") + (arr.length > 24 ? '<li class="cx-more">and ' + (arr.length - 24) + " more</li>" : "") + "</ul>" : '<p class="cx-none">' + empty + "</p>";
     const srcs = (arr, sign) => arr.map((s) => '<span class="cx-src ' + (sign > 0 ? "is-up" : "is-down") + '">' + (sign > 0 ? "+ " : "\u2212 ") + esc(s) + "</span>").join("");
     const covRow = (label, x, y, key) => '<div class="cx-cov"><span>' + label + "</span><b>" + x[key] + " \u2192 " + y[key] + "</b></div>";
     return head +

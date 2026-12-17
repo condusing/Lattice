@@ -42,12 +42,14 @@
       __lattice_env.nav.append(
         divider,
         history,
-        __lattice_env.navButton("Analytics", "analytics"),
+        // Risk Intelligence and Cases sit near the top of Review so they stay
+        // in view on short desktop windows, where the rail scrolls.
         __lattice_env.navButton("Findings", "findings"),
-        __lattice_env.navButton("Leads", "leads"),
-        __lattice_env.navButton("Changes", "changes"),
         __lattice_env.navButton("Risk Intelligence", "risk"),
         __lattice_env.navButton("Cases", "cases"),
+        __lattice_env.navButton("Leads", "leads"),
+        __lattice_env.navButton("Changes", "changes"),
+        __lattice_env.navButton("Analytics", "analytics"),
         __lattice_env.navButton("Provider health", "health"),
       );
     }

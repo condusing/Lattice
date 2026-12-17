@@ -35,7 +35,7 @@ html[data-lattice-theme] .rv .rv-status { order: -1; height: 26px; display: inli
 html[data-lattice-theme] .rv .rv-status.warning { background: var(--warning-soft); color: var(--warning); }
 html[data-lattice-theme] .rv .rv-status::first-letter { text-transform: uppercase; }
 
-html[data-lattice-theme] .rv .rv-overview { padding: 0 22px 18px; display: grid; gap: 14px; }
+html[data-lattice-theme] .rv .rv-overview { padding: 0 22px 18px; display: grid; gap: 14px; background: transparent; box-shadow: none; border-radius: 0; }
 html[data-lattice-theme] .rv .rv-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 html[data-lattice-theme] .rv .rv-count { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--surface-3); border: 0; box-shadow: none; }
 html[data-lattice-theme] .rv .rv-count b { font: 650 22px/1.1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--text); }
@@ -49,6 +49,9 @@ html[data-lattice-theme] .rv .rv-coverage-label b { color: var(--text); font-var
 html[data-lattice-theme] .rv .rv-coverage-label small { color: var(--text-3); font-size: 12px; }
 html[data-lattice-theme] .rv .rv-coverage-track { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 999px; background: var(--track); }
 html[data-lattice-theme] .rv .rv-seg { display: block; flex: 1 1 0; min-width: 4px; height: 100%; }
+html[data-lattice-theme] .rv .rv-seg:first-child { border-radius: 999px 0 0 999px; }
+html[data-lattice-theme] .rv .rv-seg:last-child { border-radius: 0 999px 999px 0; }
+html[data-lattice-theme] .rv .rv-seg:only-child { border-radius: 999px; }
 html[data-lattice-theme] .rv .rv-seg-found { background: var(--accent); }
 html[data-lattice-theme] .rv .rv-seg-not-found { background: var(--text-3); opacity: .55; }
 html[data-lattice-theme] .rv .rv-seg-unknown { background: var(--warning); opacity: .8; }
@@ -85,6 +88,11 @@ html[data-lattice-theme] .rv .rv-more-body > .result-section > h3 { font-size: 1
 html[data-lattice-theme] .rv .field-row { display: grid; grid-template-columns: minmax(110px, 200px) minmax(0, 1fr); gap: 4px 16px; padding: 7px 0; }
 html[data-lattice-theme] .rv .field-name { color: var(--text-3); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 html[data-lattice-theme] .rv .field-value { min-width: 0; font-size: 13px; color: var(--text-body); overflow-wrap: anywhere; word-break: break-word; }
+/* desktop round: Image metadata rows align on one baseline, wrap long values, and keep Copy at the row's end */
+html[data-lattice-theme] .rv [data-result-more="image-metadata"] .field-row { align-items: baseline; padding: 8px 0; }
+html[data-lattice-theme] .rv [data-result-more="image-metadata"] .field-name { line-height: 1.45; overflow-wrap: anywhere; }
+html[data-lattice-theme] .rv [data-result-more="image-metadata"] .field-row:not(.field-complex) > .field-value { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; line-height: 1.45; }
+html[data-lattice-theme] .rv [data-result-more="image-metadata"] .field-value > .copy-field-btn { flex: none; margin-left: auto; }
 html[data-lattice-theme] .rv .item-card { min-width: 0; }
 
 /* ---------- 3. Sources ---------- */

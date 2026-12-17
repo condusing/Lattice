@@ -108,6 +108,8 @@
       __lattice_env.filter = "all";
       __lattice_env.renderResult(result);
       __lattice_env.$("results").hidden = false;
+      // Move to the results: fold the picker and form into a summary bar.
+      __lattice_env.collapseToResults?.(result, val);
       if (result.error) {
         __lattice_env.$("form-error").textContent = result.error;
         __lattice_env.$("form-error").hidden = false;

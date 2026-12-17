@@ -56,3 +56,8 @@ Earlier baseline assertions expecting outdated pin disclosures were updated to t
 
 - `lattice-core.cjs` — offline: entity graph model (typed dedupe, Deep Dive and per-run builders, cross-run bridges, case nodes, exports, layouts), input normalization, text-extraction fixes, typed case validation, Local-only wiring, BYOK settings structure, the no-credential-contents rule (no stealer-log requests; IntelBase allowlist drops passwords, hashes and cookies), asset allowlist and docs cleanup.
 
+## Results focus and generated guesses
+
+- `lattice-desktop-fixes.cjs` — offline: the results summary-bar helpers, the generated-guess split used by Leads and Bridges (local permutations, handle variants, catalog candidates and Deep Dive guessed pivots are guesses; provider-reported values are not), sidebar order for Risk Intelligence and Cases, the dark status-dot token, the coverage bar and the cross-platform start copy in the landing Guide and FAQ.
+- `lattice-results-focus.cjs` — Chromium: after a lookup in each of the eight modules the picker and form fold into a summary bar and the results come into view, at 1280px and 390px with no horizontal overflow; Edit search, New search, module choice and the result header's New lookup reopen the form; Risk Intelligence and Cases stay in view in the sidebar on short desktop windows.
+- `lattice-insights-leads.cjs` also checks that generated guesses stay out of Leads and Bridges until "Show generated guesses" is on, and then carry a Guess badge.

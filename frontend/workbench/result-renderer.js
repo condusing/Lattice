@@ -227,6 +227,7 @@
     newLookup.onclick = () => {
       const form = __lattice_env.$("search-panel"), input = __lattice_env.$("target-input");
       root.hidden = true;
+      __lattice_env.expandSearch?.();
       if (form) form.hidden = false;
       __lattice_env.$("empty-state").hidden = true;
       form?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth", block: "start" });
@@ -280,7 +281,9 @@
       const md = local.metadataSummary;
       const [d, b] = __lattice_env.resultDisclosure("Image metadata", "image-metadata", Object.keys(md).length, true);
       const flat = {};
-      for (const [k, v] of Object.entries(md)) flat[__lattice_env.nice(k)] = v && typeof v === "object" && "value" in v ? (v.value ?? "Not present") + (v.source ? " · " + v.source : "") : v;
+      // Field names read as metadata terms (GPS, ISO, UTC), not split camelCase.
+      const metaLabel = (k) => __lattice_env.nice(k).replace(/\b(Gps|Iso|Utc|Iptc|Xmp|Exif)\b/g, (w) => w.toUpperCase()).replace(/\bIds\b/g, "IDs").replace(/\bF Number\b|\bFNumber\b/g, "F-number");
+      for (const [k, v] of Object.entries(md)) flat[metaLabel(k)] = v && typeof v === "object" && "value" in v ? (v.value ?? "Not present") + (v.source ? " · " + v.source : "") : v;
       b.append(__lattice_env.table(flat));
       root.append(d);
     }

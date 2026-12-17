@@ -58,7 +58,7 @@
     }
     if (__lattice_env.$("keyed-config-status")) {
       const configured = ["footprint", "hibp", "intelbase", "github", "hunter", "abstract", "numverify", "veriphone", "shodan", "abuseipdb", "virustotal", "securitytrails"].filter(id => Boolean(__lattice_env.keys[id]));
-      __lattice_env.$("keyed-config-status").textContent = !__lattice_env.isLocal ? "Keyed checks require the local server. Close this file, run start.bat, and use the address it opens." : !__lattice_env.$("opt-keyed")?.checked ? "Keyed checks are disabled for this run." : !configured.length ? "No provider API keys are configured. Add your own keys in Settings; public searches can still run." : `${configured.length} provider key${configured.length === 1 ? "" : "s"} configured; only supported, applicable providers are queried. A configured key does not guarantee access.`;
+      __lattice_env.$("keyed-config-status").textContent = !__lattice_env.isLocal ? "Keyed checks require the local server. Close this file, run start.bat (Windows) or start.sh (macOS, Linux), and use the address it opens." : !__lattice_env.$("opt-keyed")?.checked ? "Keyed checks are disabled for this run." : !configured.length ? "No provider API keys are configured. Add your own keys in Settings; public searches can still run." : `${configured.length} provider key${configured.length === 1 ? "" : "s"} configured; only supported, applicable providers are queried. A configured key does not guarantee access.`;
     }
     if (__lattice_env.$("outbound-notice") && localOnly) {
       __lattice_env.$("outbound-notice").textContent = "Local-only mode: no identifiers, discovered emails or keys are sent to any provider.";

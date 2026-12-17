@@ -566,7 +566,7 @@
             record.message =
               "The local backend rejected this request before any provider was contacted: “" +
               backendMessage +
-              "”. Restart start.bat (or reload this page) and run the lookup again. This is a local configuration issue, not a provider result.";
+              "”. Restart Lattice (or reload this page) and run the lookup again. This is a local configuration issue, not a provider result.";
           } else {
             record.message =
               r.status === 401

@@ -176,13 +176,13 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 <details class="ld-faq-item"><summary>Are my API keys safe?</summary><div><p>By default, keys live only in memory and are gone when you close Lattice. If you tick <b>Remember keys on this device</b>, they are stored in your browser profile until you remove them. Keys never appear in exports or History, and the local server keeps them out of its logs.</p><p>An exported key file holds your keys in plain text. Store it like a password.</p></div></details>
 
-<details class="ld-faq-item"><summary>Does Lattice run on a Mac or Linux?</summary><div><p>Lattice is packaged for Windows. You start it with <code>start.bat</code>, and the Holehe setup is a Windows script. This package has no macOS or Linux launcher.</p></div></details>
+<details class="ld-faq-item"><summary>Does Lattice run on a Mac or Linux?</summary><div><p>Yes. The same folder runs on Windows, macOS and Linux. On Windows, double-click <code>start.bat</code>. On macOS or Linux, open a terminal in the Lattice folder and run <code>./start.sh</code> (or <code>sh start.sh</code>). On any of them you can also run <code>node launch.cjs</code>. Each needs Node.js 20 or newer.</p><p>Lattice was built and tested on Linux. It has not yet been tested on a real Windows or macOS machine, so please report anything that doesn't work there.</p></div></details>
 
-<details class="ld-faq-item"><summary>What is Holehe, and how do I install it?</summary><div><p>Holehe checks whether an email address appears to be registered on a range of sites. Lattice runs it automatically in the Email lookup once it is installed.</p><p>To install it, install Python 3.11.5 or newer from <code>python.org</code> and tick <b>Add python.exe to PATH</b>. Then run <code>start.bat</code> again. It installs Holehe from files bundled with Lattice, with no download. Restart Lattice afterwards. Until Holehe is installed, its checks read as unknown.</p><p>Holehe results are heuristics, not proof of registration. Its checks can send a notice to the owner of the address.</p></div></details>
+<details class="ld-faq-item"><summary>What is Holehe, and how do I install it?</summary><div><p>Holehe checks whether an email address appears to be registered on a range of sites. Lattice runs it automatically in the Email lookup once it is installed.</p><p>To install it, install Python 3.11.5 or newer. On Windows, get it from <code>python.org</code> and tick <b>Add python.exe to PATH</b>. On macOS, use <code>python.org</code> or Homebrew. On Linux, use your package manager (<code>python3</code> and <code>python3-venv</code>). Then start Lattice again with <code>start.bat</code> or <code>./start.sh</code>. It runs <code>install-holehe.bat</code> or <code>install-holehe.sh</code>, which installs Holehe from files bundled with Lattice. Restart Lattice afterwards. Until Holehe is installed, its checks read as unknown.</p><p>Holehe results are heuristics, not proof of registration. Its checks can send a notice to the owner of the address.</p></div></details>
 
 <details class="ld-faq-item"><summary>Why does a lookup take several minutes?</summary><div><p>Username and Email lookups run large catalogs automatically. The username catalogs check hundreds of sites and fetch candidate pages back to verify them. Holehe runs many email modules. Deep Dive runs several rounds of lookups.</p><p>You can click <b>Cancel</b> at any time. Sources that didn't finish read as cancelled, not as negative.</p></div></details>
 
-<details class="ld-faq-item"><summary>How do I update Lattice?</summary><div><p>Lattice has no built-in updater. To update, download the new ZIP, extract all of it to a folder, and run <code>start.bat</code> from there. Your history, pins and cases in <code>state.json</code> are reused.</p><p>Remembered keys are stored in the browser for the Lattice address. If you change the port, export a key file first and import it afterwards.</p></div></details>
+<details class="ld-faq-item"><summary>How do I update Lattice?</summary><div><p>Lattice has no built-in updater. To update, download the new ZIP, extract all of it to a folder, and start it from there with <code>start.bat</code> (Windows) or <code>./start.sh</code> (macOS, Linux). Your history, pins and cases in <code>state.json</code> are reused.</p><p>Remembered keys are stored in the browser for the Lattice address. If you change the port, export a key file first and import it afterwards.</p></div></details>
 
 <details class="ld-faq-item"><summary>What export formats are available?</summary><div><p>A result exports as JSON, redacted JSON, an evidence bundle with a SHA-256 checksum, CSV, TXT, Markdown or an HTML report. <b>Print / PDF</b> opens your browser's print dialog. Any graph exports as Graph JSON, GraphML (for Gephi, yEd and Maltego import) or a link table CSV.</p><p>Only the redacted JSON removes coordinates and credential fields, and that redaction is best effort. API keys are never included.</p></div></details>
 
@@ -194,7 +194,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 <details class="ld-faq-item"><summary>What does a graph transform do?</summary><div><p>A transform loads the selected entity's value into the matching lookup form, such as <b>To Email lookup</b>. It never runs the lookup. You review the form and click the run button yourself.</p></div></details>
 
-<details class="ld-faq-item"><summary>What happens if port 3000 is already in use?</summary><div><p>The console shows <code>Server did not start. If the port is in use, edit PORT.txt and try again.</code> Stop Lattice, change the number in <code>PORT.txt</code> in the Lattice folder, such as to 3001, and run <code>start.bat</code> again.</p></div></details>
+<details class="ld-faq-item"><summary>What happens if port 3000 is already in use?</summary><div><p>The console shows <code>Server did not start. If the port is in use, edit PORT.txt and try again.</code> Stop Lattice, change the number in <code>PORT.txt</code> in the Lattice folder, such as to 3001, and start Lattice again.</p></div></details>
 
 <details class="ld-faq-item"><summary>How do I report a bug?</summary><div><p>Email <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a>. Include the version from <b>Settings</b> &gt; <b>About</b>, the steps that led to the problem, and any message from the console window. Don't send identifiers or results you aren't allowed to share.</p></div></details>
 
@@ -205,7 +205,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       <div class="ld-cta">
         <div class="ld-cta-orb ld-cta-orb-a"></div><div class="ld-cta-orb ld-cta-orb-b"></div>
         <h2>Up and running in a minute.</h2>
-        <ol class="ld-install"><li>Install Node.js 20 or newer.</li><li>Extract the zip to a folder you control.</li><li>Double-click <code>start.bat</code>. The workbench opens in your browser.</li></ol>
+        <ol class="ld-install"><li>Install Node.js 20 or newer.</li><li>Extract the zip to a folder you control.</li><li>Windows: double-click <code>start.bat</code>. macOS or Linux: run <code>./start.sh</code>. The workbench opens in your browser.</li></ol>
         <a class="ld-cta-btn" href="#workbench">Open the workbench</a>
       </div>
       <p class="ld-contact">Questions or a bug? <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a></p>
@@ -228,7 +228,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 <h3>What you need</h3>
 <ul>
-<li>A Windows PC. Lattice ships as a Windows package that you start with <code>start.bat</code>.</li>
+<li>A computer running Windows, macOS or Linux. You start Lattice with <code>start.bat</code> on Windows, or <code>start.sh</code> on macOS and Linux. Lattice was built and tested on Linux; it has not yet been tested on a real Windows or macOS machine.</li>
 <li>Node.js 20 or newer, from <code>nodejs.org</code>. This is required.</li>
 <li>Python 3.11.5 or newer, from <code>python.org</code>. This is optional. Lattice uses it only for the Holehe email checks.</li>
 <li>A modern web browser. Lattice opens in your default browser.</li>
@@ -238,20 +238,20 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <h3>Install Lattice</h3>
 <ol class="gd-steps">
 <li>Install Node.js 20 or newer from <code>nodejs.org</code>. The LTS version is fine.</li>
-<li>Optional: install Python 3.11.5 or newer from <code>python.org</code>. During setup, tick <b>Add python.exe to PATH</b>.</li>
+<li>Optional: install Python 3.11.5 or newer. On Windows, use <code>python.org</code> and tick <b>Add python.exe to PATH</b> during setup. On macOS, use <code>python.org</code> or Homebrew. On Linux, install <code>python3</code> and <code>python3-venv</code> with your package manager.</li>
 <li>Extract the entire ZIP to a folder you control, such as a folder in your Documents. Extract every file. Lattice does not start from inside a ZIP.</li>
 </ol>
 
 <h3>Launch Lattice</h3>
 <ol class="gd-steps">
 <li>Open the folder you extracted.</li>
-<li>Double-click <code>start.bat</code>. A console window titled <b>Lattice - Local Windows server</b> opens.</li>
-<li>The console checks for Node.js, then runs the Holehe setup. If Python is missing, it prints a warning and continues without Holehe.</li>
+<li>Windows: double-click <code>start.bat</code>. A console window titled <b>Lattice - Local Windows server</b> opens. macOS or Linux: open a terminal in the folder and run <code>./start.sh</code> (or <code>sh start.sh</code>). On any system, <code>node launch.cjs</code> starts Lattice without the Holehe setup.</li>
+<li>The launcher checks for Node.js, then runs the Holehe setup (<code>install-holehe.bat</code> or <code>install-holehe.sh</code>). If Python is missing, it prints a warning and continues without Holehe.</li>
 <li>The console prints <code>Starting Lattice 0.0.1 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
-<li>Your browser opens to that address. If it does not open, copy the address from the console into your browser.</li>
-<li>Keep the console window open while you use Lattice. Closing it stops the local server.</li>
+<li>Your browser opens to that address. If it does not open, copy the address from the console or terminal into your browser.</li>
+<li>Keep the console window or terminal open while you use Lattice. Closing it stops the local server.</li>
 </ol>
-<p>To stop Lattice, click the console window and press <kbd>Ctrl</kbd>+<kbd>C</kbd>. The console prints <code>Lattice server stopped.</code> You can then close the window.</p>
+<p>To stop Lattice, click the console window or terminal and press <kbd>Ctrl</kbd>+<kbd>C</kbd>. The console prints <code>Lattice server stopped.</code> You can then close the window.</p>
 <aside class="gd-tip"><b>Tip</b> Lattice uses port 3000 by default. The port is set in <code>PORT.txt</code> in the Lattice folder. If another program uses port 3000, change the number in <code>PORT.txt</code> and start Lattice again.</aside>
 
 <h3>First run</h3>
@@ -1111,8 +1111,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <table class="gd-table">
 <thead><tr><th scope="col">Message</th><th scope="col">What to do</th></tr></thead>
 <tbody>
-<tr><td><code>ERROR: Node.js was not found.</code></td><td>Install Node.js 20 or newer from <code>nodejs.org</code>, then run <code>start.bat</code> again. On a managed computer, ask your administrator.</td></tr>
-<tr><td><code>ERROR: Node.js 20 or newer is required.</code></td><td>Update Node.js, then run <code>start.bat</code> again.</td></tr>
+<tr><td><code>ERROR: Node.js was not found.</code></td><td>Install Node.js 20 or newer from <code>nodejs.org</code>, then start Lattice again. On a managed computer, ask your administrator.</td></tr>
+<tr><td><code>ERROR: Node.js 20 or newer is required.</code></td><td>Update Node.js, then start Lattice again.</td></tr>
 <tr><td><code>ERROR: launch.cjs was not found.</code> or <code>Missing index.html</code></td><td>Extract the entire ZIP, then start from the extracted folder.</td></tr>
 <tr><td><code>Could not read PORT.txt.</code></td><td>Extract all files from the ZIP again.</td></tr>
 <tr><td><code>Invalid port.</code></td><td>Edit <code>PORT.txt</code> so it contains only a number from 1 to 65535.</td></tr>
@@ -1125,12 +1125,12 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <p>Copy the address the console prints, such as <code>http://127.0.0.1:3000/</code>, into your browser.</p>
 
 <h3>The rail says Browser mode</h3>
-<p>You opened <code>index.html</code> directly instead of through <code>start.bat</code>. In this mode, API keys, AI summaries, the username catalogs, Holehe, ExifTool and the FTC check are unavailable, and some providers block requests. Close the page, run <code>start.bat</code>, and use the address it opens.</p>
+<p>You opened <code>index.html</code> directly instead of through <code>start.bat</code> or <code>start.sh</code>. In this mode, API keys, AI summaries, the username catalogs, Holehe, ExifTool and the FTC check are unavailable, and some providers block requests. Close the page, start Lattice with <code>start.bat</code> (Windows) or <code>./start.sh</code> (macOS, Linux), and use the address it opens.</p>
 
 <h3>Holehe doesn't run</h3>
 <ul>
-<li>The console prints <code>WARNING: Holehe needs Python 3.11.5 or newer</code>. Install Python from <code>python.org</code>, tick <b>Add python.exe to PATH</b>, then run <code>start.bat</code> again.</li>
-<li>The console prints <code>WARNING: Holehe installation failed.</code> Check that Python and pip work. Delete the <code>.lattice-holehe</code> folder in the Lattice folder, then run <code>start.bat</code> again.</li>
+<li>The console prints <code>WARNING: Holehe needs Python 3.11.5 or newer</code>. Install Python 3.11.5 or newer (on Windows, from <code>python.org</code> with <b>Add python.exe to PATH</b> ticked; on macOS, <code>python.org</code> or Homebrew; on Linux, <code>python3</code> and <code>python3-venv</code>), then start Lattice again.</li>
+<li>The console prints <code>WARNING: Holehe installation failed.</code> Check that Python and pip work. Delete the <code>.lattice-holehe</code> folder in the Lattice folder, then start Lattice again.</li>
 <li>Restart Lattice after Holehe installs.</li>
 </ul>
 <p>Until Holehe runs, its email checks read as unknown, not negative.</p>
@@ -1276,7 +1276,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     </div>
     <div id="subdomain-option" class="footprint-option" hidden><label><input type="checkbox" id="opt-subdomain"> Probe common subdomains via DNS <span>Optional · bounded dictionary of about 100 common labels</span></label><p>When selected, DNS lookups for common subdomain labels (www, mail, vpn, staging…) prefixed to the queried domain are sent to Google DNS. This is a bounded dictionary, not exhaustive enumeration: unqueried labels stay unknown and an empty result proves nothing. A wildcard-DNS control query runs first; wildcard domains are reported as inconclusive.</p><small>Available for domain targets; sends candidate hostnames to the DNS provider.</small></div>
     <div id="username-variants-option" class="footprint-option" hidden><label><input type="checkbox" id="opt-username-variants"> Also check handle variants <span>Optional · case, separators, common suffixes · up to 6 variants</span></label><p>Variants (john.doe → john_doe, johndoe, john.doe → john, …) are checked with WhatsMyName content markers only and listed separately. A variant match is the weakest signal: another person often holds a similar handle.</p></div>
-    <div id="keyed-option" class="footprint-option" hidden><label><input type="checkbox" id="opt-keyed" aria-describedby="keyed-config-status outbound-notice" checked> Run configured provider checks <span id="keyed-state" aria-live="polite">Enabled</span></label><details class="keyed-details"><summary>About keyed checks</summary><p>When the local server is active, configured provider checks are enabled by default for supported modules. Only providers with configured keys are queried; provider quotas and charges may apply. Uncheck to skip configured provider checks for this run.</p><p id="keyed-config-status"></p><small id="outbound-notice"></small><small id="keyed-mode-note" hidden>Keyed providers require the local server; start Lattice with start.bat.</small></details></div>
+    <div id="keyed-option" class="footprint-option" hidden><label><input type="checkbox" id="opt-keyed" aria-describedby="keyed-config-status outbound-notice" checked> Run configured provider checks <span id="keyed-state" aria-live="polite">Enabled</span></label><details class="keyed-details"><summary>About keyed checks</summary><p>When the local server is active, configured provider checks are enabled by default for supported modules. Only providers with configured keys are queried; provider quotas and charges may apply. Uncheck to skip configured provider checks for this run.</p><p id="keyed-config-status"></p><small id="outbound-notice"></small><small id="keyed-mode-note" hidden>Keyed providers require the local server; start Lattice with start.bat or start.sh.</small></details></div>
     <div id="form-hint" class="form-hint"></div><div id="form-error" class="error" role="alert" hidden></div></form></section>
 <section id="history-panel" class="history-panel" hidden aria-live="polite">
     <div class="panel-heading"><div><span class="section-kicker">Review view · all searches</span><h2>History</h2><p>Saved lookups, newest first. Retention is controlled in History settings.</p></div><div class="panel-badge">HISTORY</div></div>
@@ -1398,6 +1398,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script src="frontend/workbench/catalog-renderers.js"></script>
 <script src="frontend/workbench/provider-renderers.js"></script>
 <script src="frontend/workbench/exports-and-ai.js"></script>
+<script src="frontend/workbench/run-summary.js"></script>
 <script src="frontend/workbench/start.js"></script>
 <script src="frontend/workbench/bootstrap.js"></script>
 <!-- LATTICE_INSIGHTS_LAYER -->
@@ -1413,7 +1414,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script src="frontend/insights/preferences-view.js"></script>
 <script src="frontend/insights/case-graph.js"></script>
 <script src="frontend/insights/cases.js"></script>
-<script src="frontend/insights/leads-and-changes.js"></script><script src="frontend/insights/provider-health.js"></script><script src="frontend/insights/navigation.js"></script>
+<script src="frontend/insights/lead-provenance.js"></script><script src="frontend/insights/leads-and-changes.js"></script><script src="frontend/insights/provider-health.js"></script><script src="frontend/insights/navigation.js"></script>
 <script src="frontend/insights/controller.js"></script>
 <script src="frontend/insights/bootstrap.js"></script>
 <script src="frontend/investigations/model.js"></script><script src="frontend/investigations/ingest.js"></script><script src="frontend/investigations/compare.js"></script><script src="frontend/investigations/dossier.js"></script><script src="frontend/investigations/store.js"></script><script src="frontend/investigations/workspace.js"></script>
@@ -1434,6 +1435,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <link rel="stylesheet" id="lattice-history-timeline" href="frontend/styles/history-timeline.css">
 <link rel="stylesheet" id="lattice-landing-showcase" href="frontend/styles/landing-showcase.css">
 <link rel="stylesheet" id="lattice-legal" href="frontend/styles/legal.css">
+<link rel="stylesheet" id="lattice-run-summary" href="frontend/styles/run-summary.css">
 <script src="frontend/features/keyboard.js"></script>
 <script src="frontend/features/clipboard-notifications.js"></script>
 <script src="frontend/features/pivots-and-entities.js"></script>
