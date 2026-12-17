@@ -2,7 +2,7 @@
 
 Effective date: 17 December 2026
 
-This Privacy Policy explains how Lattice, a public-source research workbench provided by holy-risk ("we", "us"), handles information. Lattice is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). It runs locally on your own computer.
+This Privacy Policy explains how Lattice, a public-source research workbench provided by the Lattice developers ("we", "us"), handles information. Lattice is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). It runs locally on your own computer.
 
 ## 1. The short version
 
@@ -13,7 +13,7 @@ This Privacy Policy explains how Lattice, a public-source research workbench pro
 
 ## 2. Information we collect
 
-None. holy-risk does not operate any server that Lattice connects to, and Lattice does not send us any information about you or your use of it. If you email us, we receive what you choose to put in the email, and we use it only to reply to you (see section 10).
+None. The Lattice developers do not operate any server that Lattice connects to, and Lattice does not send us any information about you or your use of it. If you email us, we receive what you choose to put in the email, and we use it only to reply to you (see section 10).
 
 ## 3. What happens when you run a lookup
 

@@ -11,7 +11,7 @@ test('docs/TERMS.md and docs/PRIVACY.md cover the required terms', () => {
   const terms = read('docs/TERMS.md'), privacy = read('docs/PRIVACY.md');
   for (const doc of [terms, privacy]) {
     assert.match(doc, /Effective date: 17 December 2026/);
-    assert.match(doc, /holy-risk/);
+    assert.match(doc, /the Lattice developers/);
     assert.match(doc, /dual-licensed under Apache-2\.0 or GPL-3\.0, at your option \(see LICENSE\)/);
     assert.ok(doc.includes(CONTACT));
     // IPv4 dotted quads (for example 127.0.0.1) are addresses, not versions.

@@ -2,7 +2,7 @@
 
 Effective date: 17 December 2026
 
-These Terms of Service ("Terms") govern your use of Lattice, a public-source research workbench provided by holy-risk ("we", "us"). By downloading, installing, running or otherwise using Lattice, you agree to these Terms. If you do not agree, do not use Lattice.
+These Terms of Service ("Terms") govern your use of Lattice, a public-source research workbench provided by the Lattice developers ("we", "us"). By downloading, installing, running or otherwise using Lattice, you agree to these Terms. If you do not agree, do not use Lattice.
 
 ## 1. What Lattice is
 
@@ -71,11 +71,11 @@ Lattice is provided "as is" and "as available", without warranty of any kind, ex
 
 ## 11. Limitation of liability
 
-To the fullest extent permitted by law, holy-risk and the contributors to Lattice will not be liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for any loss of profits, revenue, data, goodwill or reputation, arising out of or related to Lattice or these Terms, however caused and on any theory of liability, even if advised of the possibility of such damages. To the fullest extent permitted by law, our total liability for all claims relating to Lattice or these Terms is limited to the greater of the amount you paid us for Lattice, if any, and USD 50. Nothing in these Terms limits liability that cannot be limited by law.
+To the fullest extent permitted by law, the Lattice developers and contributors will not be liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for any loss of profits, revenue, data, goodwill or reputation, arising out of or related to Lattice or these Terms, however caused and on any theory of liability, even if advised of the possibility of such damages. To the fullest extent permitted by law, our total liability for all claims relating to Lattice or these Terms is limited to the greater of the amount you paid us for Lattice, if any, and USD 50. Nothing in these Terms limits liability that cannot be limited by law.
 
 ## 12. Indemnity
 
-To the extent permitted by law, you will defend, indemnify and hold harmless holy-risk and the contributors to Lattice from any claim, demand, loss, liability, damage, fine, cost or expense, including reasonable legal fees, arising out of your use of Lattice, your lookups or your use of their results, your breach of these Terms, or your violation of any law or anyone else's rights.
+To the extent permitted by law, you will defend, indemnify and hold harmless the Lattice developers and contributors from any claim, demand, loss, liability, damage, fine, cost or expense, including reasonable legal fees, arising out of your use of Lattice, your lookups or your use of their results, your breach of these Terms, or your violation of any law or anyone else's rights.
 
 ## 13. Termination
 
