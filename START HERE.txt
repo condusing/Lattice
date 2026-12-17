@@ -1,0 +1,14 @@
+LATTICE — VERSION 0.0.1
+
+1. Install Node.js 20 or newer from https://nodejs.org/.
+2. Extract the entire ZIP to a folder. Install Python 3.11.5+ (python.org; macOS/Linux: python3) only if you want the optional Holehe email checks.
+3. Windows: double-click start.bat and keep its window open. macOS / Linux: open a terminal in this folder and run ./start.sh (or: sh start.sh). If the browser does not open, visit the local address printed there. Press Ctrl+C to stop.
+4. The app opens directly into the Workbench; no account or password is required. Existing local state (state.json) is reused.
+5. Pick a module. Use only information you are authorized to research.
+6. Every lookup contacts the providers listed for its module; there is no Local-only mode.
+7. API keys: open Settings, then API keys. Keys stay in memory unless you tick "Remember keys on this device". Each provider shows where to get a key and which modules use it.
+8. Entity graph: results, Deep Dive, Cases, Analytics and Findings draw typed entities and labelled links. A transform only loads a value into a lookup form; you decide whether to run it. Links show where a value appeared, not that two identifiers belong to the same person.
+9. Breach checks return breach names, dates and data categories only. Lattice does not retrieve passwords, session cookies or stealer-log contents.
+10. Results are provider reports, not verified facts. Blocked, rate-limited and unavailable sources are unknown, never negative. Risk Intelligence is a heuristic for ordering your review.
+
+See README.md for details, limitations and test commands. This release has not been tested on Windows or against live providers.

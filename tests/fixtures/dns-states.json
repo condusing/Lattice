@@ -1,0 +1,7 @@
+[
+  {"name":"normal MX","status":0,"records":[{"type":15,"data":"10 mail.example.test."}],"expected":"returned"},
+  {"name":"null MX","status":0,"records":[{"type":15,"data":"0 ."}],"expected":"null_mx"},
+  {"name":"empty MX","status":0,"records":[],"expected":"empty"},
+  {"name":"NXDOMAIN","status":3,"records":[],"expected":"nxdomain"},
+  {"name":"resolver failure","status":2,"records":[],"expected":"unavailable"}
+]

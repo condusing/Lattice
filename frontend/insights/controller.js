@@ -1,0 +1,166 @@
+// Lattice insights section. Private shared state is supplied at initialization.
+(function (loader) {
+  loader.register("insights", function (__lattice_env) {
+    "use strict";
+
+  __lattice_env.render = function render() {
+    __lattice_env.dash.hidden = false;
+    __lattice_env.dash.innerHTML =
+      __lattice_env.activeView === "analytics"
+        ? __lattice_env.analytics() + __lattice_env.prefPanel()
+        : __lattice_env.activeView === "findings"
+          ? __lattice_env.contextual() + __lattice_env.prefPanel()
+          : __lattice_env.activeView === "leads"
+            ? __lattice_env.leadsView()
+          : __lattice_env.activeView === "changes"
+            ? __lattice_env.changesView()
+          : __lattice_env.activeView === "cases"
+            ? __lattice_env.casesView()
+          : __lattice_env.activeView === "health"
+            ? __lattice_env.healthView()
+            : __lattice_env.risk() + __lattice_env.prefPanel();
+    __lattice_env.$$("[data-insight-tab]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const v = b.dataset.insightTab;
+        if (v === "workbench") {
+          __lattice_env.setView("workbench");
+          return;
+        }
+        __lattice_env.setView(v);
+      }),
+    );
+    const runPicker = __lattice_env.$("#insights-run-select");
+    if (runPicker) runPicker.addEventListener("change", () => __lattice_env.selectSavedRun(runPicker.value));
+    __lattice_env.dash.onclick = e => { const button = e.target.closest('[data-select-run]'); if (button && __lattice_env.dash.contains(button)) __lattice_env.selectSavedRun(button.dataset.selectRun, ["cases", "leads", "changes"].includes(__lattice_env.activeView) ? "findings" : undefined); };
+    __lattice_env.$$('[data-activity-label]').forEach(mark=>{const show=()=>{const out=__lattice_env.$('[data-activity-detail]');if(out)out.textContent=mark.dataset.activityLabel;__lattice_env.$$('[data-activity-label]').forEach(x=>x.classList.toggle('is-selected',x===mark));const start=Number(mark.dataset.activityDay), end=new Date(start);end.setDate(end.getDate()+1);const panel=__lattice_env.$('[data-analytics-runs]');if(panel)panel.innerHTML=__lattice_env.analyticsRunList(__lattice_env.runs.filter(r=>Number(r.at)>=start&&Number(r.at)<end.getTime()),mark.dataset.activityLabel);};mark.addEventListener('click',show);mark.addEventListener('focus',show);mark.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}});});
+    __lattice_env.$$('[data-module-chart]').forEach(mark=>mark.addEventListener('click',()=>{const out=__lattice_env.$('[data-module-chart-detail]');if(out)out.textContent=mark.dataset.moduleChart+' in local history.';const panel=__lattice_env.$('[data-analytics-runs]');if(panel)panel.innerHTML=__lattice_env.analyticsRunList(__lattice_env.runs.filter(r=>r.module===mark.dataset.moduleId),mark.dataset.moduleChart);}));
+    const clear = __lattice_env.$("[data-history-clear]");
+    if (clear)
+      clear.addEventListener("click", () => {
+        if (
+          confirm(
+            "Clear all saved search history? This does not clear API keys or separately stored pins.",
+          )
+        ) {
+          __lattice_env.clearHistory();
+          __lattice_env.render();
+        }
+      });
+    const saveBox = __lattice_env.$("[data-history-save]");
+    if (saveBox)
+      saveBox.addEventListener("change", () =>
+        __lattice_env.savePrefs({ ...__lattice_env.prefs(), saveHistory: saveBox.checked }),
+      );
+    const ret = __lattice_env.$("[data-history-retention]");
+    if (ret) ret.addEventListener("change", () => {
+      const previous=__lattice_env.prefs(), next={...previous,retention:ret.value};
+      // Check the lock and readable preferences BEFORE offering a retention
+      // migration dialog or applying a quick change: a waiting tab must not
+      // be offered a dialog it cannot complete, and the select restores the
+      // saved value immediately (fix spec §4).
+      if (previous.unverified || !__lattice_env.canChangeHistory()) { __lattice_env.render(); return; }
+      if ((previous.retention === "session-only") === (next.retention === "session-only") && next.retention !== "30-days") { __lattice_env.savePrefs(next); return; }
+      let counts;
+      try { counts=[__lattice_env.readStoreStrict(__lattice_env.STORE).length,__lattice_env.readStoreStrict(__lattice_env.SESSION_STORE).length]; }
+      catch (_) { __lattice_env.storageNotice("Cannot review both history stores. Retention was not changed; check storage access and retry."); __lattice_env.render(); return; }
+      const dialog=document.createElement("dialog"); dialog.setAttribute("aria-labelledby","migration-title");
+      const h=document.createElement("h2"); h.id="migration-title"; h.textContent="Move saved history?";
+      const text=document.createElement("p"); text.textContent=`This tab has ${counts[0]} persistent and ${counts[1]} session records. Confirm to apply your privacy settings and ${next.retention === "session-only" ? "move history to session-only storage" : "use persistent storage"}. ${next.retention === "30-days" ? "Records older than 30 days will be removed immediately; records with missing or invalid dates are retained. " : ""}When moving between stores, the old store is removed after the copy is verified. Cancel leaves the stores unchanged. Other tabs, browser restoration and backups are not verified.`;
+      const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel";
+      const accept=document.createElement("button");accept.type="button";accept.className="primary";accept.textContent="Move history";
+      const done=()=>{dialog.close();dialog.remove();}; cancel.addEventListener("click",()=>{done();__lattice_env.render();});
+      accept.addEventListener("click",()=>{done();__lattice_env.savePrefs(next,{confirmed:true});});
+      dialog.addEventListener("cancel",e=>{e.preventDefault();done();__lattice_env.render();});
+      dialog.append(h,text,cancel,accept);document.body.append(dialog);dialog.showModal();cancel.focus();
+    });
+    const detailsBox = __lattice_env.$("[data-history-details]");
+    if (detailsBox)
+      detailsBox.addEventListener("change", () =>
+        __lattice_env.savePrefs({ ...__lattice_env.prefs(), saveDetails: detailsBox.checked }),
+      );
+    const coordinatesBox = __lattice_env.$("[data-history-coordinates]");
+    if (coordinatesBox)
+      coordinatesBox.addEventListener("change", () =>
+        __lattice_env.savePrefs({ ...__lattice_env.prefs(), saveCoordinates: coordinatesBox.checked }),
+      );
+    if (__lattice_env.activeView === "risk") __lattice_env.bindRiskRuleControls();
+    if (__lattice_env.activeView === "cases") __lattice_env.bindCaseControls();
+    if (__lattice_env.activeView === "health") __lattice_env.bindHealth();
+    if (__lattice_env.activeView === "leads") __lattice_env.bindLeads();
+    if (__lattice_env.activeView === "changes") __lattice_env.bindChanges();
+    if (__lattice_env.activeView === "analytics") __lattice_env.mountAnalyticsGraph?.();
+    if (__lattice_env.activeView === "findings") __lattice_env.mountFindingsGraph?.();
+  };
+
+  __lattice_env.setViewedResult = function setViewedResult(raw) {
+    __lattice_env.viewOnlyResult = true;
+    if (!raw || typeof raw !== "object") return null;
+    const resultId = String(raw.id || "");
+    const sources = raw.data?.sources || [];
+    const count = code => sources.filter(x => window.LatticeSourceGroup(x) === code).length;
+    const findings = __lattice_env.buildFindings(raw), score = __lattice_env.scoreRaw(raw);
+    const r = { id:resultId, at:Date.parse(raw.completedAt) || Date.now(),
+      module:raw.source || "username", query:raw.query || __lattice_env.modulesById[raw.source]?.label || "Lookup",
+      status:String(raw.status || "unknown").toUpperCase(), data:count("data"), empty:count("empty"),
+      unavailable:count("unavailable"), notChecked:count("not_checked"), coverage:findings.coverage, findingDetailsSaved:true, findings, score };
+    __lattice_env.currentRawResult = raw;
+    __lattice_env.currentRun = r;
+    if (__lattice_env.activeView !== "workbench") __lattice_env.render();
+    return r;
+  };
+
+  __lattice_env.selectSavedRun = function selectSavedRun(id, destination) {
+    const selected = __lattice_env.runs.find(r => String(r.id) === String(id));
+    if (!selected) return false;
+    __lattice_env.currentRun = selected;
+    __lattice_env.currentRawResult = null;
+    __lattice_env.viewOnlyResult = false;
+    if (destination) __lattice_env.setView(destination);
+    else if (__lattice_env.activeView !== "workbench" && __lattice_env.activeView !== "history") __lattice_env.render();
+    return true;
+  };
+
+  __lattice_env.recordCompleted = function recordCompleted(raw) {
+    if (!raw || typeof raw !== "object") return;
+    const resultId = String(raw.id || "");
+    if (!resultId || resultId === __lattice_env.lastResultId || __lattice_env.runs.some(x => x.id === resultId)) return;
+    __lattice_env.lastResultId = resultId;
+    const r = __lattice_env.setViewedResult(raw);
+    __lattice_env.viewOnlyResult = false;
+    const settings=__lattice_env.prefs();
+    if (settings.saveHistory && __lattice_env.canChangeHistory()) { __lattice_env.runs.push(__lattice_env.sanitizeRun(r, settings)); __lattice_env.save(); }
+    if (__lattice_env.activeView !== "workbench") __lattice_env.render();
+  };
+    return function initializeSection() {
+
+  __lattice_env.viewOnlyResult = false;
+
+  window.LatticeInsights = {
+    getPrefs: __lattice_env.prefs,
+    getStoreKey: __lattice_env.activeStore,
+    recordCompleted: __lattice_env.recordCompleted,
+    setViewedResult: __lattice_env.setViewedResult,
+    selectSavedRun: __lattice_env.selectSavedRun,
+    deleteHistoryEntry: __lattice_env.deleteHistoryEntry,
+    clearHistory: __lattice_env.clearHistory,
+    savePrefs: __lattice_env.savePrefs,
+    refresh: () => {
+      const loaded = __lattice_env.load();
+      if (loaded) __lattice_env.runs = loaded;
+      if (__lattice_env.prefs().saveHistory && !__lattice_env.currentRun) __lattice_env.currentRun = __lattice_env.runs[__lattice_env.runs.length - 1] || null;
+      if (__lattice_env.activeView !== "workbench") __lattice_env.render();
+    },
+    scoreRaw: __lattice_env.scoreRaw,
+    buildFindings: __lattice_env.buildFindings,
+    sanitizeRun: (run) => __lattice_env.sanitizeRun(run, __lattice_env.prefs()),
+    getRuns: () => __lattice_env.runs.slice(),
+    setView: __lattice_env.setView,
+    getHistoryAccess: () => __lattice_env.historyLockState,
+  };
+
+  __lattice_env.acquireHistoryLock();
+
+  __lattice_env.ensureInsightsNav();
+    };
+  });
+})(window.__LatticeFrontend);

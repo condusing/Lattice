@@ -1,0 +1,8 @@
+{
+  "note": "Made-up example identifiers for the README demo and screenshots. Domains are RFC 2606 example domains, IP addresses are RFC 5737 documentation ranges, phone numbers are North American 555-01xx fictional numbers, and the wallet is a placeholder. None of them belongs to a real person.",
+  "lookups": [
+    "Tip from the forum thread: contact alex.rivera@example.com or arivera+shop@example.org, handle @alexr_demo, site https://alexr.example.net/about, server 192.0.2.44, backup 198.51.100.23, phone +1 202-555-0147",
+    "Second post signed by @alexr_demo links https://shop.example.com/u/alexr and mail alex.rivera@example.com; hosting 192.0.2.44, alt phone +1 312-555-0188"
+  ],
+  "caseTitle": "Demo: forum tip"
+}

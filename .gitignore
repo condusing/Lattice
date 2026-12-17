@@ -1,0 +1,39 @@
+# Local secrets and operator state
+.env
+.env.*
+*.local
+*.secret
+*.pem
+*.key
+keys.json
+keys/
+credentials.json
+.credential-key
+state.json
+lattice-data/
+.lattice-data/
+
+# Runtime output
+*.log
+npm-debug.log*
+test-results/
+playwright-report/
+coverage/
+screenshots/
+out/
+*.zip
+
+# Dependencies and editor files
+node_modules/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Locally installed Holehe runtime
+.lattice-holehe/
+__pycache__/
+*.pyc
+.venv/

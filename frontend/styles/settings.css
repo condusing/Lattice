@@ -1,0 +1,186 @@
+/* Lattice — Settings, in the style of macOS System Settings: a sidebar of
+   sections with coloured icons, and grouped inset lists on the right.
+   Loaded after theme.css and workbench.css; every rule is scoped to
+   #settings-dialog. Light and graphite dark use the theme tokens. */
+
+html[data-lattice-theme] #settings-dialog.settings-panel {
+  --st-bg: var(--canvas); --st-group: var(--surface); --st-side: rgba(0,0,0,0.035); --st-line: var(--hairline);
+  width: min(900px, calc(100vw - 32px)); height: min(680px, calc(100vh - 32px)); max-height: none;
+  padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--st-bg);
+  box-shadow: 0 0 0 0.5px rgba(0,0,0,0.18), var(--sh-overlay);
+}
+html[data-lattice-theme="dark"] #settings-dialog.settings-panel {
+  --st-bg: #161618; --st-group: #232325; --st-side: rgba(255,255,255,0.03);
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.10), var(--sh-overlay);
+}
+html[data-lattice-theme] #settings-dialog.settings-panel > form { height: 100%; max-height: none; display: flex; flex-direction: column; padding: 0; }
+
+/* Title bar */
+html[data-lattice-theme] #settings-dialog .st-header { position: relative; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0 52px; border-bottom: 1px solid var(--st-line); background: var(--surface); }
+html[data-lattice-theme] #settings-dialog .st-header h2 { margin: 0; font: 600 14px/1 var(--sans); letter-spacing: -0.01em; color: var(--text); }
+html[data-lattice-theme] #settings-dialog.settings-panel .st-header .close { min-width: 0; min-height: 0; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--fill); color: var(--text-2); font-size: 18px; line-height: 1; box-shadow: none; }
+html[data-lattice-theme] #settings-dialog.settings-panel .st-header .close:hover { background: var(--track); color: var(--text); }
+
+/* Sidebar */
+html[data-lattice-theme] #settings-dialog .settings-shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); flex: 1; min-height: 0; }
+html[data-lattice-theme] #settings-dialog .settings-tabs { display: flex; flex-direction: column; gap: 1px; padding: 12px 10px; border-right: 1px solid var(--st-line); background: linear-gradient(var(--st-side), var(--st-side)), var(--surface); overflow-y: auto; }
+html[data-lattice-theme] #settings-dialog .st-tab { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font: 500 13px var(--sans); text-align: left; cursor: pointer; }
+html[data-lattice-theme] #settings-dialog .st-tab:hover { background: var(--fill); }
+html[data-lattice-theme] #settings-dialog .st-tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+html[data-lattice-theme="dark"] #settings-dialog .st-tab[aria-selected="true"] { background: #3a3a3c; color: #fff; }
+html[data-lattice-theme] #settings-dialog .st-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+html[data-lattice-theme] #settings-dialog .st-tab-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-lattice-theme] #settings-dialog .st-ico { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--ico, #8e8e93); color: #fff; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.08); }
+html[data-lattice-theme] #settings-dialog .st-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-lattice-theme] #settings-dialog .st-tab-general { --ico: #8e8e93; }
+html[data-lattice-theme] #settings-dialog .st-tab-appearance { --ico: #1d1d1f; }
+html[data-lattice-theme="dark"] #settings-dialog .st-tab-appearance { --ico: #636366; }
+html[data-lattice-theme] #settings-dialog .st-tab-keys { --ico: #ff9500; }
+html[data-lattice-theme] #settings-dialog .st-tab-network { --ico: #af52de; }
+html[data-lattice-theme] #settings-dialog .st-tab-data { --ico: #007aff; }
+html[data-lattice-theme] #settings-dialog .st-tab-privacy { --ico: #5856d6; }
+html[data-lattice-theme] #settings-dialog .st-tab-about { --ico: #8e8e93; }
+html[data-lattice-theme] #settings-dialog .settings-tab-count { margin-left: auto; min-width: 20px; padding: 2px 6px; border: 0; border-radius: 999px; background: var(--fill); color: var(--text-2); font: 600 11px/1.2 var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+html[data-lattice-theme] #settings-dialog .st-tab .settings-tab-count { color: var(--text-2) !important; font-size: 11px !important; }
+html[data-lattice-theme] #settings-dialog .st-tab[aria-selected="true"] .settings-tab-count { background: rgba(255,255,255,0.24); color: #fff !important; }
+
+/* Content */
+html[data-lattice-theme] #settings-dialog .settings-panes { overflow-y: auto; min-height: 0; padding: 22px 28px 26px; background: var(--st-bg); scrollbar-width: thin; }
+html[data-lattice-theme] #settings-dialog .settings-pane { max-width: 620px; margin: 0 auto; }
+html[data-lattice-theme] #settings-dialog .st-pane-head { margin: 0 0 6px; }
+html[data-lattice-theme] #settings-dialog .st-pane-head h3 { margin: 0 0 4px; font: 700 20px/1.2 var(--sans); letter-spacing: -0.02em; color: var(--text); }
+html[data-lattice-theme] #settings-dialog .st-pane-head p { margin: 0; max-width: none; color: var(--text-2); font-size: 13px; line-height: 1.5; }
+html[data-lattice-theme] #settings-dialog .st-group-title { margin: 20px 0 6px 2px; font: 600 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-2); }
+html[data-lattice-theme] #settings-dialog .st-group { margin: 0; padding: 0; border: 0; border-radius: 10px; background: var(--st-group); box-shadow: 0 0 0 0.5px var(--border-strong), 0 1px 2px rgba(0,0,0,0.03); overflow: hidden; }
+html[data-lattice-theme] #settings-dialog .st-group.st-pad { padding: 14px; }
+html[data-lattice-theme] #settings-dialog .st-group:empty { display: none; }
+
+/* Rows */
+html[data-lattice-theme] #settings-dialog .st-row { position: relative; display: flex; align-items: center; gap: 16px; width: auto; min-height: 44px; margin: 0; padding: 10px 14px; border: 0; background: transparent; color: var(--text); text-decoration: none; }
+html[data-lattice-theme] #settings-dialog .st-row + .st-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--st-line); }
+html[data-lattice-theme] #settings-dialog .st-row-text { flex: 1; min-width: 0; }
+html[data-lattice-theme] #settings-dialog .st-row-text b { display: block; font-size: 13px; font-weight: 500; color: var(--text); }
+html[data-lattice-theme] #settings-dialog .st-row-text small { display: block; margin-top: 2px; max-width: none; color: var(--text-2); font-size: 12px; line-height: 1.45; }
+html[data-lattice-theme] #settings-dialog .st-row-text code { font: 11.5px var(--mono); background: var(--fill); padding: 0 4px; border-radius: 4px; overflow-wrap: anywhere; }
+html[data-lattice-theme] #settings-dialog .st-value { flex: none; max-width: 45%; color: var(--text-2); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
+html[data-lattice-theme] #settings-dialog .st-value[data-state="set"], html[data-lattice-theme] #settings-dialog .st-value[data-state="os"], html[data-lattice-theme] #settings-dialog .st-value[data-state="on"] { color: var(--text); font-weight: 500; }
+html[data-lattice-theme] #settings-dialog .st-value[data-state="set"]::before, html[data-lattice-theme] #settings-dialog .st-value[data-state="os"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--positive); vertical-align: 1px; }
+html[data-lattice-theme] #settings-dialog .st-value[data-state="file"], html[data-lattice-theme] #settings-dialog .st-value[data-state="browser"] { color: var(--warning); font-weight: 500; }
+html[data-lattice-theme] #settings-dialog .st-link { cursor: pointer; }
+html[data-lattice-theme] #settings-dialog .st-link:hover { background: var(--fill); }
+html[data-lattice-theme] #settings-dialog .st-chev { color: var(--text-3); font-size: 20px; line-height: 1; }
+
+/* Switch rows (keyed default, remember keys) */
+html[data-lattice-theme] #settings-dialog .settings-switch { cursor: pointer; border-top: 0; align-items: center; }
+html[data-lattice-theme] #settings-dialog .settings-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+html[data-lattice-theme] #settings-dialog .settings-switch .switch-track { flex: none; margin: 0; width: 38px; height: 22px; }
+html[data-lattice-theme] #settings-dialog .settings-switch .switch-track::after { width: 18px; height: 18px; top: 1px; left: 1px; }
+html[data-lattice-theme] #settings-dialog .settings-switch input:checked + .switch-track::after { transform: translateX(16px); }
+html[data-lattice-theme] #settings-dialog .remember-keys { display: flex; padding: 10px 14px; margin: 0; border: 0; border-radius: 0; background: transparent; }
+
+/* Appearance */
+html[data-lattice-theme] #settings-dialog .st-themes { display: flex; gap: 22px; margin: 0; }
+html[data-lattice-theme] #settings-dialog .st-theme { display: grid; justify-items: center; gap: 7px; cursor: pointer; font-size: 12.5px; color: var(--text); }
+html[data-lattice-theme] #settings-dialog .st-theme input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+html[data-lattice-theme] #settings-dialog .st-theme-art { position: relative; display: block; width: 116px; height: 74px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--border-strong); transition: box-shadow .15s; }
+html[data-lattice-theme] #settings-dialog .st-theme-light .st-theme-art { background: #f5f5f7; }
+html[data-lattice-theme] #settings-dialog .st-theme-dark .st-theme-art { background: #000; }
+html[data-lattice-theme] #settings-dialog .st-theme-art i { position: absolute; display: block; border-radius: 4px; }
+html[data-lattice-theme] #settings-dialog .st-theme-art i:nth-child(1) { left: 0; top: 0; bottom: 0; width: 28px; border-radius: 0; }
+html[data-lattice-theme] #settings-dialog .st-theme-art i:nth-child(2) { left: 36px; top: 10px; right: 10px; height: 22px; }
+html[data-lattice-theme] #settings-dialog .st-theme-art i:nth-child(3) { left: 36px; top: 38px; right: 34px; height: 8px; background: #0071e3 !important; }
+html[data-lattice-theme] #settings-dialog .st-theme-light .st-theme-art i:nth-child(1) { background: #ebebef; }
+html[data-lattice-theme] #settings-dialog .st-theme-light .st-theme-art i:nth-child(2) { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+html[data-lattice-theme] #settings-dialog .st-theme-dark .st-theme-art i:nth-child(1) { background: #1c1c1e; }
+html[data-lattice-theme] #settings-dialog .st-theme-dark .st-theme-art i:nth-child(2) { background: #2c2c2e; }
+html[data-lattice-theme] #settings-dialog .st-theme-dark .st-theme-art i:nth-child(3) { background: #e5e5ea !important; }
+html[data-lattice-theme] #settings-dialog .st-theme input:checked + .st-theme-art { box-shadow: 0 0 0 3px var(--accent); }
+html[data-lattice-theme="dark"] #settings-dialog .st-theme input:checked + .st-theme-art { box-shadow: 0 0 0 3px #e5e5ea; }
+html[data-lattice-theme] #settings-dialog .st-theme input:focus-visible + .st-theme-art { outline: 2px solid var(--focus); outline-offset: 4px; }
+html[data-lattice-theme] #settings-dialog .st-theme input:checked ~ .st-theme-name { font-weight: 600; }
+html[data-lattice-theme] #settings-dialog .st-seg { display: inline-flex; flex: none; gap: 2px; margin: 0; padding: 2px; border-radius: 8px; background: var(--fill); }
+html[data-lattice-theme] #settings-dialog .st-seg label { position: relative; cursor: pointer; }
+html[data-lattice-theme] #settings-dialog .st-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+html[data-lattice-theme] #settings-dialog .st-seg span { display: block; padding: 4px 12px; border-radius: 6px; font-size: 12.5px; color: var(--text-2); }
+html[data-lattice-theme] #settings-dialog .st-seg input:checked + span { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.14); }
+html[data-lattice-theme="dark"] #settings-dialog .st-seg input:checked + span { background: #545458; color: #fff; }
+html[data-lattice-theme] #settings-dialog .st-seg input:focus-visible + span { outline: 2px solid var(--focus); }
+
+/* API keys */
+html[data-lattice-theme] #settings-dialog .byok-toolbar { position: sticky; top: -22px; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; padding: 6px 0; background: var(--st-bg); }
+html[data-lattice-theme] #settings-dialog .byok-toolbar input, html[data-lattice-theme] #settings-dialog .byok-toolbar select { height: 30px; border: 0; border-radius: 7px; background: var(--st-group); box-shadow: 0 0 0 0.5px var(--border-strong); color: var(--text); padding: 0 10px; font-size: 13px; }
+html[data-lattice-theme] #settings-dialog .byok-toolbar input { flex: 1 1 180px; width: auto; min-width: 0; }
+html[data-lattice-theme] #settings-dialog .byok-summary { margin-left: auto; font-weight: 500 !important; color: var(--text-3); }
+html[data-lattice-theme] #settings-dialog .byok-group { margin: 0 0 16px; }
+html[data-lattice-theme] #settings-dialog .byok-group-title { margin: 0 0 6px 2px; font: 600 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-2) !important; }
+html[data-lattice-theme] #settings-dialog .byok-row { position: relative; margin: 0; padding: 12px 14px; border: 0; background: var(--st-group); box-shadow: -0.5px 0 0 var(--border-strong), 0.5px 0 0 var(--border-strong); }
+html[data-lattice-theme] #settings-dialog .byok-group-title + .byok-row { border-radius: 10px 10px 0 0; box-shadow: 0 -0.5px 0 var(--border-strong), -0.5px 0 0 var(--border-strong), 0.5px 0 0 var(--border-strong); }
+html[data-lattice-theme] #settings-dialog .byok-row:last-child { border-radius: 0 0 10px 10px; box-shadow: 0 0.5px 0 var(--border-strong), -0.5px 0 0 var(--border-strong), 0.5px 0 0 var(--border-strong); }
+html[data-lattice-theme] #settings-dialog .byok-group-title + .byok-row:last-child { border-radius: 10px; box-shadow: 0 0 0 0.5px var(--border-strong); }
+html[data-lattice-theme] #settings-dialog .byok-row + .byok-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--st-line); }
+html[data-lattice-theme] #settings-dialog .byok-group .byok-row:last-child { border-bottom: 0; }
+html[data-lattice-theme] #settings-dialog .byok-name { font-size: 13px; font-weight: 600; }
+html[data-lattice-theme] #settings-dialog .byok-status { font: 500 12px var(--sans); color: var(--text-3); }
+html[data-lattice-theme] #settings-dialog .byok-status[data-state="set"] { color: var(--positive); }
+html[data-lattice-theme] #settings-dialog .byok-status[data-state="pending"] { color: var(--accent); }
+html[data-lattice-theme] #settings-dialog .byok-meta { margin: 2px 0 8px; max-width: none; font-size: 12px; color: var(--text-2); line-height: 1.45; }
+html[data-lattice-theme] #settings-dialog .byok-line input { height: 30px; border: 0; border-radius: 7px; background: var(--st-bg); box-shadow: inset 0 0 0 0.5px var(--border-strong); font-size: 12.5px; }
+html[data-lattice-theme] #settings-dialog .byok-line input:focus { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft); }
+html[data-lattice-theme] #settings-dialog .byok-btn { height: 30px; padding: 0 11px; border: 0; border-radius: 7px; background: var(--fill); color: var(--text); font-size: 12.5px; }
+html[data-lattice-theme] #settings-dialog .byok-btn:hover { background: var(--track); }
+html[data-lattice-theme] #settings-dialog .byok-link { margin-left: 2px; color: var(--accent); text-decoration: none; font-size: 12.5px; }
+html[data-lattice-theme] #settings-dialog .byok-link:hover { text-decoration: underline; }
+html[data-lattice-theme] #settings-dialog .key-list { margin: 0; }
+html[data-lattice-theme] #settings-dialog .byok-transfer { margin: 0; font-size: 13px; }
+html[data-lattice-theme] #settings-dialog .byok-transfer summary { cursor: pointer; font-weight: 500; color: var(--text); }
+html[data-lattice-theme] #settings-dialog .byok-transfer p { color: var(--text-2); font-size: 12px; margin: 8px 0 10px; }
+
+/* Providers */
+html[data-lattice-theme] #settings-dialog .provider-test { margin: 0; border: 0; border-radius: 10px; background: var(--st-group); box-shadow: 0 0 0 0.5px var(--border-strong); }
+html[data-lattice-theme] #settings-dialog .provider-test b { color: var(--text); font-size: 13px; }
+html[data-lattice-theme] #settings-dialog .provider-test p { color: var(--text-2); font-size: 12px; }
+html[data-lattice-theme] #settings-dialog .provider-test .result-note:empty { display: none; }
+
+/* Data, Privacy, About */
+html[data-lattice-theme] #settings-dialog .st-actions { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; }
+html[data-lattice-theme] #settings-dialog .st-actions small { color: var(--text-3); font-size: 12px; line-height: 1.4; }
+html[data-lattice-theme] #settings-dialog .st-actions .secondary { flex: none; }
+html[data-lattice-theme] #settings-dialog .st-foot-note { margin: 12px 2px 0; color: var(--text-3); font-size: 12px; max-width: none; }
+html[data-lattice-theme] #settings-dialog .st-foot-note a { color: var(--accent); text-decoration: none; font-size: 13px; }
+html[data-lattice-theme] #settings-dialog .st-foot-note a:hover { text-decoration: underline; }
+html[data-lattice-theme] #settings-dialog .st-about-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 16px; }
+html[data-lattice-theme] #settings-dialog .st-about-head h3 { margin: 0 0 2px; font: 700 20px var(--sans); letter-spacing: -0.02em; }
+html[data-lattice-theme] #settings-dialog .st-about-head p { margin: 0; color: var(--text-2); font-size: 13px; }
+html[data-lattice-theme] #settings-dialog .settings-about { display: block; margin: 0; }
+html[data-lattice-theme] #settings-dialog .settings-about dt { float: left; clear: left; padding: 12px 0 12px 14px; color: var(--text); font-size: 13px; font-weight: 500; }
+html[data-lattice-theme] #settings-dialog .settings-about dd { margin: 0; padding: 12px 14px; text-align: right; color: var(--text-2); font: 13px var(--sans); border-bottom: 1px solid var(--st-line); }
+html[data-lattice-theme] #settings-dialog .settings-about dd:last-of-type { border-bottom: 0; }
+
+/* Footer */
+html[data-lattice-theme] #settings-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 12px 18px; border-top: 1px solid var(--st-line); background: var(--surface); }
+html[data-lattice-theme] #settings-dialog .dialog-actions .primary, html[data-lattice-theme] #settings-dialog .dialog-actions .secondary { min-height: 32px; height: 32px; padding: 0 16px; border-radius: 8px; font-size: 13px; }
+html[data-lattice-theme] #settings-dialog #settings-clear { margin-right: auto; }
+html[data-lattice-theme] #settings-dialog:not([data-tab="keys"]) #settings-clear { visibility: hidden; }
+html[data-lattice-theme] #settings-dialog .dialog-foot { display: none; }
+
+@media (max-width: 720px) {
+  html[data-lattice-theme] #settings-dialog.settings-panel { width: calc(100vw - 16px); height: calc(100dvh - 16px); border-radius: 14px; }
+  html[data-lattice-theme] #settings-dialog .settings-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  html[data-lattice-theme] #settings-dialog .settings-tabs { flex-direction: row; gap: 4px; padding: 8px 10px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--st-line); scrollbar-width: none; }
+  html[data-lattice-theme] #settings-dialog .settings-tabs::-webkit-scrollbar { display: none; }
+  html[data-lattice-theme] #settings-dialog .st-tab { width: auto; flex: none; min-height: 32px; padding: 4px 10px 4px 5px; border-radius: 999px; }
+  html[data-lattice-theme] #settings-dialog .st-tab-label { overflow: visible; }
+  html[data-lattice-theme] #settings-dialog .settings-panes { padding: 16px 14px 20px; }
+  html[data-lattice-theme] #settings-dialog .byok-toolbar { top: -16px; }
+  html[data-lattice-theme] #settings-dialog .st-row { gap: 10px; }
+  html[data-lattice-theme] #settings-dialog .st-themes { gap: 14px; }
+  html[data-lattice-theme] #settings-dialog .st-theme-art { width: 104px; height: 66px; }
+  html[data-lattice-theme] #settings-dialog .st-actions { flex-direction: column; align-items: flex-start; }
+  html[data-lattice-theme] #settings-dialog .st-row:has(.st-seg) { flex-wrap: wrap; }
+}
+
+/* Footer buttons keep their label on one line at phone widths */
+html[data-lattice-theme] #settings-dialog .dialog-actions button { white-space: nowrap; }
+@media (max-width: 520px) { #settings-dialog .dialog-actions #settings-clear { flex: 0 0 auto; } }
+/* Bold words inside a row's description stay inline */
+html[data-lattice-theme] #settings-dialog .st-row-text small b, html[data-lattice-theme] #settings-dialog .st-row-text small strong { display: inline; font: inherit; font-weight: 600; color: inherit; margin: 0; }

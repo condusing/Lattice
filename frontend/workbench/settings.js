@@ -1,0 +1,579 @@
+// Lattice workbench section: Settings, bring-your-own-key (BYOK) key
+// management and the Local-only network mode. Private shared state is
+// supplied at initialization.
+(function (loader) {
+  loader.register("workbench", function (__lattice_env) {
+    "use strict";
+
+  const store = () => window.LatticeStore || window.localStorage;
+  __lattice_env.$$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const LOCAL_ONLY_KEY = "lattice.localOnly.v1";
+  const KEYED_DEFAULT_KEY = "lattice.keyedDefault.v1";
+  const DENSITY_KEY = "lattice.density.v1";
+
+  // Provider registry for BYOK. "format" is a local plausibility check only;
+  // a key that passes may still be rejected by the provider.
+  __lattice_env.PROVIDERS = {
+    footprint: { group: "Accounts & breach exposure", modules: "Username, Email, Phone, Deep Dive", site: "https://digifootprint.dev", note: "Registered-platform lookups through the local backend; may use credits.", format: /^\S{16,200}$/ },
+    hibp: { group: "Accounts & breach exposure", modules: "Email, automatic breach context", site: "https://haveibeenpwned.com/API/Key", note: "Breach names, dates and data classes. Paid subscription.", format: /^[a-f0-9]{32}$/i },
+    intelbase: { group: "Accounts & breach exposure", modules: "Email, automatic breach context", site: "https://intelbase.is", note: "Lattice requests no stealer logs and keeps only breach names and dates; passwords and hashes are dropped by the local server.", format: /^\S{16,200}$/ },
+    github: { group: "Accounts & breach exposure", modules: "Username, Email, Deep Dive", site: "https://github.com/settings/tokens", note: "Raises GitHub's anonymous rate limit. A token with no scopes is enough.", format: /^(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|[a-f0-9]{40})$/ },
+    hunter: { group: "Email & phone", modules: "Email", site: "https://hunter.io/api-keys", note: "Email deliverability verification.", format: /^[a-f0-9]{40}$/i },
+    abstract: { group: "Email & phone", modules: "Phone", site: "https://www.abstractapi.com/api/phone-validation-api", note: "Carrier and line-type validation.", format: /^[a-f0-9]{32}$/i },
+    numverify: { group: "Email & phone", modules: "Phone", site: "https://numverify.com/product", note: "Carrier and line-type validation (APILayer).", format: /^[a-f0-9]{32}$/i },
+    veriphone: { group: "Email & phone", modules: "Phone", site: "https://veriphone.io", note: "Phone validation.", format: /^[A-F0-9]{32}$/i },
+    shodan: { group: "Infrastructure", modules: "IP / Domain", site: "https://account.shodan.io", note: "Open ports, banners and host history.", format: /^[A-Za-z0-9]{32}$/ },
+    abuseipdb: { group: "Infrastructure", modules: "IP / Domain", site: "https://www.abuseipdb.com/account/api", note: "Abuse reports for an IP address.", format: /^[a-f0-9]{80}$/i },
+    virustotal: { group: "Infrastructure", modules: "IP / Domain", site: "https://www.virustotal.com/gui/my-apikey", note: "Reputation and passive DNS.", format: /^[a-f0-9]{64}$/i },
+    securitytrails: { group: "Infrastructure", modules: "IP / Domain", site: "https://securitytrails.com/app/account/credentials", note: "Historical DNS and subdomains.", format: /^\S{20,64}$/ },
+    etherscan: { group: "Blockchain", modules: "Crypto, Deep Dive", site: "https://etherscan.io/myapikey", note: "EVM balance and first/latest transaction for Ethereum addresses.", format: /^[A-Z0-9]{34}$/i },
+    nvidia: { group: "AI summary", modules: "Optional AI summary", site: "https://build.nvidia.com", note: "Used only when you press Generate AI summary and approve the payload.", format: /^nvapi-\S{20,}$/ },
+  };
+
+  // OS-backed key storage through the local server (Windows DPAPI, macOS
+  // Keychain, Secret Service, or a labelled encrypted-file fallback). Only a
+  // document served by this launch carries the token these routes require.
+  __lattice_env.vault = function vault(method, path, body) {
+    const token = document.querySelector('meta[name="lattice-api-token"]')?.content;
+    if (!__lattice_env.isLocal || !token) return null;
+    try {
+      const x = new XMLHttpRequest();
+      x.open(method, path, false);
+      x.setRequestHeader("X-Lattice-Token", token);
+      if (body !== undefined) x.setRequestHeader("Content-Type", "application/json");
+      x.send(body === undefined ? null : JSON.stringify(body));
+      return x.status === 200 ? JSON.parse(x.responseText) : (x.status === 404 ? { missing: true } : null);
+    } catch (_) { return null; }
+  };
+  __lattice_env.vaultSaved = [];
+  __lattice_env.vaultStore = null;
+
+  __lattice_env.restoreStoredKeys = function restoreStoredKeys() {
+    if (!__lattice_env.isLocal) return;
+    const ids = __lattice_env.fields.map(f => f[0]);
+    const listed = __lattice_env.vault("GET", "/credentials");
+    if (listed && Array.isArray(listed.credentials)) {
+      __lattice_env.vaultStore = listed.store || null;
+      for (const c of listed.credentials) {
+        if (!ids.includes(c.provider)) continue;
+        const one = __lattice_env.vault("GET", "/credentials/" + encodeURIComponent(c.provider));
+        if (one && typeof one.key === "string") { __lattice_env.keys[c.provider] = one.key; __lattice_env.vaultSaved.push(c.provider); }
+      }
+    }
+    try {
+      const raw = store().getItem(__lattice_env.keyStorage);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && typeof saved === "object") {
+          for (const [id] of __lattice_env.fields)
+            if (typeof saved[id] === "string" && !__lattice_env.keys[id]) __lattice_env.keys[id] = saved[id];
+          // Move keys saved by earlier builds out of browser storage into the OS-backed store.
+          if (listed && Object.keys(saved).every(id => !ids.includes(id) || __lattice_env.vault("POST", "/credentials", { provider: id, key: saved[id] }))) {
+            store().removeItem(__lattice_env.keyStorage);
+            for (const id of Object.keys(saved)) if (ids.includes(id) && !__lattice_env.vaultSaved.includes(id)) __lattice_env.vaultSaved.push(id);
+          }
+        }
+      }
+    } catch (_) {}
+    __lattice_env.$("remember-keys").checked = __lattice_env.vaultSaved.length > 0 || !!store().getItem(__lattice_env.keyStorage);
+  };
+
+  __lattice_env.persistKeys = function persistKeys() {
+    if (!__lattice_env.isLocal) return;
+    const remember = __lattice_env.$("remember-keys").checked;
+    // Preferred: the OS-backed store. Browser storage is used only when it is unreachable.
+    if (__lattice_env.vault("GET", "/credentials")) {
+      let ok = true;
+      for (const [id] of __lattice_env.fields) {
+        const want = remember && __lattice_env.keys[id];
+        if (want) ok = !!__lattice_env.vault("POST", "/credentials", { provider: id, key: __lattice_env.keys[id] }) && ok;
+        else if (__lattice_env.vaultSaved.includes(id)) ok = !!__lattice_env.vault("POST", "/credentials", { provider: id, key: null }) && ok;
+      }
+      __lattice_env.vaultSaved = remember ? __lattice_env.fields.map(f => f[0]).filter(id => __lattice_env.keys[id]) : [];
+      if (ok) { try { store().removeItem(__lattice_env.keyStorage); } catch (_) {} return; }
+    }
+    try {
+      if (!remember) {
+        store().removeItem(__lattice_env.keyStorage);
+        return;
+      }
+      const saved = {};
+      for (const [id] of __lattice_env.fields) if (__lattice_env.keys[id]) saved[id] = __lattice_env.keys[id];
+      if (Object.keys(saved).length)
+        store().setItem(__lattice_env.keyStorage, JSON.stringify(saved));
+      else store().removeItem(__lattice_env.keyStorage);
+    } catch (_) { window.LatticeStorageWarning?.(); }
+  };
+
+
+  __lattice_env.maskKey = function maskKey(v) {
+    const s = String(v || "");
+    if (!s) return "";
+    return s.length <= 8 ? "•".repeat(s.length) : "••••" + s.slice(-4);
+  };
+
+  // Per-row status for the BYOK list, from the current input value.
+  __lattice_env.refreshKeyRow = function refreshKeyRow(id) {
+    const input = __lattice_env.$("key-" + id), row = input?.closest(".byok-row");
+    if (!input || !row) return;
+    const value = input.value.trim(), applied = __lattice_env.keys[id] || "", p = __lattice_env.PROVIDERS[id] || {};
+    const status = row.querySelector(".byok-status"), hint = row.querySelector(".byok-hint");
+    row.dataset.set = value ? "true" : "false";
+    let state = "unset", text = "Not set";
+    if (value && value !== applied) { state = "pending"; text = "Unsaved change"; }
+    else if (value) { state = "set"; text = "Set " + __lattice_env.maskKey(value); }
+    status.dataset.state = state;
+    status.textContent = text;
+    if (value && p.format && !p.format.test(value)) {
+      hint.hidden = false;
+      hint.textContent = "This does not look like a typical " + (__lattice_env.fields.find(f => f[0] === id)?.[1] || "provider") + " key. It will still be sent if you save it.";
+    } else hint.hidden = true;
+    __lattice_env.refreshKeySummary();
+  };
+
+  __lattice_env.refreshKeySummary = function refreshKeySummary() {
+    const total = __lattice_env.fields.length;
+    const set = __lattice_env.fields.filter(([id]) => (__lattice_env.$("key-" + id)?.value || "").trim()).length;
+    const remembered = __lattice_env.isLocal && (__lattice_env.vaultSaved.length > 0 || !!store().getItem(__lattice_env.keyStorage));
+    if (__lattice_env.$("byok-summary")) __lattice_env.$("byok-summary").textContent = set + " of " + total + " set · " + (remembered ? "saved on this device" : "memory only");
+    if (__lattice_env.$("byok-count")) __lattice_env.$("byok-count").textContent = String(set);
+    __lattice_env.applyKeyFilter();
+  };
+
+  __lattice_env.applyKeyFilter = function applyKeyFilter() {
+    const q = (__lattice_env.$("byok-filter")?.value || "").trim().toLowerCase(), show = __lattice_env.$("byok-show")?.value || "all";
+    __lattice_env.$$(".byok-row").forEach((row) => {
+      const textMatch = !q || row.dataset.search.includes(q);
+      const setMatch = show === "all" || (show === "set") === (row.dataset.set === "true");
+      row.hidden = !(textMatch && setMatch);
+    });
+    __lattice_env.$$(".byok-group").forEach((g) => { g.hidden = !g.querySelector(".byok-row:not([hidden])"); });
+  };
+
+  __lattice_env.testConfiguredFootprint = async function testConfiguredFootprint() {
+    const status = __lattice_env.$("provider-test-status");
+    const button = __lattice_env.$("provider-test-btn");
+    if (!__lattice_env.isLocal) {
+      status.textContent = "Available only with the local server.";
+      return;
+    }
+    if (__lattice_env.localOnlyActive()) {
+      status.textContent = "Local-only mode is on. Turn it off to test a provider.";
+      return;
+    }
+    if (!["username", "email", "phone"].includes(__lattice_env.selected)) {
+      status.textContent = "Select a username, email or phone module first.";
+      return;
+    }
+    const key = __lattice_env.$("key-footprint").value.trim() || __lattice_env.keys.footprint || "";
+    const query = __lattice_env.selected === "phone" ? __lattice_env.phoneValueForLookup() : __lattice_env.$("target-input").value.trim();
+    if (!key) {
+      status.textContent = "Enter a Digital Footprint key in this dialog first.";
+      return;
+    }
+    if (!query) {
+      status.textContent = __lattice_env.selected === "phone" ? "Enter a valid international number or select its country for a national number; extensions are not supported." : "Enter a target in the workbench first.";
+      return;
+    }
+    if (!confirm("Send this target to Digital Footprint now? The lookup may use provider credits or incur charges.")) return;
+    button.disabled = true;
+    status.textContent = "Testing the configured provider…";
+    try {
+      const response = await fetch("/platform-footprint", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: __lattice_env.selected, query, key }),
+      });
+      let data = {};
+      try { data = await response.json(); } catch (_) {}
+      if (!response.ok) {
+        const code = typeof data.code === "string" ? ` [${data.code}]` : "";
+        const origin = Number.isInteger(data.upstreamStatus) ? `Upstream provider HTTP ${data.upstreamStatus}` : `Local backend or network HTTP ${response.status} (upstream status unknown)`;
+        status.textContent = `Provider test failed: ${origin}${code}: ${data.error || "No safe provider message returned."}`;
+        return;
+      }
+      const checked = Number.isFinite(Number(data.platformsChecked)) ? data.platformsChecked : "unknown";
+      const matches = Number.isFinite(Number(data.reportedMatches)) ? data.reportedMatches : "unknown";
+      status.textContent = `Provider responded: ${checked} platforms checked, ${matches} reported matches${data.complete === false ? " (partial)" : ""}.`;
+    } catch (_) {
+      status.textContent = "Provider test could not complete. No negative conclusion can be drawn.";
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  __lattice_env.selectSettingsTab = function selectSettingsTab(name) {
+    __lattice_env.$$("[data-settings-tab]").forEach((t) => {
+      const on = t.dataset.settingsTab === name;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+    });
+    __lattice_env.$$("[data-settings-pane]").forEach((p) => { p.hidden = p.dataset.settingsPane !== name; });
+    const dlg = __lattice_env.$("settings-dialog");
+    if (dlg) dlg.dataset.tab = name;
+    const panes = document.querySelector("#settings-dialog .settings-panes");
+    if (panes) panes.scrollTop = 0;
+  };
+
+  // A grouped-list row: bold title, help text and an optional value on the right.
+  const factRow = (title, help, value, state) => {
+    const row = __lattice_env.node("div", "st-row"), text = __lattice_env.node("span", "st-row-text");
+    text.append(__lattice_env.node("b", null, title));
+    if (help) text.append(__lattice_env.node("small", null, help));
+    row.append(text);
+    if (value !== undefined && value !== null) {
+      const v = __lattice_env.node("span", "st-value", value);
+      if (state) v.dataset.state = state;
+      row.append(v);
+    }
+    return row;
+  };
+
+  // Where remembered keys live: the OS-backed store reported by the local
+  // server, its encrypted-file fallback, browser storage, or memory only.
+  __lattice_env.renderKeyStore = function renderKeyStore() {
+    const out = __lattice_env.$("settings-keystore"), help = __lattice_env.$("settings-keystore-help");
+    if (!out) return;
+    let state = "memory", text = "Memory only", note = "Keys are kept for this session only.";
+    if (!__lattice_env.isLocal) { state = "unavailable"; text = "Unavailable"; note = "Keys need the local server. Start Lattice with start.bat, start.sh or node launch.cjs."; }
+    else if (__lattice_env.vaultStore && typeof __lattice_env.vaultStore === "object") {
+      const st = __lattice_env.vaultStore;
+      state = st.osBacked ? "os" : "file";
+      text = st.osBacked ? ({ dpapi: "Windows DPAPI", keychain: "macOS Keychain", "secret-service": "Secret Service" }[st.backend] || "OS key store") : "Encrypted file";
+      note = String(st.label || (st.osBacked ? "Your operating system's key store." : "Encrypted file in the Lattice data folder (not OS-backed)."));
+    } else if (__lattice_env.vault("GET", "/credentials") === null) { state = "browser"; text = "Browser storage"; note = "The OS key store could not be reached, so remembered keys fall back to this browser profile."; }
+    out.textContent = text; out.dataset.state = state;
+    if (help) help.textContent = note;
+  };
+
+  __lattice_env.renderSettingsPanes = function renderSettingsPanes() {
+    __lattice_env.renderKeyStore();
+    const general = __lattice_env.$("settings-general-facts");
+    if (general) {
+      general.replaceChildren(
+        factRow("Mode", __lattice_env.isLocal ? "Served by the Lattice server on this computer (127.0.0.1)." : "Opened as a file. Keys, the username status catalog and some checks need the local server.", __lattice_env.isLocal ? "Local server" : "Browser file"),
+        factRow("Version", null, String(window.LatticeEngine?.version || "0.0.1")),
+        factRow("Command palette", "Jump to any module or action.", /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘K" : "Ctrl+K"),
+      );
+    }
+    const list = __lattice_env.$("settings-provider-list");
+    if (list) {
+      list.replaceChildren();
+      for (const [id, label] of __lattice_env.fields) {
+        const p = __lattice_env.PROVIDERS[id] || {}, set = Boolean(__lattice_env.keys[id]);
+        const row = factRow(label, (p.modules ? "Used by " + p.modules + ". " : "") + (p.note || ""), set ? "Key set" : "No key", set ? "set" : "unset");
+        row.dataset.provider = id;
+        list.append(row);
+      }
+    }
+    const hist = __lattice_env.$("settings-history-facts");
+    if (hist) {
+      const prefs = window.LatticeInsights?.getPrefs?.() || {}, runs = window.LatticeInsights?.getRuns?.() || [];
+      const retention = { "session-only": "This session only", "30-days": "30 days", "until-deleted": "Until you delete it" }[prefs.retention] || "Not set";
+      hist.replaceChildren(
+        factRow("Save history", "Completed lookups are saved so History, Insights and Cases can use them.", prefs.saveHistory === false ? "Off" : "On", prefs.saveHistory === false ? "off" : "on"),
+        factRow("Keep history", null, retention),
+        factRow("Saved lookups", null, String(runs.length)),
+      );
+    }
+  };
+
+  __lattice_env.openSettings = function openSettings(tab) {
+    for (const [id] of __lattice_env.fields) {
+      __lattice_env.$("key-" + id).value = __lattice_env.keys[id] || "";
+      __lattice_env.$("key-" + id).type = "password";
+      __lattice_env.refreshKeyRow(id);
+    }
+    __lattice_env.$("remember-keys").checked = __lattice_env.isLocal && (__lattice_env.vaultSaved.length > 0 || !!store().getItem(__lattice_env.keyStorage));
+    if (__lattice_env.$("settings-local-only")) __lattice_env.$("settings-local-only").checked = __lattice_env.localOnlyActive();
+    if (__lattice_env.$("settings-keyed-default")) __lattice_env.$("settings-keyed-default").checked = __lattice_env.readKeyedDefault();
+    const theme = document.documentElement.getAttribute("data-lattice-theme") || "light";
+    __lattice_env.$$('input[name="settings-theme"]').forEach((r) => { r.checked = r.value === theme; });
+    const density = document.documentElement.getAttribute("data-lattice-density") || "comfortable";
+    __lattice_env.$$('input[name="settings-density"]').forEach((r) => { r.checked = r.value === density; });
+    __lattice_env.renderSettingsAbout();
+    __lattice_env.renderSettingsPanes();
+    __lattice_env.refreshKeySummary();
+    __lattice_env.selectSettingsTab(typeof tab === "string" ? tab : "keys");
+    __lattice_env.$("settings-dialog").showModal();
+  };
+
+  __lattice_env.renderSettingsAbout = function renderSettingsAbout() {
+    const dl = __lattice_env.$("settings-about");
+    if (!dl) return;
+    dl.replaceChildren();
+    const rows = [
+      ["Version", String(window.LatticeEngine?.version || "0.0.1")],
+      ["Mode", __lattice_env.isLocal ? "Local server (state.json)" : "Browser file mode"],
+      ["Keys set", String(__lattice_env.fields.filter(([id]) => __lattice_env.keys[id]).length) + " of " + __lattice_env.fields.length],
+      ["License", "Apache-2.0 or GPL-3.0"],
+    ];
+    for (const [k, v] of rows) dl.append(__lattice_env.node("dt", null, k), __lattice_env.node("dd", null, v));
+  };
+
+  /* ---------- Local-only network mode ---------- */
+  // Local-only mode was removed from the UI; lookups always run online.
+  __lattice_env.localOnlyActive = function localOnlyActive() { return false; };
+
+  __lattice_env.readKeyedDefault = function readKeyedDefault() {
+    try { return store().getItem(KEYED_DEFAULT_KEY) !== "off"; } catch (_) { return true; }
+  };
+
+  __lattice_env.setLocalOnly = function setLocalOnly(on, persist) {
+    const box = __lattice_env.$("opt-local-only");
+    if (!box) return;
+    box.checked = !!on;
+    if (persist !== false) { try { if (on) store().setItem(LOCAL_ONLY_KEY, "on"); else store().removeItem(LOCAL_ONLY_KEY); } catch (_) {} }
+    __lattice_env.syncNetworkMode();
+    __lattice_env.syncRunOptions();
+  };
+
+  __lattice_env.syncNetworkMode = function syncNetworkMode() {
+    const on = __lattice_env.localOnlyActive();
+    const wrap = __lattice_env.$("network-mode"), note = __lattice_env.$("network-mode-note");
+    if (wrap) wrap.dataset.network = on ? "local" : "online";
+    document.documentElement.setAttribute("data-lattice-network", on ? "local" : "online");
+    if (note) note.textContent = on
+      ? "On · nothing leaves this device. Network sources are skipped and marked not checked."
+      : "Off · this lookup contacts the providers listed for the module.";
+    if (__lattice_env.$("mode-top")) __lattice_env.$("mode-top").textContent = on ? "Local-only" : (__lattice_env.isLocal ? "Local server" : "Browser mode");
+    const keyed = __lattice_env.$("keyed-option");
+    if (keyed) keyed.classList.toggle("is-suppressed", on);
+  };
+    return function initializeSection() {
+
+  __lattice_env.fields = [
+    ["footprint", "Digital Footprint registered-platform lookup"],
+    ["hibp", "Have I Been Pwned"],
+    ["intelbase", "IntelBase.is email intelligence"],
+    ["github", "GitHub"],
+    ["hunter", "Hunter email verifier"],
+    ["abstract", "Abstract phone validation"],
+    ["numverify", "NumVerify / APILayer"],
+    ["veriphone", "Veriphone"],
+    ["shodan", "Shodan"],
+    ["abuseipdb", "AbuseIPDB"],
+    ["virustotal", "VirusTotal"],
+    ["securitytrails", "SecurityTrails"],
+    ["etherscan", "Etherscan (EVM explorer)"],
+    ["nvidia", "AI summary provider key"],
+  ];
+
+  __lattice_env.keyStorage = "lattice.keys.v1";
+
+  __lattice_env.kl = __lattice_env.$("key-list");
+
+  // Grouped BYOK rows: name, modules, status, masked input, show/hide,
+  // remove, and a link to where the key is issued.
+  const groups = new Map();
+  for (const [id, label] of __lattice_env.fields) {
+    const p = __lattice_env.PROVIDERS[id] || { group: "Other", modules: "", site: "", note: "" };
+    if (!groups.has(p.group)) {
+      const g = __lattice_env.node("div", "byok-group");
+      g.append(__lattice_env.node("h4", "byok-group-title", p.group));
+      groups.set(p.group, g);
+      __lattice_env.kl.append(g);
+    }
+    const row = __lattice_env.node("div", "byok-row");
+    row.dataset.provider = id;
+    row.dataset.search = (label + " " + p.group + " " + p.modules + " " + id).toLowerCase();
+    const head = __lattice_env.node("div", "byok-head");
+    const lab = __lattice_env.node("label", "byok-name", label);
+    const status = __lattice_env.node("span", "byok-status", "Not set");
+    status.setAttribute("aria-live", "polite");
+    head.append(lab, status);
+    const meta = __lattice_env.node("p", "byok-meta", (p.modules ? "Used by " + p.modules + ". " : "") + (p.note || ""));
+    const line = __lattice_env.node("div", "byok-line");
+    const inp = __lattice_env.node("input");
+    inp.type = "password";
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.id = "key-" + id;
+    inp.name = "key-" + id;
+    inp.placeholder = "Paste key";
+    inp.disabled = !__lattice_env.isLocal;
+    lab.htmlFor = inp.id;
+    const reveal = __lattice_env.node("button", "byok-btn", "Show");
+    reveal.type = "button";
+    reveal.setAttribute("aria-label", "Show " + label + " key");
+    reveal.setAttribute("aria-pressed", "false");
+    reveal.disabled = !__lattice_env.isLocal;
+    reveal.onclick = () => {
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      reveal.textContent = show ? "Hide" : "Show";
+      reveal.setAttribute("aria-pressed", show ? "true" : "false");
+    };
+    const remove = __lattice_env.node("button", "byok-btn", "Remove");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Remove " + label + " key");
+    remove.disabled = !__lattice_env.isLocal;
+    remove.onclick = () => { inp.value = ""; __lattice_env.refreshKeyRow(id); inp.focus(); };
+    line.append(inp, reveal, remove);
+    if (p.site) {
+      const a = __lattice_env.node("a", "byok-link", "Get a key");
+      a.href = p.site;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.title = "Opens " + p.site.replace(/^https:\/\//, "") + " in a new tab";
+      line.append(a);
+    }
+    const hint = __lattice_env.node("p", "byok-hint");
+    hint.hidden = true;
+    inp.addEventListener("input", () => __lattice_env.refreshKeyRow(id));
+    row.append(head, meta, line, hint);
+    groups.get(p.group).append(row);
+  }
+
+  __lattice_env.restoreStoredKeys();
+
+  // Restore network preferences before the first syncRunOptions.
+  try {
+    store().removeItem(LOCAL_ONLY_KEY);
+    if (__lattice_env.$("opt-keyed") && store().getItem(KEYED_DEFAULT_KEY) === "off") __lattice_env.$("opt-keyed").checked = false;
+    const density = store().getItem(DENSITY_KEY);
+    if (density === "compact") document.documentElement.setAttribute("data-lattice-density", "compact");
+  } catch (_) {}
+
+  if (!__lattice_env.isLocal) {
+    __lattice_env.kl.hidden = true;
+    __lattice_env.$("settings-clear").hidden = true;
+    __lattice_env.$("settings-form").querySelector("button[type=submit]").textContent =
+      "Close";
+    document.querySelector(".dialog-foot").hidden = true;
+    __lattice_env.$("remember-keys").closest("label").hidden = true;
+    if (__lattice_env.$("byok-export")) __lattice_env.$("byok-export").closest("details").hidden = true;
+    if (__lattice_env.$("byok-filter")) __lattice_env.$("byok-filter").closest(".byok-toolbar").hidden = true;
+  }
+
+  __lattice_env.$("settings-btn").onclick = () => __lattice_env.openSettings();
+
+  __lattice_env.$("settings-mobile").onclick = () => __lattice_env.openSettings();
+
+  __lattice_env.$("settings-close").onclick = () => __lattice_env.$("settings-dialog").close();
+
+  __lattice_env.$("settings-dialog").addEventListener("click", (e) => {
+    if (e.target === __lattice_env.$("settings-dialog")) __lattice_env.$("settings-dialog").close();
+    // Links to the Terms and Privacy pages leave the workbench, so close first.
+    if (e.target.closest?.("[data-settings-nav]")) __lattice_env.$("settings-dialog").close();
+  });
+
+  // Tabs with arrow-key navigation.
+  __lattice_env.$$("[data-settings-tab]").forEach((t, i, all) => {
+    t.addEventListener("click", () => __lattice_env.selectSettingsTab(t.dataset.settingsTab));
+    t.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const next = all[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length];
+      __lattice_env.selectSettingsTab(next.dataset.settingsTab);
+      next.focus();
+    });
+  });
+
+  if (__lattice_env.$("byok-filter")) __lattice_env.$("byok-filter").addEventListener("input", __lattice_env.applyKeyFilter);
+  if (__lattice_env.$("byok-show")) __lattice_env.$("byok-show").addEventListener("change", __lattice_env.applyKeyFilter);
+  __lattice_env.$("remember-keys").addEventListener("change", __lattice_env.refreshKeySummary);
+
+  __lattice_env.$("settings-form").onsubmit = (e) => {
+    e.preventDefault();
+    for (const [id] of __lattice_env.fields) __lattice_env.keys[id] = __lattice_env.$("key-" + id).value.trim();
+    __lattice_env.persistKeys();
+    __lattice_env.$("settings-dialog").close();
+    __lattice_env.syncRunOptions();
+    if (Object.values(__lattice_env.keys).some(Boolean)) window.LatticeUI?.toast?.("Keys saved " + (__lattice_env.$("remember-keys").checked ? "on this device." : "in memory for this session."));
+  };
+
+  __lattice_env.$("provider-test-btn").onclick = __lattice_env.testConfiguredFootprint;
+
+  __lattice_env.$("settings-clear").onclick = () => {
+    if (Object.values(__lattice_env.keys).some(Boolean) && !confirm("Remove every API key from memory and from this device?")) return;
+    for (const [id] of __lattice_env.fields) {
+      delete __lattice_env.keys[id];
+      __lattice_env.$("key-" + id).value = "";
+      __lattice_env.refreshKeyRow(id);
+    }
+    if (__lattice_env.isLocal) store().removeItem(__lattice_env.keyStorage);
+    __lattice_env.$("remember-keys").checked = false;
+    __lattice_env.refreshKeySummary();
+    __lattice_env.syncRunOptions();
+  };
+
+  // Key file import / export.
+  if (__lattice_env.$("byok-import")) __lattice_env.$("byok-import").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0], out = __lattice_env.$("byok-transfer-status");
+    e.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 64 * 1024) throw Error("File is larger than 64 KB.");
+      const data = JSON.parse(await file.text());
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("Expected a JSON object of provider keys.");
+      let n = 0;
+      for (const [id] of __lattice_env.fields) {
+        if (typeof data[id] === "string" && data[id].trim() && data[id].length <= 400) { __lattice_env.$("key-" + id).value = data[id].trim(); __lattice_env.refreshKeyRow(id); n++; }
+      }
+      out.textContent = n ? n + " key" + (n === 1 ? "" : "s") + " loaded. Press Save to apply." : "No recognised provider keys in that file.";
+    } catch (err) { out.textContent = "Import failed: " + (err.message || "unreadable file"); }
+  });
+  if (__lattice_env.$("byok-export")) __lattice_env.$("byok-export").onclick = () => {
+    const out = {}, status = __lattice_env.$("byok-transfer-status");
+    for (const [id] of __lattice_env.fields) { const v = __lattice_env.$("key-" + id).value.trim(); if (v) out[id] = v; }
+    if (!Object.keys(out).length) { status.textContent = "No keys to export."; return; }
+    if (!confirm("The exported file contains your API keys in plain text. Continue?")) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    a.download = "lattice-keys.json";
+    document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    status.textContent = "Exported " + Object.keys(out).length + " key(s).";
+  };
+
+  // Network & privacy pane mirrors the Workbench switch.
+  if (__lattice_env.$("settings-local-only")) __lattice_env.$("settings-local-only").addEventListener("change", (e) => __lattice_env.setLocalOnly(e.target.checked));
+  if (__lattice_env.$("settings-keyed-default")) __lattice_env.$("settings-keyed-default").addEventListener("change", (e) => {
+    try { if (e.target.checked) store().removeItem(KEYED_DEFAULT_KEY); else store().setItem(KEYED_DEFAULT_KEY, "off"); } catch (_) {}
+    if (__lattice_env.$("opt-keyed")) __lattice_env.$("opt-keyed").checked = e.target.checked;
+    __lattice_env.syncRunOptions();
+  });
+  if (__lattice_env.$("settings-open-history")) __lattice_env.$("settings-open-history").onclick = () => {
+    __lattice_env.$("settings-dialog").close();
+    if (window.LatticeInsights?.setView) window.LatticeInsights.setView("history");
+  };
+  __lattice_env.$$('input[name="settings-theme"]').forEach((r) => r.addEventListener("change", () => {
+    const current = document.documentElement.getAttribute("data-lattice-theme");
+    if (r.checked && current !== r.value) document.getElementById("theme-toggle")?.click();
+  }));
+  __lattice_env.$$('input[name="settings-density"]').forEach((r) => r.addEventListener("change", () => {
+    if (!r.checked) return;
+    if (r.value === "compact") document.documentElement.setAttribute("data-lattice-density", "compact");
+    else document.documentElement.removeAttribute("data-lattice-density");
+    try { if (r.value === "compact") store().setItem(DENSITY_KEY, "compact"); else store().removeItem(DENSITY_KEY); } catch (_) {}
+  }));
+
+  if (__lattice_env.$("opt-local-only")) __lattice_env.$("opt-local-only").addEventListener("change", (e) => __lattice_env.setLocalOnly(e.target.checked));
+
+  __lattice_env.$("image-input").onchange = (e) => {
+    __lattice_env.$("file-name").textContent = e.target.files?.[0]?.name || "";
+  };
+
+  __lattice_env.$("cancel-btn").onclick = () => __lattice_env.controller?.abort();
+
+  if (__lattice_env.$("opt-keyed")) __lattice_env.$("opt-keyed").onchange = __lattice_env.syncRunOptions;
+
+  __lattice_env.syncNetworkMode();
+  __lattice_env.syncRunOptions();
+
+  if (__lattice_env.$("history-clear"))
+    __lattice_env.$("history-clear").onclick = () => {
+      if (
+        !confirm(
+          "Clear all saved search history? This does not clear API keys or separately stored pins.",
+        )
+      )
+        return;
+      window.LatticeInsights?.clearHistory?.();
+      __lattice_env.renderHistory();
+    };
+    };
+  });
+})(window.__LatticeFrontend);

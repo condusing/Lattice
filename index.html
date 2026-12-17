@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="en"><head>
+<!-- Bundled third-party notices:
+MIT License
+
+Copyright (c) 2020 Mike Kovařík, Mutiny.cz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+(The MIT License)
+
+Copyright (c) 2016 @catamphetamine <purecatamphetamine@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+--><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Lattice — Research, in focus</title><link rel="icon" href="branding/Lattice-icon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256"><meta name="theme-color" content="#f5f5f7"><link rel="stylesheet" href="frontend/styles/base-layout.css"><link rel="stylesheet" id="lattice-key-persistence" href="frontend/styles/key-persistence.css"><link rel="stylesheet" id="lattice-privacy-history-ui" href="frontend/styles/privacy-history.css"><link rel="stylesheet" id="lattice-risk-findings-ui" href="frontend/styles/risk-findings.css">
+<link rel="stylesheet" id="lattice-advanced-theme" href="frontend/styles/advanced-theme.css">
+
+<link rel="stylesheet" id="lattice-rail-density" href="frontend/styles/rail-density.css">
+<link rel="stylesheet" id="case-graph-styles" href="frontend/styles/case-graph.css">
+<link rel="stylesheet" id="lattice-landing-dark-theme" href="frontend/styles/landing-and-controls.css">
+<script src="frontend/features/theme.js"></script>
+</head>
+<body>
+<div id="landing-page" class="landing-page ld" hidden>
+  <header class="ld-top"><div class="ld-wrap ld-top-in"><a class="ld-brand" href="#home" aria-label="Lattice home"><span class="lt-icon" style="width:22px;height:22px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="22" height="22" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="22" height="22" decoding="async"></span></span><span>Lattice</span></a><nav class="ld-nav" aria-label="Landing navigation"><a href="#capabilities">Modules</a><a href="#how-it-works">Method</a><a href="#faq">FAQ</a><a href="#limits">Limits</a><a href="#contact">Get it</a></nav><button type="button" class="ld-theme" data-theme-toggle aria-label="Switch to dark theme">☾</button><a class="ld-guide-link" href="#guide">How to use<span class="ld-gl-x"> Lattice</span></a><a class="ld-open" href="#workbench">Open<span class="ld-open-x">&nbsp;the workbench</span></a></div></header>
+  <main id="home">
+    <section class="ld-hero">
+      <p class="ld-eyebrow">Lattice</p>
+      <h1>Every source.<br>One graph.</h1>
+      <p class="ld-lede">Enter a username, email, phone number, domain, wallet or image. Lattice asks each public source, shows exactly what came back, and connects the results into a graph you can follow.</p>
+      <div class="ld-actions"><a class="ld-btn" href="#workbench">Open the workbench</a><a class="ld-link" href="#how-it-works">See how it works</a></div>
+    </section>
+
+    <section class="ld-showcase" aria-label="Example case">
+      <figure class="ld-stage" aria-label="Animated example of a lookup expanding into a case graph">
+        <div class="ld-stage-bar">
+          <span class="ld-stage-title">rivera_a</span>
+          <span class="ld-seg" role="tablist" aria-label="Example case views"><button type="button" role="tab" class="on" id="ld-hg-tab-graph" aria-selected="true" aria-controls="ld-hero-graph" data-hg-tab="graph">Graph</button><button type="button" role="tab" id="ld-hg-tab-sources" aria-selected="false" aria-controls="ld-hg-panel-sources" data-hg-tab="sources" tabindex="-1">Sources</button><button type="button" role="tab" id="ld-hg-tab-timeline" aria-selected="false" aria-controls="ld-hg-panel-timeline" data-hg-tab="timeline" tabindex="-1">Timeline</button></span>
+          <button type="button" class="ld-stage-replay" id="ld-hg-replay">Replay</button>
+        </div>
+        <div class="ld-stage-body">
+          <div class="ld-stage-views">
+          <div class="ld-stage-graph ld-hg-panel" id="ld-hero-graph" role="tabpanel" aria-labelledby="ld-hg-tab-graph"></div>
+          <div class="ld-hg-panel ld-hg-sources" id="ld-hg-panel-sources" role="tabpanel" aria-labelledby="ld-hg-tab-sources" tabindex="0" hidden></div>
+          <div class="ld-hg-panel ld-hg-timeline" id="ld-hg-panel-timeline" role="tabpanel" aria-labelledby="ld-hg-tab-timeline" tabindex="0" hidden></div>
+          </div>
+          <div class="ld-stage-side">
+            <aside class="ld-hg-inspect" id="ld-hg-inspect" aria-live="polite"></aside>
+            <div class="ld-hg-logwrap"><p class="ld-hg-loghead">Activity <span id="ld-hg-step" aria-live="off">1 entity</span></p><ol class="ld-hg-log" id="ld-hg-log" aria-label="Transforms as they run"></ol></div>
+          </div>
+        </div>
+      </figure>
+      <p class="ld-caption">Example with reserved test data. Solid lines were reported by a source. Dashed lines are candidates.</p>
+    </section>
+
+    <section class="ld-section ld-trio" aria-label="Principles">
+      <div><h3>Runs on your own PC.</h3><p>No account and no Lattice cloud. Your history and cases stay in a file on your machine.</p></div>
+      <div><h3>Unknown is never a no.</h3><p>A rate limit or a blocked request is shown as unknown, not quietly counted as absence.</p></div>
+      <div><h3>Leads, not verdicts.</h3><p>Every link says where a value appeared. Nothing is merged into a person for you.</p></div>
+    </section>
+
+    <section class="ld-section" id="capabilities">
+      <div class="ld-sec-head"><h2>Eight lookups. One workbench.</h2><p>Each one shows what it checked, what it couldn't, and why.</p></div>
+      <dl class="ld-modules">
+        <div class="ld-mod"><dt>Username</dt><dd>Profile APIs plus the WhatsMyName, Maigret, Sherlock and URL-status catalogs, merged into one row per site.</dd></div>
+        <div class="ld-mod"><dt>Email</dt><dd>Where an address is registered, mail-provider and DNS checks, and breach exposure metadata.</dd></div>
+        <div class="ld-mod"><dt>Phone</dt><dd>Numbering area and time zone, plus carrier and line type with your own API key.</dd></div>
+        <div class="ld-mod"><dt>IP / Domain</dt><dd>DNS, RDAP, Wayback history, subdomain probes, and optional Shodan, AbuseIPDB and VirusTotal.</dd></div>
+        <div class="ld-mod"><dt>Crypto</dt><dd>Address validation for eight chains, with balances and activity from public explorers.</dd></div>
+        <div class="ld-mod"><dt>Text</dt><dd>Pulls emails, phones, handles, hosts and wallets out of pasted text, on your device.</dd></div>
+        <div class="ld-mod"><dt>Image</dt><dd>EXIF, XMP and IPTC metadata, GPS, a perceptual hash, and reverse-image links.</dd></div>
+        <div class="ld-mod"><dt>Deep Dive</dt><dd>Any mix of identifiers at once, with one extra hop, in a single graph and timeline.</dd></div>
+      </dl>
+      <h3 class="ld-sub">Then review it all.</h3>
+      <dl class="ld-modules ld-modules-review">
+        <div><dt>History</dt><dd>Kept for the session, 30 days, or until you delete it.</dd></div>
+        <div><dt>Analytics</dt><dd>Coverage and a graph across every saved run.</dd></div>
+        <div><dt>Findings</dt><dd>Observed, exposure and candidate results, kept apart.</dd></div>
+        <div><dt>Leads</dt><dd>Identifiers your findings mention that you haven’t looked up yet.</dd></div>
+        <div><dt>Changes</dt><dd>What moved between two runs of the same subject.</dd></div>
+        <div><dt>Risk Intelligence</dt><dd>Scoring profiles and rules you can read and edit.</dd></div>
+        <div><dt>Cases</dt><dd>Your own entity graph, labelled links and a hypothesis board.</dd></div>
+      </dl>
+    </section>
+
+    <section class="ld-section ld-method" id="how-it-works">
+      <div class="ld-sec-head"><h2>Every answer, as it came back.</h2><p>Each source reports its HTTP status, timing and response hash. A 429 reads as unknown, never as absence.</p></div>
+      <div class="ld-method-grid">
+        <ol class="ld-steps">
+          <li><b>Start from what you have.</b> One identifier or a pasted paragraph. Strike anything you don't want sent.</li>
+          <li><b>Read the responses.</b> Each source shows the status it returned. Blocks and rate limits are labelled.</li>
+          <li><b>Follow the graph.</b> Results become typed entities. Select one to see its links and load it into the right lookup.</li>
+          <li><b>Keep a case.</b> Label each connection observed, inferred or asserted, and note the evidence for and against.</li>
+        </ol>
+        <figure class="ld-specimen" aria-label="Example of a lookup run">
+          <div class="ld-spec-head"><span>Username · <b>rivera_a</b></span><span>Local server</span></div>
+          <table class="ld-spec-table"><thead><tr><th scope="col">Source</th><th scope="col">HTTP</th><th scope="col">Reported</th><th scope="col">Reads as</th></tr></thead><tbody>
+          <tr><td>github</td><td>200</td><td>Profile returned</td><td><span class="ld-st ld-st-ok">Provider</span></td></tr>
+          <tr><td>gitlab</td><td>404</td><td>No account at this path</td><td><span class="ld-st">Empty</span></td></tr>
+          <tr><td>reddit</td><td>429</td><td>Rate limited</td><td><span class="ld-st ld-st-unk">Unknown</span></td></tr>
+          <tr><td>url-status</td><td>—</td><td>3 of 511 page-verified</td><td><span class="ld-st ld-st-cand">Candidate</span></td></tr>
+          <tr><td>xposedornot</td><td>200</td><td>2 breaches</td><td><span class="ld-st ld-st-exp">Exposure</span></td></tr>
+          </tbody></table>
+        </figure>
+      </div>
+    </section>
+
+    <section class="ld-section" id="limits">
+      <div class="ld-sec-head"><h2>Know the limits.</h2><p>Read this before you rely on a result.</p></div>
+      <div class="ld-limits">
+        <div><h3>What it does</h3><ul>
+          <li>Sends what you enter only to the providers listed for that lookup, shown before you run.</li>
+          <li>Uses API keys you bring. They stay in memory unless you choose to keep them, and never appear in exports.</li>
+          <li>Keeps history, pins and cases in a local file you can clear.</li>
+        </ul></div>
+        <div><h3>What it won't do</h3><ul>
+          <li>Prove identity, ownership or compromise. A match is a lead.</li>
+          <li>Treat a blocked or unavailable source as a negative.</li>
+          <li>Retrieve passwords, cookies or stealer-log contents. Breach checks return the name, date and data types only.</li>
+          <li>Merge identifiers into a person on its own.</li>
+        </ul></div>
+      </div>
+      <p class="ld-note">Only research identifiers you're authorised to look up. Providers may log and charge for requests. Risk Intelligence is a heuristic for ordering your review, not a judgement about anyone.</p>
+    </section>
+
+    <section class="ld-section ld-faq" id="faq">
+      <div class="ld-sec-head"><h2>Questions, answered.</h2><p>Still stuck? The <a href="#guide">full guide</a> walks through every screen.</p></div>
+      <div class="ld-faq-list">
+<details class="ld-faq-item"><summary>Does Lattice cost anything, and do I need an account?</summary><div><p>Lattice needs no account and no password. It opens straight into the Workbench on your computer, and there is no Lattice cloud.</p><p>Some optional providers charge for their API keys or count requests against a quota. Have I Been Pwned, for example, needs a paid subscription. Lattice works without any keys, using public sources.</p></div></details>
+
+<details class="ld-faq-item"><summary>Where is my data stored?</summary><div><p>History, pins, cases, risk rules and your theme are stored in <code>state.json</code> in <code>%LOCALAPPDATA%\Lattice</code> on your computer. Remembered API keys and the density setting are stored in the browser profile you use for Lattice. Session-only history stays in the browser tab and ends with the session.</p><p>Nothing is stored on a Lattice server. The identifiers you look up are sent to the providers each lookup uses.</p></div></details>
+
+<details class="ld-faq-item"><summary>Is it legal to use Lattice?</summary><div><p>Research only identifiers you are authorized to look up. Whether a lookup is lawful depends on where you are, what you research and why. Lattice can't decide that for you.</p><p>Providers may log the identifiers you send. Some checks, such as Holehe, can send a notice to the owner of an email address. Read each provider's terms before you use its key.</p></div></details>
+
+<details class="ld-faq-item"><summary>Why does a source say unknown instead of no?</summary><div><p>Unknown means the source didn't give a usable answer. The source may have rate-limited the request (HTTP 429), blocked it, timed out, returned an error, or rejected a key. Unknown also covers sources that weren't run, such as a provider with no key or an option you didn't select.</p><p>Lattice never treats unknown as a negative result. A no is shown only when a source answered and reported no record, and even then it covers only that source.</p></div></details>
+
+<details class="ld-faq-item"><summary>How accurate are username matches?</summary><div><p>A username match shows that a profile with that handle exists on a site. It doesn't show who owns it. Different people often use the same handle.</p><p>Each match has a confidence tier. High means a provider API hit, or a verified match that another catalog agrees with. Medium means one content or page-verified match, or two status-only catalogs that agree. Low means an HTTP status or redirect only, or catalogs that disagree. Lattice fetches catalog hits back and sets aside soft 404s, login walls, parked pages and challenge pages. Treat every match as a lead to verify.</p></div></details>
+
+<details class="ld-faq-item"><summary>What do breach checks show?</summary><div><p>Breach checks show the breach name, its date and the categories of data involved, along with the provider that reported it.</p><p>Lattice doesn't retrieve passwords, password hashes, session cookies or stealer-log contents. The IntelBase request asks for no stealer logs, and the local server removes sensitive fields before results reach the browser. An empty breach result doesn't mean an address is safe, and a match doesn't prove a current compromise.</p></div></details>
+
+<details class="ld-faq-item"><summary>Does the Phone lookup show where someone is?</summary><div><p>No. The phone location is the numbering-plan or registration area the number was allocated to, along with the carrier that holds the range. It is not the live location of the person who uses the number.</p><p>Numbers can be ported, so the carrier may be the original range holder, not the current provider.</p></div></details>
+
+<details class="ld-faq-item"><summary>Do I need API keys?</summary><div><p>No. Every lookup runs public sources without keys. Each key adds one more provider, such as Shodan for IP addresses or NumVerify for phone carriers.</p><p>Add keys in <b>Settings</b> &gt; <b>API keys</b>. Each provider row shows which lookups use it and has a <b>Get a key</b> link to the provider's key page.</p></div></details>
+
+<details class="ld-faq-item"><summary>Are my API keys safe?</summary><div><p>By default, keys live only in memory and are gone when you close Lattice. If you tick <b>Remember keys on this device</b>, they are stored in your browser profile until you remove them. Keys never appear in exports or History, and the local server keeps them out of its logs.</p><p>An exported key file holds your keys in plain text. Store it like a password.</p></div></details>
+
+<details class="ld-faq-item"><summary>Does Lattice run on a Mac or Linux?</summary><div><p>Lattice is packaged for Windows. You start it with <code>start.bat</code>, and the Holehe setup is a Windows script. This package has no macOS or Linux launcher.</p></div></details>
+
+<details class="ld-faq-item"><summary>What is Holehe, and how do I install it?</summary><div><p>Holehe checks whether an email address appears to be registered on a range of sites. Lattice runs it automatically in the Email lookup once it is installed.</p><p>To install it, install Python 3.11.5 or newer from <code>python.org</code> and tick <b>Add python.exe to PATH</b>. Then run <code>start.bat</code> again. It installs Holehe from files bundled with Lattice, with no download. Restart Lattice afterwards. Until Holehe is installed, its checks read as unknown.</p><p>Holehe results are heuristics, not proof of registration. Its checks can send a notice to the owner of the address.</p></div></details>
+
+<details class="ld-faq-item"><summary>Why does a lookup take several minutes?</summary><div><p>Username and Email lookups run large catalogs automatically. The username catalogs check hundreds of sites and fetch candidate pages back to verify them. Holehe runs many email modules. Deep Dive runs several rounds of lookups.</p><p>You can click <b>Cancel</b> at any time. Sources that didn't finish read as cancelled, not as negative.</p></div></details>
+
+<details class="ld-faq-item"><summary>How do I update Lattice?</summary><div><p>Lattice has no built-in updater. To update, download the new ZIP, extract all of it to a folder, and run <code>start.bat</code> from there. Your history, pins and cases in <code>state.json</code> are reused.</p><p>Remembered keys are stored in the browser for the Lattice address. If you change the port, export a key file first and import it afterwards.</p></div></details>
+
+<details class="ld-faq-item"><summary>What export formats are available?</summary><div><p>A result exports as JSON, redacted JSON, an evidence bundle with a SHA-256 checksum, CSV, TXT, Markdown or an HTML report. <b>Print / PDF</b> opens your browser's print dialog. Any graph exports as Graph JSON, GraphML (for Gephi, yEd and Maltego import) or a link table CSV.</p><p>Only the redacted JSON removes coordinates and credential fields, and that redaction is best effort. API keys are never included.</p></div></details>
+
+<details class="ld-faq-item"><summary>How do I delete my data?</summary><div><p>Use <b>Delete</b> on a History row, or <b>Clear all history</b> for all of it. Use <b>Unpin all</b> for pins, <b>Delete case</b> for each case, and <b>Remove all keys</b> in Settings for keys. Clearing History doesn't clear pins or cases.</p><p>To remove everything the local server stored, stop Lattice and delete <code>state.json</code> from <code>%LOCALAPPDATA%\Lattice</code>. Deletion isn't secure erasure, and backups are outside Lattice's control.</p></div></details>
+
+<details class="ld-faq-item"><summary>Does Lattice link identifiers to a person for me?</summary><div><p>No. Graph links show where a value appeared. They don't show that two identifiers belong to the same person. Lattice never merges identifiers into a person and never adds connections in a case on its own.</p><p>In Cases, you label each connection you add as observed, inferred or manually asserted. That label is your classification, not independent verification.</p></div></details>
+
+<details class="ld-faq-item"><summary>What does the risk score mean?</summary><div><p>Risk Intelligence is a review-priority score from the signals that matched. It helps you decide what to look at first. It isn't proof of identity, wrongdoing or safety.</p><p>You can read and edit every rule, choose a scoring profile, and change the tier thresholds. Unavailable and not-run checks are never scored, so a low score doesn't mean low risk.</p></div></details>
+
+<details class="ld-faq-item"><summary>What does a graph transform do?</summary><div><p>A transform loads the selected entity's value into the matching lookup form, such as <b>To Email lookup</b>. It never runs the lookup. You review the form and click the run button yourself.</p></div></details>
+
+<details class="ld-faq-item"><summary>What happens if port 3000 is already in use?</summary><div><p>The console shows <code>Server did not start. If the port is in use, edit PORT.txt and try again.</code> Stop Lattice, change the number in <code>PORT.txt</code> in the Lattice folder, such as to 3001, and run <code>start.bat</code> again.</p></div></details>
+
+<details class="ld-faq-item"><summary>How do I report a bug?</summary><div><p>Email <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a>. Include the version from <b>Settings</b> &gt; <b>About</b>, the steps that led to the problem, and any message from the console window. Don't send identifiers or results you aren't allowed to share.</p></div></details>
+
+      </div>
+    </section>
+
+    <section class="ld-section ld-get" id="contact">
+      <div class="ld-cta">
+        <div class="ld-cta-orb ld-cta-orb-a"></div><div class="ld-cta-orb ld-cta-orb-b"></div>
+        <h2>Up and running in a minute.</h2>
+        <ol class="ld-install"><li>Install Node.js 20 or newer.</li><li>Extract the zip to a folder you control.</li><li>Double-click <code>start.bat</code>. The workbench opens in your browser.</li></ol>
+        <a class="ld-cta-btn" href="#workbench">Open the workbench</a>
+      </div>
+      <p class="ld-contact">Questions or a bug? <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a></p>
+    </section>
+  </main>
+  <main id="guide" class="gd" hidden>
+    <header class="gd-head">
+      <p class="ld-eyebrow">Guide</p>
+      <h1>How to use Lattice</h1>
+      <p class="ld-lede">Everything from installing it to reading a case graph, one screen at a time.</p>
+      <label class="gd-search"><span class="sr-only">Search the guide</span><input id="gd-filter" type="search" placeholder="Search the guide" autocomplete="off" spellcheck="false"></label>
+    </header>
+    <div class="gd-layout">
+      <nav class="gd-toc" id="gd-toc" aria-label="Guide contents"></nav>
+      <article class="gd-body" id="gd-body">
+<section class="gd-sec" id="g-getting-started">
+<h2>Getting started</h2>
+<p>Lattice is a research workbench for public-source lookups. It runs on your own computer through a small local server. Each lookup asks a set of public sources, shows exactly what each source returned, and connects the results in an entity graph.</p>
+<p>Lattice needs no account and no password. It has no Lattice cloud. Your history, pins and cases stay in a file on your computer.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>A Windows PC. Lattice ships as a Windows package that you start with <code>start.bat</code>.</li>
+<li>Node.js 20 or newer, from <code>nodejs.org</code>. This is required.</li>
+<li>Python 3.11.5 or newer, from <code>python.org</code>. This is optional. Lattice uses it only for the Holehe email checks.</li>
+<li>A modern web browser. Lattice opens in your default browser.</li>
+</ul>
+<aside class="gd-note"><b>Note</b> The package is not a signed installer. It is a folder of files that you extract and run.</aside>
+
+<h3>Install Lattice</h3>
+<ol class="gd-steps">
+<li>Install Node.js 20 or newer from <code>nodejs.org</code>. The LTS version is fine.</li>
+<li>Optional: install Python 3.11.5 or newer from <code>python.org</code>. During setup, tick <b>Add python.exe to PATH</b>.</li>
+<li>Extract the entire ZIP to a folder you control, such as a folder in your Documents. Extract every file. Lattice does not start from inside a ZIP.</li>
+</ol>
+
+<h3>Launch Lattice</h3>
+<ol class="gd-steps">
+<li>Open the folder you extracted.</li>
+<li>Double-click <code>start.bat</code>. A console window titled <b>Lattice - Local Windows server</b> opens.</li>
+<li>The console checks for Node.js, then runs the Holehe setup. If Python is missing, it prints a warning and continues without Holehe.</li>
+<li>The console prints <code>Starting Lattice 0.0.1 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
+<li>Your browser opens to that address. If it does not open, copy the address from the console into your browser.</li>
+<li>Keep the console window open while you use Lattice. Closing it stops the local server.</li>
+</ol>
+<p>To stop Lattice, click the console window and press <kbd>Ctrl</kbd>+<kbd>C</kbd>. The console prints <code>Lattice server stopped.</code> You can then close the window.</p>
+<aside class="gd-tip"><b>Tip</b> Lattice uses port 3000 by default. The port is set in <code>PORT.txt</code> in the Lattice folder. If another program uses port 3000, change the number in <code>PORT.txt</code> and start Lattice again.</aside>
+
+<h3>First run</h3>
+<p>Lattice opens straight into the Workbench. There is nothing to sign in to. If a <code>state.json</code> file exists from an earlier Lattice build, Lattice reuses it, so your earlier history, pins and cases appear.</p>
+<p>Before your first lookup, consider these steps:</p>
+<ol class="gd-steps">
+<li>Open <b>Settings</b> and add any API keys you have. Lattice works without keys. Keys add more sources. See <a href="#g-settings">Settings and API keys</a>.</li>
+<li>Review how long History keeps your searches. See <a href="#g-history">History and pins</a>.</li>
+<li>Pick a lookup in the rail and enter only identifiers you are authorized to research.</li>
+</ol>
+
+<h3>Layout tour</h3>
+<p>The Workbench has three areas: the rail on the left, the top bar, and the content area.</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Area</th><th scope="col">What it contains</th></tr></thead>
+<tbody>
+<tr><td>Rail</td><td>The <b>Lookups</b> list (Username, Email, Phone, IP / Domain, Image, Crypto, Text, Deep Dive, numbered 01–08). The <b>Review</b> list (History, Analytics, Findings, Leads, Changes, Risk Intelligence, Cases). A mode box that shows <b>Local server mode</b>. The <b>Settings</b> button, labelled <b>API keys · network</b>.</td></tr>
+<tr><td>Top bar</td><td><b>← Home</b>, which opens the Lattice home page. A breadcrumb that names the current view, such as <b>Lookup / Username</b>. The mode label, such as <b>Local server</b>. The theme toggle. On narrow windows, a settings button (⚙).</td></tr>
+<tr><td>Content area</td><td>The Workbench heading. The <b>Select a lookup</b> tile grid. The pinned results strip, when you have pins. The active lookup form. The status box while a lookup runs. The result. A footer with <b>Privacy policy</b>, <b>Terms of service</b> and <b>Contact</b>.</td></tr>
+</tbody>
+</table>
+<p>When you scroll down a long result, a <b>↑ Top</b> button appears. Click it to return to the top of the page.</p>
+</section>
+
+<section class="gd-sec" id="g-workbench">
+<h2>The workbench</h2>
+
+<h3>The rail</h3>
+<p>Click a lookup in the rail, or a tile in <b>Select a lookup</b>, to open its form. The form heading shows the lookup name and its number, such as <b>Active module / 03</b>. The badge on the right repeats the lookup name.</p>
+<p>Click an item under <b>Review</b> to open History or one of the Insights views. To return to the lookups, click any lookup in the rail, or click <b>Workbench</b> in the Insights tab bar.</p>
+<aside class="gd-note"><b>Note</b> You can't switch to another lookup while a lookup is running. Wait for it to finish, or click <b>Cancel</b>.</aside>
+
+<h3>Inputs</h3>
+<p>Each lookup has its own input:</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Lookup</th><th scope="col">Input</th><th scope="col">Run button</th></tr></thead>
+<tbody>
+<tr><td>Username</td><td>One exact username</td><td><b>Run lookup</b></td></tr>
+<tr><td>Email</td><td>One email address</td><td><b>Run lookup</b></td></tr>
+<tr><td>Phone</td><td>A phone number, with a country picker</td><td><b>Run lookup</b></td></tr>
+<tr><td>IP / Domain</td><td>An IP address, range or domain</td><td><b>Run lookup</b></td></tr>
+<tr><td>Image</td><td>An image file</td><td><b>Analyze image</b></td></tr>
+<tr><td>Crypto</td><td>One wallet address</td><td><b>Run lookup</b></td></tr>
+<tr><td>Text</td><td>A text area for pasted text, up to 200,000 characters</td><td><b>Extract entities</b></td></tr>
+<tr><td>Deep Dive</td><td>A text area for everything you know about the target</td><td><b>Begin deep investigation</b></td></tr>
+</tbody>
+</table>
+<p>Lattice cleans up common pasted forms before it runs. A note in the result records any change.</p>
+<ul>
+<li>A profile URL, such as <code>github.com/name</code>, <code>reddit.com/user/name</code> or <code>tiktok.com/@name</code>, becomes a username.</li>
+<li>A <code>mailto:</code> link, or <code>Name &lt;address&gt;</code>, becomes a plain email address.</li>
+<li>A <code>bitcoin:</code> or <code>ethereum:</code> payment URI becomes a wallet address.</li>
+<li>Defanged indicators, such as <code>hxxp://</code> or <code>example[.]com</code>, are restored.</li>
+</ul>
+<p>Email validation is strict. Enter one address, with no double dots.</p>
+
+<h3>Provider checks with your keys</h3>
+<p>Below most forms is the option <b>Run configured provider checks</b>. It is on by default. When it is on, every provider that has a key in Settings is queried for supported lookups. Providers without a key are skipped. Uncheck it to skip keyed providers for this run.</p>
+<p>The state next to the option reads <b>Enabled</b> or <b>Disabled</b>. Open <b>About keyed checks</b> to see which keys are configured and where identifiers will be sent. To change the default for every run, open <b>Settings</b> &gt; <b>Network &amp; privacy</b> and use <b>Run configured provider checks by default</b>.</p>
+<aside class="gd-note"><b>Note</b> Every lookup contacts the providers listed for its module. Discovered email addresses may also go to breach providers without a separate prompt. See <a href="#g-privacy">Privacy and data</a>.</aside>
+
+<h3>Running a lookup</h3>
+<ol class="gd-steps">
+<li>Select a lookup.</li>
+<li>Enter the identifier, paste text, or choose a file.</li>
+<li>Set any options shown under the input.</li>
+<li>Click the run button, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
+<li>Watch the status box. It reads <b>Checking sources</b> and counts sources as they resolve, with the latest source name.</li>
+<li>To stop, click <b>Cancel</b>. Sources that did not finish read as cancelled, not as negative.</li>
+</ol>
+<p>Username and Email lookups run large catalogs automatically. They can take several minutes. The status box says so.</p>
+
+<h3>Reading results</h3>
+<p>A result opens below the form. From top to bottom it contains:</p>
+<ul>
+<li><b>Header.</b> The label <b>LOOKUP RESULT</b>, your query, the time and module, and a status pill. The pill reads <b>COMPLETE</b>, <b>PARTIAL</b>, <b>UNAVAILABLE</b>, <b>INVALID</b> or <b>CANCELLED</b>. Next to it are <b>Pin</b>, <b>Export</b> (a JSON download) and <b>New lookup</b> (returns to the form).</li>
+<li><b>Summary tiles.</b> Username shows <b>Target</b>, <b>Checked</b>, <b>Found</b> and <b>Not found</b>. Email shows <b>Target</b>, <b>Providers checked</b>, <b>Reported</b> and <b>Unknown</b>. Other lookups show <b>Data returned</b>, <b>No result</b>, <b>Unavailable</b> and <b>Not checked</b>.</li>
+<li><b>Run status bar.</b> It reads <b>Complete</b> at 100%, or names the run status.</li>
+<li><b>Module sections.</b> Each lookup adds its own views. These are described in the lookup sections below.</li>
+<li><b>Automatic breach context.</b> Breach exposure metadata for email addresses in the result. See <a href="#g-email">Email</a>.</li>
+<li><b>Local analysis</b> (or <b>Image details</b>). Values Lattice computed or normalized, in cards you can expand. <b>Details</b> holds the remaining fields.</li>
+<li><b>Entity graph · identifiers in this result.</b> See <a href="#g-graph">The graph</a>.</li>
+<li><b>Sources &amp; status.</b> One card per source. See below.</li>
+<li><b>Context &amp; research links.</b> <b>Important notes</b> about limits, and <b>Manual research links · not checked</b>. Manual links open a site in a new tab. Lattice did not check them.</li>
+<li><b>Optional AI summary.</b> See <a href="#g-exporting">Exporting</a>.</li>
+<li><b>Export buttons.</b> See <a href="#g-exporting">Exporting</a>.</li>
+</ul>
+
+<h3>Sources &amp; status</h3>
+<p>Every source the lookup used has a card. The card title shows the source name and its status. Click a card to open it.</p>
+<p>Filter the cards with <b>All</b>, <b>Data</b>, <b>No result</b>, <b>Unavailable</b> and <b>Not checked</b>. Each button shows a count. Type in <b>Search sources…</b> to find a source by name.</p>
+<p>An open card can show:</p>
+<ul>
+<li>The source's message, including its limits.</li>
+<li><b>Open&nbsp;source ↗</b>, for sources you can open in a browser. POST-only API endpoints show the endpoint as text instead, because a browser visit is rejected.</li>
+<li><b>Checked:</b> the time of the request, and <b>Response:</b> the time it took in milliseconds.</li>
+<li>The data the source returned, as a table.</li>
+<li><b>Profile page content</b>: a short sanitized text excerpt from a profile page the provider returned. Raw HTML is not kept.</li>
+<li><b>Response evidence</b>: requested host, final host, method, HTTP status, the first characters of the response SHA-256, captured bytes, response time and fetch time.</li>
+</ul>
+
+<h3 id="g-statuses">Result statuses</h3>
+<p>Lattice keeps five kinds of answer apart. A result never turns one kind into another.</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Reads as</th><th scope="col">Meaning</th><th scope="col">Where you see it</th></tr></thead>
+<tbody>
+<tr><td>Provider</td><td>A source returned data, such as a profile, a record or a field. It is that provider's report, not a verified fact.</td><td><b>Data</b> filter, <b>Data returned</b> tile, solid graph links</td></tr>
+<tr><td>Empty</td><td>A source answered and reported no record. This covers only that source, at that moment. It does not prove absence elsewhere.</td><td><b>No result</b> filter and tile</td></tr>
+<tr><td>Unknown</td><td>The source did not give a usable answer. Causes include rate limits (HTTP 429), blocks, timeouts, errors, quota limits, rejected keys, a missing key, a check that was not selected, or a cancelled run.</td><td><b>Unavailable</b> and <b>Not checked</b> filters and tiles</td></tr>
+<tr><td>Candidate</td><td>A possible match that needs your review. Examples are catalog hits, handle variants and Deep Dive pivots. A candidate is not a confirmed account or identity.</td><td>Catalog views, dashed graph links, <b>Unverified candidates</b> in Findings</td></tr>
+<tr><td>Exposure</td><td>A breach provider listed a breach for an email address: the breach name, its date and the data categories involved.</td><td><b>Automatic breach context</b>, <b>Potential exposure</b> in Findings</td></tr>
+</tbody>
+</table>
+<aside class="gd-note"><b>Note</b> Unknown is never a no. A source that is unavailable, blocked, rate-limited, unconfigured or not run reads as unknown. It never counts as a negative result, and it never lowers a risk score.</aside>
+<p>Inside a source card, the raw status appears in lower case, such as <code>ok</code>, <code>empty</code>, <code>not found</code>, <code>rate limited</code>, <code>blocked</code>, <code>timeout</code>, <code>quota exceeded</code>, <code>not configured</code> or <code>not checked</code>.</p>
+</section>
+
+<section class="gd-sec" id="g-username">
+<h2>Username lookup</h2>
+<p>Username looks for public profiles that use an exact handle. The rail lists it as <b>Username</b>, with the subtitle <b>Find public profiles</b>.</p>
+
+<h3>What it checks</h3>
+<ul>
+<li><b>Public profile APIs</b>, with no key: GitHub, GitLab, Reddit, Chess.com, Hacker News, npm, Bluesky, DEV Community, Lichess, Codeberg, Mastodon.social, Keybase, Codewars, Wikipedia, Stack Exchange, OpenAlex, Docker Hub, Roblox and Speedrun.com.</li>
+<li><b>URL-status catalog</b>: about 500 profile URL templates. Each hit is fetched back and checked before it counts as a candidate.</li>
+<li><b>WhatsMyName</b>: content-marker checks from a bundled snapshot.</li>
+<li><b>Maigret</b>: a bundled declarative catalog of several thousand site rules.</li>
+<li><b>Sherlock</b>: a bundled HTTPS catalog of several hundred site rules.</li>
+<li><b>Digital Footprint</b>, when you add its key.</li>
+<li><b>GitHub</b> with a token, for a higher rate limit.</li>
+</ul>
+<p>The catalogs run automatically. They send the username to many third-party sites, including niche and adult sites.</p>
+
+<h3>Options</h3>
+<ul>
+<li><b>Also check handle variants.</b> Off by default. Lattice tries up to six variants, such as <code>john.doe</code> → <code>john_doe</code> or <code>johndoe</code>, with case changes and common suffixes. Variants use WhatsMyName content markers only and are listed separately. A variant match is the weakest signal. Another person often holds a similar handle.</li>
+<li><b>Run configured provider checks.</b> Uses your Digital Footprint and GitHub keys.</li>
+</ul>
+
+<h3>Keys it uses</h3>
+<p>Digital Footprint and GitHub. Neither is required.</p>
+
+<h3>How to read the output</h3>
+<p><b>Accounts across catalogs</b> merges every source into one row per site. Counts show sites with a match, high, medium, low / status-only, not found and unknown.</p>
+<p>Each match has a confidence tier:</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Confidence</th><th scope="col">Rule</th></tr></thead>
+<tbody>
+<tr><td>High</td><td>A provider API hit, or a content-marker or page-verified match that another catalog agrees with.</td></tr>
+<tr><td>Medium</td><td>One content-marker or page-verified match, or two status-only catalogs that agree.</td></tr>
+<tr><td>Low</td><td>HTTP status or redirect only, or the catalogs disagree. Verify it yourself.</td></tr>
+</tbody>
+</table>
+<p>Use <b>Minimum confidence</b> to choose <b>Medium or high</b>, <b>High only</b> or <b>Include low / status-only</b>. Each card shows the confidence, the sources that agree, the evidence type, and <b>catalogs disagree</b> when they conflict.</p>
+<p>The URL-status catalog view sorts every site into a bucket: <b>Candidates</b>, <b>Soft 404s</b>, <b>Missing status</b>, <b>Hidden pages</b>, <b>Local validation</b>, <b>Provider status</b> and <b>All</b>. A soft 404 is a page that matches the site's own not-found page. Challenge, bot-block, parked and login-wall pages are separated out. A hit that can't be fetched back stays inconclusive.</p>
+<p>WhatsMyName, Maigret and Sherlock each also have their own section.</p>
+
+<h3>Limits</h3>
+<ul>
+<li>A match is a lead. It does not show that the profile belongs to the person you are researching.</li>
+<li>A not-found result covers only that site and that check.</li>
+<li>Sites change their pages and block automated requests. Blocked and rate-limited sites read as unknown.</li>
+<li>The catalogs are bounded adapters over bundled snapshots, not the upstream tools.</li>
+</ul>
+</section>
+
+<section class="gd-sec" id="g-email">
+<h2>Email lookup</h2>
+<p>Email shows where an address appears to be registered, what mail service its domain uses, and breach exposure metadata.</p>
+
+<h3>What it checks</h3>
+<ul>
+<li><b>Address normalization.</b> The canonical form of the address. A canonical form is a delivery equivalence. Checks run against the address as you entered it.</li>
+<li><b>Mail service.</b> The domain's mail provider, from its public MX and SPF records. It describes the domain's mail service, not who controls the mailbox.</li>
+<li><b>Spoofing protection.</b> Parsed SPF and DMARC records.</li>
+<li><b>DNS</b> through Google and Cloudflare DNS.</li>
+<li><b>Gravatar</b>, which receives a hash of the address, not the address.</li>
+<li><b>GitHub</b> public commit-email associations and public email search.</li>
+<li><b>XposedOrNot</b> breach check, with no key.</li>
+<li><b>EmailRep</b> reputation context.</li>
+<li><b>Holehe</b>, when installed. Holehe runs automatically.</li>
+<li><b>Have I Been Pwned</b>, <b>IntelBase</b>, <b>Hunter</b> and <b>Digital Footprint</b>, when you add their keys.</li>
+</ul>
+
+<h3>Options</h3>
+<p><b>Run configured provider checks</b> controls the keyed providers. Holehe has no switch. It runs whenever it is installed.</p>
+
+<h3>Keys it uses</h3>
+<p>Have I Been Pwned, IntelBase, Hunter, Digital Footprint and GitHub. None is required.</p>
+
+<h3>How to read the output</h3>
+<p><b>Registered on</b> merges Holehe, Digital Footprint, IntelBase, Gravatar and GitHub into one row per site. Sites are grouped by category. Each row shows a confidence and the source that reported it. Counts show checked, registered and unknown sites. Use the confidence filter and <b>Filter sites…</b> to narrow the list.</p>
+<p>Holehe results that Lattice can't interpret, such as status-only or ambiguous modules, stay unknown.</p>
+<p><b>Address, domain &amp; exposure context</b> shows the canonical address, the mail service and spoofing protection.</p>
+<p>Breach exposure lists each breach with its name, date and data categories, and the provider that reported it. When two providers name the same breach, Lattice groups them as a possible overlap. It does not verify that they are the same incident.</p>
+
+<h3>What breach checks return</h3>
+<p>Breach checks return the breach name, its date and the categories of data involved, such as email addresses or passwords as a category. Lattice does not retrieve passwords, password hashes, session cookies or stealer-log contents. The IntelBase request asks for no stealer logs, and the local server removes sensitive fields before results reach the browser.</p>
+
+<h3>Limits</h3>
+<ul>
+<li>Holehe uses signup and recovery checks. These can send a notice to the owner of the address.</li>
+<li>Holehe results are heuristics, not proof of registration.</li>
+<li>An empty breach result does not mean the address is safe. A breach match does not prove identity or a current compromise.</li>
+<li>Coverage is incomplete. Missing, locked and unsupported sites stay unknown, not not-registered.</li>
+</ul>
+</section>
+
+<section class="gd-sec" id="g-phone">
+<h2>Phone lookup</h2>
+<p>Phone parses a number and shows its numbering-plan details. With your keys, it adds carrier and line type.</p>
+
+<h3>Entering a number</h3>
+<ol class="gd-steps">
+<li>Choose a country in the country picker, or leave <b>Detect automatically</b>.</li>
+<li>Enter the number. You can paste an international number that begins with <code>+</code>, or a national number with its country selected.</li>
+<li>Click <b>Run lookup</b>.</li>
+</ol>
+<p>Lattice accepts extensions and vanity numbers, such as <code>1-800-FLOWERS</code>. Vanity letters are converted with the telephone keypad. You can paste several numbers separated by commas. Lattice reads up to 20 numbers from one paste.</p>
+
+<h3>What it checks</h3>
+<ul>
+<li><b>Local numbering-plan library</b> (libphonenumber), on your computer. It checks whether the number is possible and valid for its plan.</li>
+<li><b>Bundled area-code reference</b> for North American numbers: state or province, principal city, time zones and overlays. City prefixes for a set of other countries.</li>
+<li><b>FTC public unwanted-call reports</b>, from the latest FTC daily file. This check supports +1 numbers with 10 national digits.</li>
+<li><b>NumVerify</b>, <b>Veriphone</b> and <b>Abstract</b>, when you add their keys.</li>
+<li><b>Digital Footprint</b>, when you add its key.</li>
+</ul>
+
+<h3>Keys it uses</h3>
+<p>NumVerify, Veriphone, Abstract and Digital Footprint. None is required.</p>
+
+<h3>How to read the output</h3>
+<p>The <b>Numbering-plan location</b> card shows the area the number was allocated to and its local time.</p>
+<p>The <b>Number profile</b> card merges the keyed providers into one view: line type, carrier, provider location and validity. When providers disagree, both values appear side by side with their source. A field no provider returned reads as unknown.</p>
+<aside class="gd-note"><b>Note</b> A phone "location" is the numbering-plan or registration area, and the carrier that holds the range. It is not the live location of the person who uses the number. Numbers can be ported, so the carrier may be the original range holder, not the current provider.</aside>
+
+<h3>Limits</h3>
+<ul>
+<li>The area-code reference can lag new overlays.</li>
+<li>Without keys, carrier and line type stay unknown.</li>
+<li>An FTC result that can't be retrieved reads as unknown, not as no reports.</li>
+</ul>
+</section>
+
+<section class="gd-sec" id="g-ip-domain">
+<h2>IP / Domain lookup</h2>
+<p>IP / Domain shows public network and DNS information for an IP address, network range or domain.</p>
+
+<h3>Entering a target</h3>
+<p>Lattice detects the input type: IPv4, IPv6, CIDR range, domain, URL, email address or defanged input. For a URL, it uses the host. For an email address, it uses only the domain. A CIDR range is normalized to its network address.</p>
+
+<h3>What it checks</h3>
+<ul>
+<li><b>DNS record set</b> from Google and Cloudflare DNS: A, AAAA, CNAME, MX, TXT, CAA, SOA, SPF and DMARC.</li>
+<li><b>Registration (RDAP)</b> for domains, through the registry for that TLD, and for IP addresses across all regional registries.</li>
+<li><b>Certificate Transparency</b> records, which list observed subdomain names.</li>
+<li><b>Network &amp; ASN</b> from RIPEstat, and reverse DNS (PTR).</li>
+<li><b>IP geolocation (approximate)</b>.</li>
+<li><b>Wayback Machine</b> capture history.</li>
+<li><b>AlienVault OTX</b> public threat-intelligence context.</li>
+<li><b>Shodan</b>, <b>AbuseIPDB</b>, <b>VirusTotal</b> and <b>SecurityTrails</b>, when you add their keys.</li>
+</ul>
+
+<h3>Options</h3>
+<ul>
+<li><b>Probe common subdomains via DNS.</b> Off by default. Available for domain targets. Lattice sends DNS queries for about 100 common labels, such as <code>www</code>, <code>mail</code> and <code>vpn</code>, to Google DNS. A wildcard control query runs first. Wildcard domains are reported as inconclusive.</li>
+<li><b>Run configured provider checks.</b> Uses your infrastructure keys.</li>
+</ul>
+
+<h3>Keys it uses</h3>
+<p>Shodan, AbuseIPDB, VirusTotal and SecurityTrails. None is required.</p>
+
+<h3>How to read the output</h3>
+<p>The result shows four cards: <b>Registration (RDAP)</b>, <b>DNS record set</b>, <b>Network &amp; ASN</b> and <b>Subdomains (ranked)</b>. Where sources disagree, values appear side by side with their source.</p>
+<p>In DNS results, <b>unknown</b> means the query did not complete. An empty list means the resolver returned no record of that type.</p>
+
+<h3>Limits</h3>
+<ul>
+<li>Geolocation is an estimate of where a network is registered or routed. It is not the location of a device or person.</li>
+<li>RDAP data can be privacy-redacted and does not prove current ownership.</li>
+<li>Certificate names can be historical, wildcarded or internal.</li>
+<li>The subdomain probe is a short dictionary. Labels it didn't query stay unknown.</li>
+<li>An empty threat-intelligence response is not a clean verdict.</li>
+</ul>
+</section>
+
+<section class="gd-sec" id="g-crypto">
+<h2>Crypto lookup</h2>
+<p>Crypto validates a wallet address and shows public on-chain statistics.</p>
+
+<h3>Supported addresses</h3>
+<p>Bitcoin (<code>1…</code>, <code>3…</code>, <code>bc1…</code>), Ethereum and EVM (<code>0x…</code>), Litecoin (<code>L…</code>, <code>M…</code>, <code>ltc1…</code>), Dogecoin (<code>D…</code>), Monero (<code>4…</code>, <code>8…</code>), Solana, Tron (<code>T…</code>) and XRP (<code>r…</code>).</p>
+
+<h3>What it checks</h3>
+<ul>
+<li><b>Local format and checksum validation</b> for every supported chain, on your computer.</li>
+<li><b>Blockchair</b> address summary for Bitcoin, Litecoin and Dogecoin.</li>
+<li><b>Solana public RPC</b> balance and latest signature.</li>
+<li><b>TronGrid</b> account summary (TRX balance only).</li>
+<li><b>XRP Ledger</b> account info.</li>
+<li><b>ENS</b> reverse name for Ethereum addresses.</li>
+<li><b>Etherscan</b> balance and first and latest transaction, when you add its key.</li>
+</ul>
+<p>Monero hides balances and transactions by design. Lattice checks only the address format and makes no explorer request.</p>
+
+<h3>Keys it uses</h3>
+<p>Etherscan. It is not required.</p>
+
+<h3>How to read the output</h3>
+<p>Each source card shows what the explorer reported. An ENS name is shown only when its forward record resolves to the address. A name without that match is a candidate.</p>
+
+<h3>Limits</h3>
+<ul>
+<li>On-chain statistics describe an address, not a person.</li>
+<li>A zero balance does not mean the address was never used.</li>
+<li>An EVM address written in a single case has no checksum, so a typo can't be detected. Only Ethereum mainnet is queried.</li>
+</ul>
+</section>
+
+<section class="gd-sec" id="g-text">
+<h2>Text lookup</h2>
+<p>Text pulls identifiers out of pasted text. Extraction happens on your computer.</p>
+
+<h3>Using it</h3>
+<ol class="gd-steps">
+<li>Select <b>Text</b>.</li>
+<li>Paste text into the text area. The counter shows characters used, up to 200,000.</li>
+<li>Click <b>Extract entities</b>.</li>
+</ol>
+
+<h3>What it extracts</h3>
+<p>Email addresses, phone numbers, social handles, domains, URLs, IPv4 and IPv6 addresses, crypto addresses (Bitcoin, Ethereum, Litecoin, Dogecoin, Monero format only, Solana, Tron, XRP), coordinates, IBANs, UUIDs, MAC addresses, MD5, SHA-1 and SHA-256 hashes, dates, platforms mentioned and base64 blobs. Defanged indicators are restored first. Crypto addresses must pass their checksum.</p>
+
+<h3>How to read the output</h3>
+<p><b>Extracted entities · candidates, not verified</b> groups the values by type. Each value has an arrow button that opens it in the matching lookup. The value is loaded into the form. Nothing runs until you click the run button.</p>
+
+<h3>What leaves your computer</h3>
+<p>Extraction sends nothing. After extraction, the automatic breach pass can send up to eight email-shaped values it found to XposedOrNot. With keyed checks on, only the first email is sent, and it also goes to Have I Been Pwned and IntelBase if you added their keys.</p>
+
+<h3>Limits</h3>
+<p>Every extracted value is an unverified candidate. Pattern matching can pick up values that look like identifiers but are not.</p>
+</section>
+
+<section class="gd-sec" id="g-image">
+<h2>Image lookup</h2>
+<p>Image reads the metadata in an image file and gives you reverse-image research links.</p>
+
+<h3>Using it</h3>
+<ol class="gd-steps">
+<li>Select <b>Image</b>.</li>
+<li>Click <b>Choose an image</b> or <b>Browse files</b>. JPG, PNG, HEIC and WebP files up to 25 MB are supported.</li>
+<li>Set the options you want.</li>
+<li>Click <b>Analyze image</b>.</li>
+</ol>
+
+<h3>Options</h3>
+<p>All options are off by default. The image itself is never uploaded.</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Option</th><th scope="col">What it sends</th></tr></thead>
+<tbody>
+<tr><td><b>Exact file lookup on Wikimedia</b></td><td>The image hash, to Wikimedia Commons</td></tr>
+<tr><td><b>Check public hash databases</b></td><td>The SHA-1 hash, to CIRCL Hashlookup</td></tr>
+<tr><td><b>Use installed ExifTool</b></td><td>Nothing. ExifTool runs on your computer. It must be installed and available as <code>exiftool</code>.</td></tr>
+<tr><td><b>Approximate GPS lookup</b></td><td>The GPS coordinates, to OpenStreetMap</td></tr>
+</tbody>
+</table>
+
+<h3>How to read the output</h3>
+<ul>
+<li><b>Image metadata</b> lists EXIF, XMP and IPTC fields with the parser that read them. Fields include camera, lens, serial numbers, author, software, edit history, dates and time offsets.</li>
+<li>GPS fields include latitude, longitude, altitude, direction and speed. Lattice compares the camera clock with the GPS clock.</li>
+<li>A <b>perceptual hash</b> is computed on your computer for near-duplicate comparison. A Hamming distance of 10 or less out of 64 bits suggests a visually similar image. The hash is never sent.</li>
+<li><b>Manual research links</b> open reverse-image search sites, such as Google Lens, Bing Visual Search, Yandex and TinEye. You upload the image there yourself.</li>
+</ul>
+<p>Dates are shown as stored in the file. Lattice does not assume a time zone.</p>
+
+<h3>Limits</h3>
+<ul>
+<li>Metadata can be missing, removed or changed.</li>
+<li>An exact hash match does not prove who made the image or where it came from.</li>
+<li>Coordinates can be sensitive. Pins keep the full result, including GPS.</li>
+</ul>
+</section>
+
+<section class="gd-sec" id="g-deep-dive">
+<h2>Deep Dive</h2>
+<p>Deep Dive takes everything you know about a target, checks each identifier with its matching lookup, and follows structured discoveries into further rounds. It draws all findings in one graph.</p>
+
+<h3>Starting points</h3>
+<ol class="gd-steps">
+<li>Select <b>Deep Dive</b>.</li>
+<li>Paste an email, username, phone number, domain, IP, crypto address, ENS name, person name or street address, or a paragraph that mixes them.</li>
+<li>Check <b>Detected starting points</b>. Lattice extracts the seeds on your computer as you type.</li>
+<li>Remove any seed you do not want to send.</li>
+<li>Set the options.</li>
+<li>Click <b>Begin deep investigation</b>.</li>
+</ol>
+<p>Hashes are recorded as seeds but are not looked up.</p>
+
+<h3>Options</h3>
+<table class="gd-table">
+<thead><tr><th scope="col">Option</th><th scope="col">Choices</th><th scope="col">Default</th></tr></thead>
+<tbody>
+<tr><td><b>Pivot rounds</b></td><td>2, 3 or 4 rounds: the seeds plus one, two or three discovery waves</td><td>2</td></tr>
+<tr><td><b>Source-record soft threshold</b></td><td>80 (fast), 150 (balanced), 300 (thorough), 600 (exhaustive)</td><td>150</td></tr>
+<tr><td><b>Web search</b></td><td>Off (manual links only), or On (exact-phrase DuckDuckGo query)</td><td>Off</td></tr>
+<tr><td><b>Parallel checks</b></td><td>1 to 4</td><td>3</td></tr>
+<tr><td><b>Extra pivot hop</b></td><td>Off, or On (checks up to 6 discoveries left after the last round)</td><td>Off</td></tr>
+<tr><td><b>Catalog sweep</b></td><td>Off; Seed handles + emails (max 2 each); All handles (max 4) + seed emails</td><td>Off</td></tr>
+</tbody>
+</table>
+<p>The threshold counts recorded source checks, including skipped ones. It is checked between batches, so the last batch can go over it. Catalog sweeps, URL-status page fetches and the automatic breach pass are outside the threshold.</p>
+<p>The catalog sweep runs WhatsMyName, Maigret, Sherlock and Holehe after the rounds. Each swept handle can take minutes. <b>All handles</b> can include unverified candidates found during the run. The run log lists every swept handle with its source and confidence.</p>
+
+<h3>How pivots work</h3>
+<ul>
+<li>An email's local part is tried as a username. This is a guess and is flagged as a candidate.</li>
+<li>Domains that are not free-mail domains get domain checks.</li>
+<li>Resolved A and AAAA addresses get IP checks.</li>
+<li>Identifiers inside provider responses, such as a contact email in a bio, become candidates labelled with the source that reported them.</li>
+<li>A person name fans out to labelled handle-variant guesses and a GitHub profile search, and to a DuckDuckGo query when <b>Web search</b> is on.</li>
+<li>A street address is geocoded by OpenStreetMap. There is no resident or ownership lookup.</li>
+<li>Phone numbers are never guessed from response payloads.</li>
+</ul>
+
+<h3>Keys it uses</h3>
+<p>Each round uses the keys of the lookups it runs. Settings lists Digital Footprint, GitHub and Etherscan as serving Deep Dive.</p>
+
+<h3>How to read the output</h3>
+<p><b>Deep investigation — chained findings</b> opens with tiles: identifiers found, reported attributes, values reported by two or more named sources, source records used against the threshold, catalog attempts outside the threshold, rounds run, and sweep candidates.</p>
+<p><b>Explore the discovery graph</b> draws up to 40 findings. Filter it with <b>Find identifier</b>, <b>Identifier group</b>, <b>Provider/source</b> and <b>Evidence status</b>. Filters dim nodes and links. They don't remove evidence. Select a node to see its full value, discovery path, confidence and attributes.</p>
+<p><b>Everything reported about these identifiers</b> lists provider values with their source. Differing values are kept side by side, never merged.</p>
+<p><b>Run log · every step, in order</b> records each step of the run.</p>
+<p>A JSON export also contains a timeline of when each identifier was discovered and any dates providers reported, such as account creation.</p>
+
+<h3>Limits</h3>
+<ul>
+<li>A discovered identifier is a lead, never a confirmed link.</li>
+<li>Agreement between sources can support a lead. Lattice does not check whether the sources are independent.</li>
+<li>Automated search-engine use sits outside DuckDuckGo's published terms, and the phrase is sent to DuckDuckGo.</li>
+</ul>
+</section>
+
+<section class="gd-sec" id="g-graph">
+<h2>The graph</h2>
+<p>Results become typed entities joined by labelled links. The graph appears in results (<b>Entity graph · identifiers in this result</b>), in Deep Dive, in Analytics, in Findings and in Cases.</p>
+
+<h3>Entities</h3>
+<p>Entity types include Alias, Email Address, Phone Number, Domain, URL, IP Address, AS Number, Crypto Wallet, ENS Name, Location, Person, Organization, Breach, Hash, MAC Address, Bank Account, Platform, Date, Document, Image, Device, Software and Lookup Run. The starting point is marked as such.</p>
+
+<h3>Links</h3>
+<p>Each link has a label, such as <code>profile on GitHub</code>, <code>hosted on</code> or <code>mail domain</code>. It records its source and its kind.</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Line</th><th scope="col">Kind</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td>Solid</td><td>Provider or observed</td><td>A source reported the link, or Lattice observed it directly, such as the domain of an email address.</td></tr>
+<tr><td>Dashed</td><td>Candidate</td><td>A possible link that needs your review.</td></tr>
+</tbody>
+</table>
+<p>Links show where a value appeared. They do not show that two identifiers belong to the same person.</p>
+
+<h3>Interacting with the graph</h3>
+<ul>
+<li><b>Select.</b> Click an entity. The side panel shows its type, value, properties, reported attributes and links. Other entities fade. Click a link in the panel to jump to that entity.</li>
+<li><b>Clear the selection.</b> Click empty space, or press <kbd>Esc</kbd> with the entity focused.</li>
+<li><b>Move.</b> Drag an entity.</li>
+<li><b>Pan.</b> Drag the background.</li>
+<li><b>Zoom.</b> Use <b>+</b> and <b>−</b>, or hold <kbd>Ctrl</kbd> and scroll. <b>Fit</b> fits the graph to the frame.</li>
+<li><b>Labels.</b> Shows or hides entity and link labels.</li>
+<li><b>Layout.</b> Choose <b>Organic</b>, <b>Hierarchy</b> or <b>Circular</b>.</li>
+<li><b>Find entity.</b> Type to highlight matches. Press <kbd>Enter</kbd> to select the first match.</li>
+<li><b>Keyboard.</b> Press <kbd>Tab</kbd> to move between entities, and <kbd>Enter</kbd> or <kbd>Space</kbd> to select one.</li>
+</ul>
+
+<h3>Legend</h3>
+<p>The legend lists each entity type with its count. It is also a filter. Click a type to hide it and its links. Click it again to show it.</p>
+
+<h3>Pivot into a lookup</h3>
+<p>The side panel shows transforms for the selected entity, such as <b>To Email lookup</b>, <b>To Username lookup</b>, <b>To Phone lookup</b>, <b>To IP / Domain lookup</b>, <b>To Crypto lookup</b> and <b>To Deep Dive</b>. A URL offers <b>To IP / Domain lookup (host)</b>. A person offers <b>To Deep Dive (name)</b>, and a location offers <b>To Deep Dive (address)</b>.</p>
+<ol class="gd-steps">
+<li>Select an entity.</li>
+<li>Click a transform. Lattice opens the lookup and loads the value into its form.</li>
+<li>Review the form and its source list.</li>
+<li>Click the run button to run the lookup.</li>
+</ol>
+<p>A transform never runs a lookup for you. <b>Copy value</b> copies the entity value to the clipboard.</p>
+
+<h3>Large graphs</h3>
+<p>A result graph draws up to 150 entities. When there are more, the header shows how many less-connected entities are hidden. A collapsed <b>Radial overview</b> below the graph shows the earlier radial map.</p>
+
+<h3>Export the graph</h3>
+<p>Choose an option in <b>Export…</b>:</p>
+<ul>
+<li><b>Graph JSON</b></li>
+<li><b>GraphML (Gephi, yEd, Maltego import)</b></li>
+<li><b>Link table CSV</b>, with one row per link</li>
+</ul>
+</section>
+
+<section class="gd-sec" id="g-history">
+<h2>History and pins</h2>
+
+<h3>History</h3>
+<p>History saves a summary of each completed lookup on your computer. Open it with <b>History</b> in the rail.</p>
+<p>Each row shows the query, module, time, data and unavailable counts, and the run status. Use the row buttons:</p>
+<ul>
+<li><b>Review findings</b> opens the run in Findings. It makes no new lookup.</li>
+<li><b>Delete</b> removes that entry.</li>
+</ul>
+<p>Filter the list with <b>Filter by query</b>, the module list (<b>All modules</b> or one lookup) and the status list (<b>Any status</b>, <b>Complete</b>, <b>Partial</b>, <b>Unavailable</b>). <b>Clear all history</b> removes every entry after you confirm.</p>
+
+<h3>History storage settings</h3>
+<p>The <b>History storage</b> panel appears at the bottom of Analytics, Findings and Risk Intelligence.</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Save completed searches</b></td><td>Turns History on or off. Turning it off removes this tab's saved history.</td></tr>
+<tr><td><b>Save contextual finding details</b></td><td>Keeps finding details with each summary, so Findings can show them later.</td></tr>
+<tr><td><b>Save image coordinates in history</b></td><td>Keeps GPS coordinates in History. When off, coordinates are replaced with <code>[coordinates omitted]</code>.</td></tr>
+<tr><td><b>Retention</b></td><td><b>Session only</b>, <b>30 days (cleanup on next activity)</b> or <b>Until deleted</b>. The default is <b>Until deleted</b>.</td></tr>
+</tbody>
+</table>
+<p>Enable History before you change retention. When you switch to 30 days, records older than 30 days are removed after you confirm. After that, cleanup runs when you use Lattice, not while it is closed. Moving records between session and persistent storage asks for confirmation first.</p>
+<aside class="gd-note"><b>Note</b> Only one tab can write History at a time. If another Lattice tab is open, History can become read-only in this tab. Close the other tab, or export the results you need.</aside>
+
+<h3>Pins</h3>
+<p>A pin keeps a full result so you can reopen it later.</p>
+<ol class="gd-steps">
+<li>Open a result.</li>
+<li>Click <b>Pin</b> in the result header. It changes to <b>Pinned</b>.</li>
+<li>The pinned strip appears above the lookup form. Click a pin card to reopen the result.</li>
+</ol>
+<p>Lattice keeps up to six pins. A new pin goes first, and the oldest drops off when you pass six. To remove one pin, click its <b>✕</b>, or click <b>Pinned</b> on the open result. <b>Unpin all</b> removes every pin.</p>
+<aside class="gd-note"><b>Note</b> Pins are stored separately from History. They keep the full result, which can include raw GPS coordinates. Clearing History does not clear pins.</aside>
+
+<h3>Compare two pinned runs</h3>
+<ol class="gd-steps">
+<li>Pin at least two results.</li>
+<li>Open <b>Compare two pinned runs</b> in the pinned strip.</li>
+<li>Choose <b>Run A</b> and <b>Run B</b>.</li>
+<li>Click <b>Compare</b>.</li>
+</ol>
+<p>The table lists each source by label with <b>Run A status</b> and <b>Run B status</b>. A source missing from a run shows <b>Not in this run</b>. The comparison is local and makes no new lookup. A difference does not explain why a result changed.</p>
+</section>
+
+<section class="gd-sec" id="g-insights">
+<h2>Insights</h2>
+<p>Insights has six views: Analytics, Findings, Leads, Changes, Risk Intelligence and Cases. Open them from the <b>Review</b> list in the rail, or with the tab bar at the top of any Insights view.</p>
+<p>Under the tab bar, <b>Selected run</b> chooses the run that Findings and Risk Intelligence use. Leads and Changes read all saved History, so they don’t show it. Selecting a run makes no new lookup. Saved runs show the findings and score recorded at lookup time. Run a lookup again to refresh them.</p>
+
+<h3>Analytics</h3>
+<p>Analytics summarizes all saved History on this device.</p>
+<ul>
+<li><b>Lookup activity</b>: a chart of the last 14 days. Select a point to see its date and count, and to list those runs.</li>
+<li><b>By module</b>: saved lookups per module. Select a module to list its runs.</li>
+<li><b>Explore saved runs</b>: the runs that match your selection, with <b>Open in Findings</b>.</li>
+<li><b>Entity graph across saved runs</b>: one graph built from the newest 60 runs. Shared identifiers connect runs. A shared identifier means two runs mentioned the same value. It does not show that they concern the same person.</li>
+<li><b>Coverage notes</b>: unavailable and not-run checks, shown explicitly.</li>
+<li><b>Public source directory</b>: sources you can visit yourself. A listed source is not a verified result.</li>
+</ul>
+
+<h3>Findings</h3>
+<p>Findings gives a readable summary of the selected run.</p>
+<ul>
+<li><b>Observed</b>: what sources actually returned.</li>
+<li><b>Potential exposure</b>: signals that may deserve privacy or verification review, such as breach exposure.</li>
+<li><b>Unverified candidates</b>: possible matches that need independent review.</li>
+<li><b>Coverage</b>: which sources were checked, unavailable or not run.</li>
+<li><b>Entity graph for this run</b>.</li>
+<li><b>Recent lookup coverage</b>: the latest eight runs.</li>
+</ul>
+<p>Raw provider data stays behind <b>View raw data</b>. If a saved summary did not keep finding details, Findings says so. An empty list then does not mean there were no findings.</p>
+
+<h3>Leads</h3>
+<p>Leads lists identifiers that your saved findings mention but that you haven’t looked up yet. Values that appear in more runs and under more subjects rank higher.</p>
+<ul><li><b>Look up</b> opens the right module with the value filled in and runs it.</li><li><b>Where</b> lists the saved runs that mentioned the value. Select a run to open it in Findings.</li><li>The bar at the top shows how much of what your findings mention you have already explored.</li><li><b>Bridges</b> are values that appear under two or more subjects. A bridge isn’t proof that the subjects are related.</li></ul>
+<p>A lead is unverified and may belong to someone else. Look up only identifiers you’re authorised to research.</p>
+<h3>Changes</h3>
+<p>Changes compares two saved runs of the same subject. A subject appears once you have run the same lookup at least twice with History saving on.</p>
+<ol class="gd-steps"><li>Choose a subject from the list. The badge shows how many identifiers were added or not seen again in its latest run.</li><li>The timeline shows every saved run of that subject. The filled dot is the newer run; the ringed dot is the run it’s compared with. Select any dot to compare against that run.</li><li>Read the summary: new identifiers, risk score, findings and checks answered, each with the change.</li><li>Review the lists. <b>New in the newer run</b> and <b>Not seen again</b> list identifiers. <b>Sources</b> shows which sources started or stopped reporting findings, and how the check counts moved.</li></ol>
+<p class="gd-note">If the newer run had more unavailable or skipped checks, Changes says so. An identifier that is “not seen again” may simply be unknown that time. Changes shows what the sources returned, not what changed in the world.</p>
+<h3>Risk Intelligence</h3>
+<p>Risk Intelligence gives each subject a review-priority score from the signals that matched. It helps you decide what to review first. It is not proof of identity, wrongdoing or safety. It scores Username, Email, Phone, IP / Domain and Image runs.</p>
+<ul>
+<li><b>Subject queue</b>: recent subjects, highest score first.</li>
+<li><b>Score drivers</b>: the matched signals and their points.</li>
+<li><b>Signal breakdown</b>: <b>Score contribution by category</b>, with source coverage.</li>
+<li><b>Scoring model</b>: the rules, which you can edit.</li>
+<li><b>Tier thresholds</b>: <b>Moderate from</b> (default 25), <b>Elevated from</b> (default 50) and <b>High from</b> (default 75). Below Moderate is Low.</li>
+</ul>
+<p>Rules are grouped in five categories: Breach exposure, Identifier integrity, Network &amp; infrastructure, Public footprint and Media metadata.</p>
+<p>Choose a <b>Scoring profile</b>:</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Profile</th><th scope="col">Weights</th></tr></thead>
+<tbody>
+<tr><td>Balanced</td><td>Shipped default weights</td></tr>
+<tr><td>Exposure-weighted</td><td>Breach exposure ×1.5, footprint ×0.5</td></tr>
+<tr><td>Integrity-weighted</td><td>Identifier integrity and network ×1.4</td></tr>
+<tr><td>Conservative</td><td>Unverified footprint candidates score 0</td></tr>
+</tbody>
+</table>
+<p>To edit a rule, turn it on or off, or change its points with its weight slider. When you change weights, the profile becomes <b>Custom</b>. Use <b>Filter rules</b> to find a rule, <b>Export model</b> to download the model as JSON, and <b>Reset defaults</b> to restore the shipped rules.</p>
+<p>Changes recalculate the current result in memory. Saved History rows keep the score recorded at lookup time.</p>
+<aside class="gd-note"><b>Note</b> Unavailable and not-run checks are listed but never scored. They don't lower or raise a score. A score of zero is not a sign of safety. When nothing useful was checked, the subject reads <b>Not scored — insufficient data</b>.</aside>
+
+<h3>Cases</h3>
+<p>Cases organize saved runs, your own entity graph and your hypotheses in local folders.</p>
+
+<h4>Create a case</h4>
+<ol class="gd-steps">
+<li>Open <b>Cases</b>.</li>
+<li>Type a name in <b>New case name</b>.</li>
+<li>Click <b>Create case</b>.</li>
+<li>Under <b>Add saved runs</b>, tick the runs you want.</li>
+<li>Click <b>Add selected</b>.</li>
+</ol>
+<p><b>Selected runs</b> lists the runs in the case, with <b>Review findings</b> and <b>Remove</b>. Use <b>Case name</b> and <b>Rename</b> to rename the case. <b>Delete case</b> deletes the case. It does not delete the saved History runs.</p>
+
+<h4>Entity graph</h4>
+<p>Add entities by hand:</p>
+<ol class="gd-steps">
+<li>Choose an <b>Entity type</b>. The default is <b>Entity / free text</b>.</li>
+<li>Enter the <b>Entity value</b>.</li>
+<li>Click <b>Add entity</b>.</li>
+</ol>
+<p>Or add entities from a run in the case:</p>
+<ol class="gd-steps">
+<li>Open <b>Add entities from a run in this case</b>.</li>
+<li>Choose the run and click <b>List identifiers</b>.</li>
+<li>Tick the identifiers you want.</li>
+<li>Click <b>Add selected entities</b>. They are added without connections.</li>
+</ol>
+<p>Connect two entities:</p>
+<ol class="gd-steps">
+<li>Under <b>Add connection</b>, choose <b>From</b> and <b>To</b>.</li>
+<li>Choose a <b>Type</b>: <b>Observed</b>, <b>Inferred</b> or <b>Manually asserted</b>.</li>
+<li>Enter the <b>Relationship</b>, such as "uses" or "registered".</li>
+<li>Enter <b>Evidence / context</b>, and choose an <b>Optional saved run</b> if one applies.</li>
+<li>Click <b>Add connection</b>.</li>
+</ol>
+<table class="gd-table">
+<thead><tr><th scope="col">Label</th><th scope="col">Line</th><th scope="col">Use it when</th></tr></thead>
+<tbody>
+<tr><td>Observed</td><td>Solid green</td><td>You saw the connection in a source. It needs a context note or a linked run.</td></tr>
+<tr><td>Inferred</td><td>Dashed amber</td><td>You reasoned the connection from other evidence.</td></tr>
+<tr><td>Manually asserted</td><td>Dotted purple</td><td>You state the connection without recorded evidence.</td></tr>
+</tbody>
+</table>
+<p>The label is your classification, not independent verification. Lattice never adds connections on its own. A text list below the graph repeats each connection, and <b>Grid view</b> shows a static layout. Remove items with <b>Delete entity</b> or <b>Delete connection</b>.</p>
+<p>A case graph holds up to 40 entities and 150 connections.</p>
+
+<h4>Hypothesis board</h4>
+<ol class="gd-steps">
+<li>Type a statement in <b>Hypothesis</b>, up to 1,000 characters.</li>
+<li>Click <b>Add hypothesis</b>.</li>
+<li>Under the hypothesis, choose a <b>Direction</b>: <b>For</b> or <b>Against</b>.</li>
+<li>Enter <b>Evidence or reasoning</b>, and choose an <b>Optional saved run</b> if one applies.</li>
+<li>Click <b>Add evidence</b>.</li>
+</ol>
+<p>Each hypothesis shows <b>Evidence for</b> and <b>Evidence against</b>. Use <b>Edit hypothesis</b>, <b>Delete hypothesis</b> and <b>Remove evidence</b> to change it. A case holds up to 100 hypotheses, each with up to 100 evidence notes.</p>
+<aside class="gd-note"><b>Note</b> Cases store run references, not copies of results. Cases are stored separately from History, even when History is session-only. Clearing History does not clear cases. Case notes are not coordinate-redacted.</aside>
+</section>
+
+<section class="gd-sec" id="g-settings">
+<h2>Settings and API keys</h2>
+<p>Open Settings with the <b>Settings</b> button at the bottom of the rail. Settings has four tabs: <b>API keys</b>, <b>Network &amp; privacy</b>, <b>Appearance</b> and <b>About</b>. Use the arrow keys to move between tabs.</p>
+
+<h3>API keys</h3>
+<p>Lattice works without keys. Each key you add turns on one more provider. You get keys from the providers directly. Providers may charge for requests.</p>
+<ol class="gd-steps">
+<li>Open <b>Settings</b> &gt; <b>API keys</b>.</li>
+<li>Find the provider. Use <b>Filter providers</b>, or choose <b>All providers</b>, <b>Keys set</b> or <b>Keys not set</b>.</li>
+<li>Click <b>Get a key</b> to open the provider's key page in a new tab.</li>
+<li>Paste the key into <b>Paste key</b>.</li>
+<li>Optional: tick <b>Remember keys on this device</b>.</li>
+<li>Click <b>Save</b>.</li>
+</ol>
+<p>Each row shows a status: <b>Not set</b>, <b>Unsaved change</b>, or <b>Set</b> with the last four characters. <b>Show</b> and <b>Hide</b> reveal the key. <b>Remove</b> clears it. If a key does not look like that provider's usual format, a hint appears. The key is still sent if you save it. The summary shows how many keys are set, and whether they are saved on this device or in memory only.</p>
+
+<table class="gd-table">
+<thead><tr><th scope="col">Provider</th><th scope="col">What it adds</th><th scope="col">Lookups</th><th scope="col">Where to get a key</th></tr></thead>
+<tbody>
+<tr><td>Digital Footprint</td><td>Registered-platform lookups. May use credits.</td><td>Username, Email, Phone, Deep Dive</td><td><code>digifootprint.dev</code></td></tr>
+<tr><td>Have I Been Pwned</td><td>Breach names, dates and data classes. Paid subscription.</td><td>Email, automatic breach context</td><td><code>haveibeenpwned.com/API/Key</code></td></tr>
+<tr><td>IntelBase.is</td><td>Breach names and dates. Lattice requests no stealer logs, and the local server drops passwords and hashes.</td><td>Email, automatic breach context</td><td><code>intelbase.is</code></td></tr>
+<tr><td>GitHub</td><td>A higher GitHub rate limit. A token with no scopes is enough.</td><td>Username, Email, Deep Dive</td><td><code>github.com/settings/tokens</code></td></tr>
+<tr><td>Hunter</td><td>Email deliverability verification.</td><td>Email</td><td><code>hunter.io/api-keys</code></td></tr>
+<tr><td>Abstract</td><td>Carrier and line-type validation.</td><td>Phone</td><td><code>abstractapi.com/api/phone-validation-api</code></td></tr>
+<tr><td>NumVerify / APILayer</td><td>Carrier and line-type validation.</td><td>Phone</td><td><code>numverify.com/product</code></td></tr>
+<tr><td>Veriphone</td><td>Phone validation.</td><td>Phone</td><td><code>veriphone.io</code></td></tr>
+<tr><td>Shodan</td><td>Open ports, banners and host history.</td><td>IP / Domain</td><td><code>account.shodan.io</code></td></tr>
+<tr><td>AbuseIPDB</td><td>Abuse reports for an IP address.</td><td>IP / Domain</td><td><code>abuseipdb.com/account/api</code></td></tr>
+<tr><td>VirusTotal</td><td>Reputation and passive DNS.</td><td>IP / Domain</td><td><code>virustotal.com/gui/my-apikey</code></td></tr>
+<tr><td>SecurityTrails</td><td>Historical DNS and subdomains.</td><td>IP / Domain</td><td><code>securitytrails.com/app/account/credentials</code></td></tr>
+<tr><td>Etherscan</td><td>EVM balance and first and latest transaction for Ethereum addresses.</td><td>Crypto, Deep Dive</td><td><code>etherscan.io/myapikey</code></td></tr>
+<tr><td>AI summary provider key (NVIDIA)</td><td>The optional AI summary. Used only when you ask for a summary and approve the payload.</td><td>Optional AI summary</td><td><code>build.nvidia.com</code></td></tr>
+</tbody>
+</table>
+
+<h3>Where keys are kept</h3>
+<p>By default, keys live in memory and are gone when you close Lattice. When you tick <b>Remember keys on this device</b>, they are stored in this browser profile's local storage until you remove them. Keys never appear in exports, History or the package.</p>
+<p><b>Remove all keys</b> clears every key from memory and from this device, after you confirm.</p>
+
+<h3>Import or export a key file</h3>
+<p>Open <b>Import or export a key file</b> to move keys between computers. The file is JSON, such as <code>{"hibp": "…", "shodan": "…"}</code>.</p>
+<ul>
+<li><b>Export key file</b> downloads <code>lattice-keys.json</code> after you confirm. The file holds your keys in plain text. Store it like a password.</li>
+<li><b>Import file</b> loads keys from a JSON file up to 64 KB. Click <b>Save</b> to apply them.</li>
+</ul>
+
+<h3>Test Digital Footprint</h3>
+<p><b>Test with current target</b> sends the target in the current Username, Email or Phone form to Digital Footprint and reports how many platforms were checked. It is a real lookup and may use credits. Lattice asks you to confirm first.</p>
+
+<h3>Network &amp; privacy</h3>
+<ul>
+<li><b>Run configured provider checks by default</b>: when on, providers with a key are queried on supported lookups.</li>
+<li><b>Open History settings</b>: opens History. Retention and coordinate settings are in the <b>History storage</b> panel. See <a href="#g-history">History and pins</a>.</li>
+</ul>
+
+<h3>Appearance</h3>
+<ul>
+<li><b>Theme</b>: <b>Dark</b> or <b>Light</b>. Light is the default. The theme toggle in the top bar switches between them.</li>
+<li><b>Density</b>: <b>Comfortable</b> or <b>Compact</b>.</li>
+</ul>
+
+<h3>About</h3>
+<p>About shows the version, the mode (<b>Local server (state.json)</b>), and how many keys are set.</p>
+</section>
+
+<section class="gd-sec" id="g-exporting">
+<h2>Exporting</h2>
+
+<h3>Export a result</h3>
+<p>The buttons at the bottom of a result export that result. <b>Export</b> in the result header downloads JSON.</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Button</th><th scope="col">File</th><th scope="col">Contents</th></tr></thead>
+<tbody>
+<tr><td><b>Export JSON</b></td><td><code>lattice-&lt;module&gt;.json</code></td><td>The complete result.</td></tr>
+<tr><td><b>Export redacted JSON</b></td><td><code>lattice-redacted.json</code></td><td>The result with common coordinate patterns and credential fields removed. Redaction is best effort. Review it before you share it.</td></tr>
+<tr><td><b>Export evidence bundle</b></td><td><code>lattice-evidence-bundle.json</code></td><td>The full result with a SHA-256 checksum of the payload.</td></tr>
+<tr><td><b>Export CSV</b></td><td><code>lattice-&lt;module&gt;.csv</code></td><td>Field and value pairs.</td></tr>
+<tr><td><b>Export TXT</b></td><td><code>lattice-&lt;module&gt;.txt</code></td><td>Plain text.</td></tr>
+<tr><td><b>Export Markdown</b></td><td><code>lattice-&lt;module&gt;.md</code></td><td>Markdown.</td></tr>
+<tr><td><b>Export HTML report</b></td><td><code>lattice-report-&lt;module&gt;-&lt;time&gt;.html</code></td><td>A readable report you can open in a browser.</td></tr>
+<tr><td><b>Print / PDF</b></td><td>Your browser's print dialog</td><td>Print the result, or save it as PDF.</td></tr>
+</tbody>
+</table>
+<aside class="gd-note"><b>Note</b> Only the redacted JSON removes coordinates. Other exports can include unredacted result data, including GPS. API keys are never included.</aside>
+
+<h3>Verify an evidence bundle</h3>
+<p>The checksum shows whether the payload changed after export. To check it offline, open a command prompt in the Lattice folder and run:</p>
+<p><code>node tools/verify-evidence.cjs lattice-evidence-bundle.json</code></p>
+<p>A match prints <code>Payload checksum matches.</code> A checksum is not a signature, a trusted timestamp or proof of source.</p>
+
+<h3>Export a graph</h3>
+<p>Use <b>Export…</b> on any graph for Graph JSON, GraphML or a link table CSV. See <a href="#g-graph">The graph</a>.</p>
+
+<h3>Export the risk model</h3>
+<p>In Risk Intelligence, <b>Export model</b> downloads your scoring rules as JSON.</p>
+
+<h3>Optional AI summary</h3>
+<p>The AI summary sends a short structured summary of a result to the AI provider. It needs the AI summary provider key in Settings.</p>
+<ol class="gd-steps">
+<li>Add the AI summary provider key in Settings and click <b>Save</b>.</li>
+<li>In a result, find <b>Optional AI summary</b>.</li>
+<li>For an image with GPS, decide whether to tick <b>Include image coordinates in this AI request</b>. Coordinates are excluded by default.</li>
+<li>Click <b>Generate AI summary</b>.</li>
+<li>Read <b>Review outgoing payload before sending</b>. It shows the exact text that will be sent.</li>
+<li>Click <b>Send exact payload</b> to send it, or <b>Cancel</b> to send nothing.</li>
+</ol>
+<p>The summary is AI-generated. Check it against the source records.</p>
+</section>
+
+<section class="gd-sec" id="g-shortcuts">
+<h2>Keyboard shortcuts and command palette</h2>
+
+<h3>Keyboard shortcuts</h3>
+<table class="gd-table">
+<thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><td><kbd>/</kbd></td><td>Focus the lookup input, when you are not typing in a field</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Run the current lookup</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Open or close the command palette</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Close the command palette or a dialog</td></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Enter</kbd></td><td>Move through palette commands, and run the highlighted one</td></tr>
+<tr><td><kbd>Tab</kbd>, <kbd>Enter</kbd> or <kbd>Space</kbd></td><td>Move between graph entities, and select one</td></tr>
+<tr><td><kbd>Esc</kbd> on a graph entity</td><td>Clear the graph selection</td></tr>
+<tr><td><kbd>Ctrl</kbd>+scroll</td><td>Zoom a graph</td></tr>
+<tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Move between Settings tabs</td></tr>
+</tbody>
+</table>
+<p>On a Mac keyboard, <kbd>⌘</kbd> works in place of <kbd>Ctrl</kbd> for <kbd>Enter</kbd> and <kbd>K</kbd>.</p>
+
+<h3>Command palette</h3>
+<ol class="gd-steps">
+<li>Press <kbd>Ctrl</kbd>+<kbd>K</kbd>. The palette opens with <b>JUMP TO</b> at the top.</li>
+<li>Type part of a command in <b>Type a module or action…</b>.</li>
+<li>Press <kbd>Enter</kbd>, or click the command.</li>
+</ol>
+<p>Commands:</p>
+<ul>
+<li><b>Go to</b> each lookup, such as <b>Go to Username</b>, and <b>Go to History</b></li>
+<li><b>Toggle light / dark theme</b></li>
+<li><b>Open settings</b></li>
+<li><b>Clear all search history</b> (asks you to confirm)</li>
+<li><b>Export last result as JSON</b></li>
+<li><b>Export last result as HTML report</b></li>
+<li><b>Back to home page</b></li>
+</ul>
+
+<h3>Theme toggle</h3>
+<p>Click the theme toggle in the top bar to switch between light and dark. It shows ☾ in light mode and ☀ in dark mode. Lattice remembers your choice.</p>
+</section>
+
+<section class="gd-sec" id="g-privacy">
+<h2>Privacy and data</h2>
+
+<h3>What leaves your computer</h3>
+<ul>
+<li>Every lookup sends the identifier to the providers listed for its module. <b>About keyed checks</b> shows where identifiers go before you run.</li>
+<li>Email addresses found in a non-Email result go to XposedOrNot for a breach check without a separate prompt, up to eight per run. With keyed checks on, only the first one is sent, and it also goes to Have I Been Pwned and IntelBase if you added their keys.</li>
+<li>The username catalogs send the username to many third-party sites, including niche and adult sites.</li>
+<li>Holehe checks can send a notice to the owner of an email address.</li>
+<li>Image files are never uploaded. Hashes and coordinates are sent only when you turn on the matching option.</li>
+<li>The AI summary sends data only after you review the payload and click <b>Send exact payload</b>.</li>
+</ul>
+<p>Providers may log the identifiers you send and may charge for requests. Lattice does not coordinate provider quotas across tabs or runs.</p>
+
+<h3>Where your data is stored</h3>
+<p>History, pins, cases, risk rules and your theme are stored in <code>state.json</code> in this folder:</p>
+<p><code>%LOCALAPPDATA%\Lattice</code></p>
+<p>Remembered API keys and the density setting are stored in the browser profile you use for Lattice. Session-only history is kept in the browser tab and ends with the session.</p>
+
+<h3>The local server</h3>
+<p>The server listens only on your own computer (127.0.0.1). It rejects requests from other origins, keeps keys out of its logs, and limits where requests can go, how large responses can be, and how long they can take.</p>
+
+<h3>Delete your data</h3>
+<ul>
+<li>One History entry: <b>Delete</b> on its row.</li>
+<li>All History: <b>Clear all history</b>.</li>
+<li>Pins: <b>Unpin all</b>.</li>
+<li>A case: open it and click <b>Delete case</b>.</li>
+<li>Keys: <b>Settings</b> &gt; <b>Remove all keys</b>.</li>
+<li>Everything stored by the local server: stop Lattice, then delete <code>state.json</code> from <code>%LOCALAPPDATA%\Lattice</code>.</li>
+</ul>
+<p>Deletion is not secure erasure. Copies in other tabs, browser backups or system backups are outside Lattice's control.</p>
+
+<h3>Use it responsibly</h3>
+<p>Research only identifiers you are authorized to look up. A provider match is a lead. It does not prove identity, ownership or compromise.</p>
+</section>
+
+<section class="gd-sec" id="g-troubleshooting">
+<h2>Troubleshooting</h2>
+
+<h3>Lattice doesn't start</h3>
+<table class="gd-table">
+<thead><tr><th scope="col">Message</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td><code>ERROR: Node.js was not found.</code></td><td>Install Node.js 20 or newer from <code>nodejs.org</code>, then run <code>start.bat</code> again. On a managed computer, ask your administrator.</td></tr>
+<tr><td><code>ERROR: Node.js 20 or newer is required.</code></td><td>Update Node.js, then run <code>start.bat</code> again.</td></tr>
+<tr><td><code>ERROR: launch.cjs was not found.</code> or <code>Missing index.html</code></td><td>Extract the entire ZIP, then start from the extracted folder.</td></tr>
+<tr><td><code>Could not read PORT.txt.</code></td><td>Extract all files from the ZIP again.</td></tr>
+<tr><td><code>Invalid port.</code></td><td>Edit <code>PORT.txt</code> so it contains only a number from 1 to 65535.</td></tr>
+<tr><td><code>Server did not start. If the port is in use, edit PORT.txt and try again.</code></td><td>Another program uses the port. Stop Lattice, change the number in <code>PORT.txt</code>, such as to 3001, and start again.</td></tr>
+<tr><td><code>Startup timed out.</code></td><td>Read the messages above it in the console. Try another port in <code>PORT.txt</code>.</td></tr>
+</tbody>
+</table>
+
+<h3>The browser doesn't open</h3>
+<p>Copy the address the console prints, such as <code>http://127.0.0.1:3000/</code>, into your browser.</p>
+
+<h3>The rail says Browser mode</h3>
+<p>You opened <code>index.html</code> directly instead of through <code>start.bat</code>. In this mode, API keys, AI summaries, the username catalogs, Holehe, ExifTool and the FTC check are unavailable, and some providers block requests. Close the page, run <code>start.bat</code>, and use the address it opens.</p>
+
+<h3>Holehe doesn't run</h3>
+<ul>
+<li>The console prints <code>WARNING: Holehe needs Python 3.11.5 or newer</code>. Install Python from <code>python.org</code>, tick <b>Add python.exe to PATH</b>, then run <code>start.bat</code> again.</li>
+<li>The console prints <code>WARNING: Holehe installation failed.</code> Check that Python and pip work. Delete the <code>.lattice-holehe</code> folder in the Lattice folder, then run <code>start.bat</code> again.</li>
+<li>Restart Lattice after Holehe installs.</li>
+</ul>
+<p>Until Holehe runs, its email checks read as unknown, not negative.</p>
+
+<h3>Many sources read as unknown</h3>
+<ul>
+<li><b>Rate limited (HTTP 429).</b> The provider limited requests. Wait and run the lookup again. For GitHub, add a GitHub token in Settings.</li>
+<li><b>Blocked or challenge pages.</b> Some sites block automated requests. Lattice reports them as unknown. Open the site yourself with the manual links.</li>
+<li><b>Timeout or provider error.</b> The provider did not answer in time, or returned an error. Run the lookup again later.</li>
+<li><b>Quota exceeded or rejected key.</b> Check your plan and key with the provider.</li>
+</ul>
+
+<h3>A keyed provider doesn't run</h3>
+<ul>
+<li>Check that the key shows <b>Set</b> in <b>Settings</b> &gt; <b>API keys</b>, and that you clicked <b>Save</b>.</li>
+<li>Check that <b>Run configured provider checks</b> is ticked for this run.</li>
+<li>Check that the provider serves this lookup. See the table in <a href="#g-settings">Settings and API keys</a>.</li>
+<li>If keys disappear after you restart, tick <b>Remember keys on this device</b>. Otherwise keys live in memory only.</li>
+</ul>
+<p>If no keys are set, <b>About keyed checks</b> reads <b>No provider API keys are configured.</b> Public sources still run.</p>
+
+<h3>History isn't saving</h3>
+<ul>
+<li>Check <b>Save completed searches</b> in the <b>History storage</b> panel.</li>
+<li>If History says another Lattice tab may be using it, close the other tab.</li>
+<li>If a red bar says <b>Local storage is unavailable</b>, the local server can't write <code>state.json</code>. Check that the console is still running, and that you can write to <code>%LOCALAPPDATA%\Lattice</code>.</li>
+</ul>
+
+<h3>ExifTool isn't used</h3>
+<p>Install ExifTool so that the <code>exiftool</code> command works in a command prompt, then restart Lattice.</p>
+
+<h3>Report a bug</h3>
+<p>Email <code>latticetechsupport@gmail.com</code>. Include the Lattice version from <b>Settings</b> &gt; <b>About</b>, what you did, and any message from the console. Don't send identifiers or results you aren't allowed to share.</p>
+</section>
+
+        <p class="gd-empty" id="gd-empty" hidden>No sections match that search.</p>
+        <footer class="gd-end"><p>Something missing or wrong? <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a></p><a class="ld-btn" href="#workbench">Open the workbench</a></footer>
+      </article>
+    </div>
+  </main>
+<!-- legal:start (generated by tools/build-legal.cjs from docs/TERMS.md and docs/PRIVACY.md; do not edit by hand) -->
+<main id="legal" class="lp" hidden>
+<article class="lp-page" id="terms-page" data-legal-page="terms" aria-labelledby="terms-title" hidden><header class="lp-head"><p class="ld-eyebrow">Legal</p><h1 id="terms-title">Lattice Terms of Service</h1><p class="lp-meta">Effective date: 17 December 2026</p></header><nav class="lp-toc" aria-label="On this page"><ol><li><a href="#terms-what-lattice-is">What Lattice is</a></li><li><a href="#terms-license">License</a></li><li><a href="#terms-who-may-use-lattice">Who may use Lattice</a></li><li><a href="#terms-acceptable-use">Acceptable use</a></li><li><a href="#terms-results-are-leads-not-facts">Results are leads, not facts</a></li><li><a href="#terms-third-party-providers">Third-party providers</a></li><li><a href="#terms-api-keys">API keys</a></li><li><a href="#terms-your-data-and-your-responsibilities">Your data and your responsibilities</a></li><li><a href="#terms-changes-to-lattice">Changes to Lattice</a></li><li><a href="#terms-no-warranty">No warranty</a></li><li><a href="#terms-limitation-of-liability">Limitation of liability</a></li><li><a href="#terms-indemnity">Indemnity</a></li><li><a href="#terms-termination">Termination</a></li><li><a href="#terms-governing-law-and-disputes">Governing law and disputes</a></li><li><a href="#terms-general">General</a></li><li><a href="#terms-changes-to-these-terms">Changes to these Terms</a></li><li><a href="#terms-contact">Contact</a></li></ol></nav><div class="lp-body"><p>These Terms of Service (&quot;Terms&quot;) govern your use of Lattice, a public-source research workbench provided by holy-risk (&quot;we&quot;, &quot;us&quot;). By downloading, installing, running or otherwise using Lattice, you agree to these Terms. If you do not agree, do not use Lattice.</p>
+<h2 id="terms-what-lattice-is">1. What Lattice is</h2>
+<p>Lattice is software that you download and run on your own computer. It starts a small server that listens only on your own machine (loopback) and opens the workbench in your browser. You enter an identifier, such as a username, email address, phone number, domain, IP address, wallet address or image, and Lattice queries public sources and third-party providers for you and shows what each one returned.</p>
+<p>Lattice has no user accounts, sends no telemetry and has no Lattice-operated servers. We do not receive, host or process your lookups, results, history, cases or API keys. Everything Lattice stores, it stores on your device. See the <a href="#privacy">Privacy Policy</a> for details.</p>
+<h2 id="terms-license">2. License</h2>
+<p>Lattice is free software. It is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). Bundled third-party components keep their own licenses, listed in THIRD_PARTY_NOTICES.txt. These Terms govern how you use Lattice. They do not restrict any right the license grants you to use, copy, modify or distribute the source code. If these Terms and the license conflict on a question of copying, modifying or distributing the code, the license wins.</p>
+<h2 id="terms-who-may-use-lattice">3. Who may use Lattice</h2>
+<p>You must be at least 18 years old, or the age of majority where you live if that is higher, and able to form a binding agreement. If you use Lattice for an organisation, you confirm that you are authorised to accept these Terms for it, and &quot;you&quot; includes that organisation.</p>
+<h2 id="terms-acceptable-use">4. Acceptable use</h2>
+<p>You may use Lattice only for lawful, authorised research. You are responsible for having a lawful purpose and any permission you need before you look up an identifier, and for complying with every law, regulation and contract that applies to you, including data-protection, privacy, anti-stalking, computer-misuse, consumer-reporting and employment laws.</p>
+<p>You must not use Lattice to:</p>
+<ul><li>stalk, harass, threaten, intimidate, bully or locate a person against their wishes;</li><li>dox anyone, or publish or share someone's personal information to expose, shame or endanger them;</li><li>discriminate against anyone, or make or support decisions about a person's employment, housing, credit, insurance, education, immigration status or access to services, or any other decision with legal or similarly significant effects;</li><li>obtain, search for, buy, sell, trade or use stolen credentials, stealer logs, session cookies, password dumps or other illegally obtained data;</li><li>access an account, system or network without authorisation, or bypass authentication, rate limits, paywalls, captchas or other security or access controls;</li><li>commit or assist fraud, identity theft, impersonation, social engineering or phishing;</li><li>violate the terms of service, usage limits or acceptable-use policies of a provider that Lattice contacts for you;</li><li>research children, or anyone you have reason to believe is a child, except where the law clearly permits it and you have a protective purpose; or</li><li>infringe anyone's intellectual property, privacy or other rights.</li></ul>
+<p>We cannot see how you use Lattice. Responsibility for each lookup, and for what you do with its results, is yours.</p>
+<h2 id="terms-results-are-leads-not-facts">5. Results are leads, not facts</h2>
+<p>Lattice shows what sources reported at the moment you asked. Results can be incomplete, out of date, ambiguous or wrong. In particular:</p>
+<ul><li>a matching username, email or image does not prove that two accounts belong to the same person;</li><li>a candidate link is a possibility for you to verify, not a confirmed connection;</li><li>a source that is blocked, rate-limited, unavailable or not checked is shown as unknown, and does not prove that nothing exists;</li><li>a phone &quot;location&quot; is the numbering-plan or registration area and the carrier that holds the number range, not where the person using the number is;</li><li>breach results are exposure metadata only (the breach name, its date and the categories of data involved). Lattice does not retrieve or display passwords, hashes, session cookies or stealer-log contents; and</li><li>risk scores and findings are review aids based on rules you can read and edit. They are not findings of fact about anyone.</li></ul>
+<p>Verify anything important independently before you rely on it, and keep a person in the loop for any decision that could affect someone.</p>
+<h2 id="terms-third-party-providers">6. Third-party providers</h2>
+<p>When you run a lookup, Lattice sends the identifier from your computer directly to the providers listed for that module, such as public websites, APIs, DNS and RDAP services, breach-notification services, blockchain explorers and, only if you ask for it, an AI summary provider. Those providers are independent of us. They have their own terms, privacy policies, rate limits and charges, and they may log your queries and your IP address. You are responsible for complying with their terms and for any fees they charge. We are not responsible for their availability, accuracy, conduct or data practices.</p>
+<h2 id="terms-api-keys">7. API keys</h2>
+<p>Some providers need an API key that you obtain from them. You are responsible for getting your keys lawfully, keeping them secret, any charges incurred with them and complying with the provider's terms. Lattice keeps keys in memory unless you choose to remember them on your device, as described in the Privacy Policy. Do not share exported key files or commit them to a public repository.</p>
+<h2 id="terms-your-data-and-your-responsibilities">8. Your data and your responsibilities</h2>
+<p>Lookups, history, findings, cases, pins, notes and exports are stored on your device and are under your control. You are the one who decides what to collect, how long to keep it and who to share it with. If the law treats you as a controller or processor of personal data, meeting those obligations, including giving notices, honouring individuals' rights requests and keeping data secure, is your responsibility. Protect your computer, browser profile, exports and backups.</p>
+<h2 id="terms-changes-to-lattice">9. Changes to Lattice</h2>
+<p>Lattice is under active development. Features, sources and providers can change, stop working or be removed at any time, including because a provider changes its service. We have no obligation to provide updates, support or maintenance.</p>
+<h2 id="terms-no-warranty">10. No warranty</h2>
+<p>Lattice is provided &quot;as is&quot; and &quot;as available&quot;, without warranty of any kind, express or implied, including any warranty of merchantability, fitness for a particular purpose, title, non-infringement, accuracy, or that it will be uninterrupted, secure or error-free. You use Lattice and its results at your own risk. Some jurisdictions do not allow certain warranties to be excluded, so some of these exclusions may not apply to you.</p>
+<h2 id="terms-limitation-of-liability">11. Limitation of liability</h2>
+<p>To the fullest extent permitted by law, holy-risk and the contributors to Lattice will not be liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for any loss of profits, revenue, data, goodwill or reputation, arising out of or related to Lattice or these Terms, however caused and on any theory of liability, even if advised of the possibility of such damages. To the fullest extent permitted by law, our total liability for all claims relating to Lattice or these Terms is limited to the greater of the amount you paid us for Lattice, if any, and USD 50. Nothing in these Terms limits liability that cannot be limited by law.</p>
+<h2 id="terms-indemnity">12. Indemnity</h2>
+<p>To the extent permitted by law, you will defend, indemnify and hold harmless holy-risk and the contributors to Lattice from any claim, demand, loss, liability, damage, fine, cost or expense, including reasonable legal fees, arising out of your use of Lattice, your lookups or your use of their results, your breach of these Terms, or your violation of any law or anyone else's rights.</p>
+<h2 id="terms-termination">13. Termination</h2>
+<p>You may stop using Lattice at any time by closing it and deleting it and its data, as described in the Privacy Policy. If you breach these Terms, your permission to use Lattice under these Terms ends automatically. Sections 5 and 8 to 15 survive termination.</p>
+<h2 id="terms-governing-law-and-disputes">14. Governing law and disputes</h2>
+<p>These Terms are governed by the federal laws of the United States and, where federal law does not apply, the laws of the State of Delaware, United States, without regard to conflict-of-laws rules. Any dispute arising out of or relating to these Terms or Lattice will be brought exclusively in a court of competent jurisdiction in the United States, except where the law of your country of residence gives you the right to bring proceedings where you live.</p>
+<h2 id="terms-general">15. General</h2>
+<p>These Terms, together with the Privacy Policy, are the entire agreement between you and us about your use of Lattice. If a provision is found unenforceable, the rest remains in effect and the provision is enforced to the extent possible. Our failure to enforce a provision is not a waiver. You may not transfer these Terms without our consent; we may transfer them in connection with a transfer of the project.</p>
+<h2 id="terms-changes-to-these-terms">16. Changes to these Terms</h2>
+<p>We may update these Terms. The current version and its effective date are published with Lattice, in docs/TERMS.md and on the Terms page in the app. If a change is material, we will say so in the release notes. Continuing to use Lattice after a change takes effect means you accept the updated Terms.</p>
+<h2 id="terms-contact">17. Contact</h2>
+<p>Questions about these Terms: <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a>.</p></div></article>
+<article class="lp-page" id="privacy-page" data-legal-page="privacy" aria-labelledby="privacy-title" hidden><header class="lp-head"><p class="ld-eyebrow">Legal</p><h1 id="privacy-title">Lattice Privacy Policy</h1><p class="lp-meta">Effective date: 17 December 2026</p></header><nav class="lp-toc" aria-label="On this page"><ol><li><a href="#privacy-the-short-version">The short version</a></li><li><a href="#privacy-information-we-collect">Information we collect</a></li><li><a href="#privacy-what-happens-when-you-run-a-lookup">What happens when you run a lookup</a></li><li><a href="#privacy-api-keys">API keys</a></li><li><a href="#privacy-information-stored-on-your-device">Information stored on your device</a></li><li><a href="#privacy-deleting-your-data">Deleting your data</a></li><li><a href="#privacy-security">Security</a></li><li><a href="#privacy-children">Children</a></li><li><a href="#privacy-your-rights">Your rights</a></li><li><a href="#privacy-contacting-us">Contacting us</a></li><li><a href="#privacy-changes-to-this-policy">Changes to this policy</a></li><li><a href="#privacy-contact">Contact</a></li></ol></nav><div class="lp-body"><p>This Privacy Policy explains how Lattice, a public-source research workbench provided by holy-risk (&quot;we&quot;, &quot;us&quot;), handles information. Lattice is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). It runs locally on your own computer.</p>
+<h2 id="privacy-the-short-version">1. The short version</h2>
+<ul><li>Lattice runs on your computer. There is no Lattice account, no Lattice cloud and no Lattice server.</li><li>We collect nothing. Lattice sends no telemetry, analytics, crash reports or usage data to us, and we never see your lookups, results, history, cases or API keys.</li><li>When you run a lookup, your computer sends the identifier directly to the third-party providers listed for that module. Those providers have their own terms and privacy policies and may log your queries and your IP address.</li><li>What Lattice stores (history, cases, settings and, if you choose, API keys) stays on your device, and you can delete it at any time.</li></ul>
+<h2 id="privacy-information-we-collect">2. Information we collect</h2>
+<p>None. holy-risk does not operate any server that Lattice connects to, and Lattice does not send us any information about you or your use of it. If you email us, we receive what you choose to put in the email, and we use it only to reply to you (see section 10).</p>
+<h2 id="privacy-what-happens-when-you-run-a-lookup">3. What happens when you run a lookup</h2>
+<p>Lattice starts a small server that listens only on your own computer (127.0.0.1) and serves the workbench to your browser. When you start a lookup, the identifier you entered goes from your computer directly to the providers listed for that module. Depending on the module, these can include:</p>
+<ul><li><b>Username:</b> public profile APIs and the WhatsMyName, Maigret, Sherlock and URL-status catalogs, which send the username to many third-party websites, some of them niche or adult sites, and may fetch short, bounded excerpts of candidate pages to compare them;</li><li><b>Email:</b> mail and DNS checks, Holehe registration checks (the address can be sent to more than 100 websites, and some of them may send the address holder a notice), and breach-notification services;</li><li><b>Phone:</b> the offline numbering-plan library on your computer and, if you add keys, NumVerify, Veriphone or Abstract;</li><li><b>IP / Domain:</b> DNS, RDAP, certificate and archive services and, if you add keys, Shodan, AbuseIPDB, VirusTotal or SecurityTrails;</li><li><b>Crypto:</b> public blockchain explorers;</li><li><b>Breach context:</b> email addresses found during a lookup may be checked automatically with XposedOrNot and, if you add keys, Have I Been Pwned and IntelBase. Lattice keeps breach metadata only (the breach name, its date and the categories of data involved) and never requests or stores passwords, hashes, session cookies or stealer-log contents.</li></ul>
+<p>Some features stay on your computer unless you turn on an option: the Text module extracts identifiers locally; the Image module reads metadata locally, and sends a file hash to Wikimedia Commons or CIRCL Hashlookup, or coordinates to OpenStreetMap, only if you choose those options; the optional AI summary sends a bounded summary of a result to the AI provider (NVIDIA) only after you review it and press send, and excludes image coordinates unless you confirm them.</p>
+<p>Each provider receives the identifier you looked up, your IP address and ordinary request information. Providers are independent of us. They may log, keep and use that information under their own terms and privacy policies, apply rate limits and charge for requests. Read the terms of any provider you use. Each result in Lattice shows which providers were contacted.</p>
+<h2 id="privacy-api-keys">4. API keys</h2>
+<p>API keys are optional. By default a key you enter is kept only in memory and is gone when you close Lattice. If you turn on <b>Remember keys on this device</b>, Lattice stores the key with your operating system's key store through the local server: Windows DPAPI (protected by your Windows account), the macOS Keychain, or the Secret Service (GNOME Keyring or KWallet) on Linux. If none of these is available, keys are kept in an encrypted file in the Lattice data folder, and Settings tells you that this store is not OS-backed. Keys are never included in history, exports or the package, and are sent only to the provider they belong to. You can remove one key or all keys in <b>Settings</b> &gt; <b>API keys</b>.</p>
+<h2 id="privacy-information-stored-on-your-device">5. Information stored on your device</h2>
+<p>Lattice stores the following on your computer only:</p>
+<ul><li>lookup history, in the retention you choose: this session only, 30 days, or until you delete it. You can also turn history off, or exclude finding details or image coordinates from it;</li><li>cases, investigations, notes, pins and risk-scoring rules;</li><li>settings, such as theme, density and default options;</li><li>remembered API keys, if you turn that on (section 4); and</li><li>files you export, such as reports, graphs and evidence bundles, which are saved wherever you choose.</li></ul>
+<p>With the local server, this data is kept in <code>state.json</code> in the Lattice data folder: <code>%LOCALAPPDATA%\Lattice</code> on Windows, and <code>~/.local/share/Lattice</code> on macOS and Linux (or the folder set in <code>LATTICE_DATA_DIR</code>). Session-only history stays in the browser tab. Some settings are also kept in your browser's storage for the local site. Pins are stored separately from history and can contain image coordinates even when history excludes them.</p>
+<h2 id="privacy-deleting-your-data">6. Deleting your data</h2>
+<p>You are in control of everything Lattice stores:</p>
+<ul><li>delete single history entries, or use <b>Clear all history</b>, in History;</li><li>remove keys in <b>Settings</b> &gt; <b>API keys</b> (<b>Remove all keys</b>);</li><li>unpin results with <b>Unpin all</b>, and delete cases in Cases;</li><li>to remove everything, close Lattice and delete the Lattice data folder listed in section 5, clear the browser's site data for the local Lattice address, and delete any exported files and the Lattice folder itself.</li></ul>
+<p>Backups, synced folders, screenshots and other software on your computer may keep copies independently of Lattice. To ask a provider about data it holds about your queries, contact that provider directly. We cannot delete or retrieve data held on your device or by a provider, because we never receive it.</p>
+<h2 id="privacy-security">7. Security</h2>
+<p>Lattice's server listens only on your own computer, checks the origin of requests, requires a per-launch token for key storage, sends lookups over HTTPS to allowlisted hosts, blocks private-network destinations and keeps keys out of logs. No software is perfectly secure. Keep your computer, user account, browser profile, keys and exports protected, and keep Lattice up to date.</p>
+<h2 id="privacy-children">8. Children</h2>
+<p>Lattice is not intended for anyone under 18. We do not knowingly collect information from children; Lattice collects no information about its users at all. Do not use Lattice to research children except where the law clearly allows it and you have a protective purpose.</p>
+<h2 id="privacy-your-rights">9. Your rights</h2>
+<p>Because we do not collect or hold personal information about you, there is generally nothing for us to access, correct or delete on your behalf. You can view, export and delete everything Lattice stores using the controls in section 6. If you use Lattice to process other people's personal information, you may have legal obligations toward those people, and those obligations are yours.</p>
+<h2 id="privacy-contacting-us">10. Contacting us</h2>
+<p>If you email us, we use your message and email address only to answer you, and we keep the correspondence only as long as needed for that purpose. Please do not send identifiers, results or keys that you are not allowed to share.</p>
+<h2 id="privacy-changes-to-this-policy">11. Changes to this policy</h2>
+<p>We may update this policy. The current version and its effective date are published with Lattice, in docs/PRIVACY.md and on the Privacy page in the app. If a change is material, we will say so in the release notes.</p>
+<h2 id="privacy-contact">12. Contact</h2>
+<p>Questions about privacy: <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a>.</p></div></article>
+<footer class="lp-end"><p>Questions? <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a></p><a class="ld-btn" href="#home">Back to Lattice</a></footer>
+</main>
+<!-- legal:end -->
+  <footer class="ld-foot"><div class="ld-wrap ld-foot-in"><span>Lattice. Public-source research, with the source in view.</span><div class="legal-links"><a href="#privacy">Privacy policy</a><a href="#terms">Terms of service</a><a href="mailto:latticetechsupport@gmail.com">Contact</a></div></div></footer>
+</div>
+<dialog id="command-palette" aria-label="Command palette"><div class="palette-box"><div class="palette-head"><span class="section-kicker">JUMP TO</span><kbd>Esc</kbd></div><input id="palette-input" placeholder="Type a module or action…" autocomplete="off" spellcheck="false" aria-label="Search modules and actions"><div id="palette-list" class="palette-list" role="listbox" aria-label="Commands"></div></div></dialog>
+<div id="lattice-toast" class="lattice-toast" role="status" aria-live="polite" hidden></div>
+
+<div class="layout" id="workbench-layout">
+  <aside class="rail" aria-label="Primary navigation"><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="lt-icon" style="width:29px;height:29px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="29" height="29" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="29" height="29" decoding="async"></span></span></div><div><strong>Lattice</strong><span>Research workspace</span></div></div><div class="side-label">Lookups</div><nav id="module-nav" aria-label="Research modules"></nav><div class="rail-bottom"><div class="mode-box"><span class="mode-dot"></span><div><b id="mode-title">Browser mode</b><small id="mode-side">Local tools available</small></div></div><button class="settings-link" id="settings-btn" type="button"><span class="settings-icon" aria-hidden="true">⚙</span> Settings <span class="settings-arrow" aria-hidden="true">API keys · network</span></button><div class="rail-footer">Lattice <span>·</span> Research workspace</div></div></aside>
+  <main class="main"><header class="topbar"><div class="crumb"><a class="workbench-home" href="#home">← Home</a><span>Lookup</span><span class="slash">/</span><b id="crumb-active">Username</b></div><div class="top-right"><span class="quiet-label"><span class="live-dot"></span> <span id="mode-top">Browser mode</span></span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme">◐</button><button id="settings-mobile" class="mobile-settings" type="button" aria-label="Open settings">⚙</button></div></header>
+  <div class="content"><div class="welcome"><div><h1>Workbench</h1><p>Pick a lookup, enter what you have, and read each source response as it comes back. Results feed the entity graph and Insights.</p></div><div class="welcome-note"><div><strong>Results are leads</strong><p>Blocked, rate-limited and unchecked sources are shown as unknown, never as a no.</p></div></div></div>
+  <div class="section-heading"><div><span class="section-kicker">Lookups</span><h2>Select a lookup</h2></div><span class="section-meta">8 lookups <span>·</span> 5 review views</span></div>
+  <div id="module-grid" class="module-grid" aria-label="Research modules"></div>
+  <div id="pins-row" class="pins-row" hidden><div class="pins-head"><span class="section-kicker">PINNED RESULTS · saved separately on this device; may include GPS. Clearing History does not clear pins.</span><button type="button" class="secondary" id="pins-clear">Unpin all</button></div><div id="pins-list" class="pins-list"></div><details class="pin-compare"><summary>Compare two pinned runs</summary><p>Local comparison of source statuses, matched by source label; duplicate labels are listed together. Differences do not prove identity or explain why results changed; a source not in a run was not necessarily absent.</p><div class="pin-compare-controls"><label>Run A <select id="compare-pin-a"></select></label><label>Run B <select id="compare-pin-b"></select></label><button type="button" class="secondary" id="compare-pins">Compare</button></div><div id="pin-compare-output" aria-live="polite"></div></details></div>
+  <section class="search-panel" id="search-panel"><div class="panel-heading"><div><span class="section-kicker">Active module <span id="module-num">/ 01</span></span><h2 id="form-title">Username lookup</h2><p id="form-description"></p></div><div class="panel-badge" id="form-badge">USERNAME</div></div>
+    <form id="scan-form"><label class="input-label" id="target-label" for="target-input">Username</label><div class="input-row" id="text-row"><div class="input-wrap" id="input-wrap"><div class="phone-country-control" id="phone-country-control" hidden><span aria-hidden="true">🌐</span><select id="phone-country" aria-label="Country calling code"><option value="auto">🌐 Detect automatically</option></select></div><span id="input-icon" aria-hidden="true">@</span><input id="target-input" autocomplete="off" spellcheck="false" placeholder="Enter a username" maxlength="512"></div><button type="submit" class="primary" id="scan-button"><span>Run lookup</span><span aria-hidden="true">↗</span></button></div>
+    <div id="image-row" class="image-row" hidden><label class="upload" for="image-input"><span class="upload-mark">↥</span><span><b>Choose an image</b><small>JPG, PNG, HEIC or WebP · up to 25 MB</small></span><span class="upload-action">Browse files</span></label><input id="image-input" type="file" accept="image/*" class="sr-only"><div id="file-name" class="selected-file"></div><div class="image-options"><label><input type="checkbox" id="opt-commons"> Exact file lookup on Wikimedia <small>(sends the image hash)</small></label><label><input type="checkbox" id="opt-hashlookup"> Check public hash databases <small>(sends the SHA-1 hash)</small></label><label><input type="checkbox" id="opt-exiftool"> Use installed ExifTool <small>(local server required)</small></label><label><input type="checkbox" id="opt-geocode"> Approximate GPS lookup <small>(sends coordinates to OpenStreetMap)</small></label></div><button type="submit" class="primary image-submit"><span>Analyze image</span><span aria-hidden="true">↗</span></button></div>
+    <div id="textarea-row" hidden><textarea id="target-area" class="target-area" rows="7" maxlength="200000" autocomplete="off" spellcheck="false" placeholder="Paste text — emails, phone numbers, domains, URLs, social handles, crypto addresses, hashes, coordinates…" aria-label="Text to analyze"></textarea><div class="textarea-actions"><small id="target-area-count">0 / 200000 characters</small><button type="submit" class="primary" id="textarea-button"><span>Extract entities</span><span aria-hidden="true">↗</span></button></div></div>
+    <div id="deep-seeds-row" hidden><div class="deep-seeds-head"><b>Detected starting points</b><small id="deep-seeds-note">Extracted on this device · remove anything you do not want to send</small></div><div id="deep-seeds" class="deep-seeds" aria-live="polite"></div></div>
+    <div id="deep-option" class="footprint-option" hidden><div class="deep-controls"><label>Pivot rounds <select id="deep-rounds"><option value="2" selected>2 — seeds + one discovery wave</option><option value="3">3 — seeds + two discovery waves</option><option value="4">4 — seeds + three discovery waves</option></select></label><label>Source-record soft threshold <select id="deep-budget"><option value="80">80 — fast</option><option value="150" selected>150 — balanced</option><option value="300">300 — thorough</option><option value="600">600 — exhaustive</option></select></label><label>Web search <select id="deep-web-search"><option value="off" selected>Off — manual links only</option><option value="on">On — exact-phrase DuckDuckGo (explicit opt-in)</option></select></label><label>Parallel checks <select id="deep-concurrency"><option value="1">1 — one at a time</option><option value="2">2</option><option value="3" selected>3 — balanced</option><option value="4">4 — fastest</option></select></label><label>Extra pivot hop <select id="deep-pivot-hop"><option value="off" selected>Off</option><option value="on">On — check up to 6 discoveries left after the last round</option></select></label><label>Catalog sweep <select id="deep-catalogs"><option value="off" selected>Off — no separate integrated sweep</option><option value="seeds">Seed handles + emails (max 2 each)</option><option value="all">All handles (max 4) + seed emails</option></select></label></div><p>Each round runs the matching module on every known identifier, then pivots on structured discoveries: an email's local part is tried as a username (a guess, flagged as a candidate), non-freemail domains get domain checks, resolved A/AAAA addresses get IP checks, and identifiers reported inside response payloads (a contact email in a bio, a linked domain) become candidates labeled with the source that reported them. A discovered identifier is a lead to verify — never a confirmed link — and conflicting values are kept side by side.</p><p>Person and street-address seeds are supported. A name fans out to clearly labeled handle-variant guesses, a public GitHub profile search and — when web search is on — an exact-phrase DuckDuckGo query: automated search-engine use sits outside the engine's published terms of use, and the phrase does go to DuckDuckGo. An address is geocoded by OpenStreetMap to a canonical form and coordinates; there is no keyless resident or ownership lookup. None of these results proves identity.</p><p>Pivot rounds run the matching base modules; the standalone Username module's automatic URL-status catalog is not re-run inside each pivot round. The threshold counts recorded source checks, including skipped checks, not network requests. Automatic cross-module breach checks run after the deep rounds and are reported separately from the round-budget usage. It is checked between child modules, so the last batch can exceed it. URL-status site attempts and candidate/control page fetches are additional and not bounded by this threshold. The integrated catalogs (WhatsMyName, Maigret, Sherlock) and Holehe are available as a separate, explicitly chosen catalog sweep that runs after the rounds. Focused sweeps the pasted seed handles (up to 2) and seed emails (up to 2); All sweeps the top handle findings instead (up to 4), which can include unverified candidates discovered during the investigation — email-local-part guesses, bio-harvested handles, GitHub search hits — and the run log lists every swept handle with its provenance and confidence. The sweep’s adapter calls, per-site checks and Holehe modules sit outside that threshold, take minutes per handle like the standalone modules, and every sweep candidate stays an unverified lead. Phone numbers are never guessed out of response payloads.</p></div>
+    <div id="automatic-catalog-options" hidden aria-hidden="true">
+      <div id="footprint-option"><input type="checkbox" id="opt-footprint"></div>
+      <div id="username-catalog-option"><input type="checkbox" id="opt-username-catalog"></div>
+      <div id="wmn-option"><input type="checkbox" id="opt-wmn"></div>
+      <div id="upstream-catalog-options"><input type="checkbox" id="opt-maigret"><input type="checkbox" id="opt-sherlock"></div>
+      <div id="holehe-option"><input type="checkbox" id="opt-holehe"></div>
+    </div>
+    <div id="subdomain-option" class="footprint-option" hidden><label><input type="checkbox" id="opt-subdomain"> Probe common subdomains via DNS <span>Optional · bounded dictionary of about 100 common labels</span></label><p>When selected, DNS lookups for common subdomain labels (www, mail, vpn, staging…) prefixed to the queried domain are sent to Google DNS. This is a bounded dictionary, not exhaustive enumeration: unqueried labels stay unknown and an empty result proves nothing. A wildcard-DNS control query runs first; wildcard domains are reported as inconclusive.</p><small>Available for domain targets; sends candidate hostnames to the DNS provider.</small></div>
+    <div id="username-variants-option" class="footprint-option" hidden><label><input type="checkbox" id="opt-username-variants"> Also check handle variants <span>Optional · case, separators, common suffixes · up to 6 variants</span></label><p>Variants (john.doe → john_doe, johndoe, john.doe → john, …) are checked with WhatsMyName content markers only and listed separately. A variant match is the weakest signal: another person often holds a similar handle.</p></div>
+    <div id="keyed-option" class="footprint-option" hidden><label><input type="checkbox" id="opt-keyed" aria-describedby="keyed-config-status outbound-notice" checked> Run configured provider checks <span id="keyed-state" aria-live="polite">Enabled</span></label><details class="keyed-details"><summary>About keyed checks</summary><p>When the local server is active, configured provider checks are enabled by default for supported modules. Only providers with configured keys are queried; provider quotas and charges may apply. Uncheck to skip configured provider checks for this run.</p><p id="keyed-config-status"></p><small id="outbound-notice"></small><small id="keyed-mode-note" hidden>Keyed providers require the local server; start Lattice with start.bat.</small></details></div>
+    <div id="form-hint" class="form-hint"></div><div id="form-error" class="error" role="alert" hidden></div></form></section>
+<section id="history-panel" class="history-panel" hidden aria-live="polite">
+    <div class="panel-heading"><div><span class="section-kicker">Review view · all searches</span><h2>History</h2><p>Saved lookups, newest first. Retention is controlled in History settings.</p></div><div class="panel-badge">HISTORY</div></div>
+    <div class="ht-toolbar"><label class="ht-search"><span class="sr-only">Search history</span><input type="search" id="history-filter" placeholder="Search lookups" aria-label="Filter history by query" autocomplete="off"></label><select id="history-status-filter" aria-label="Filter history by status"><option value="">Any status</option><option value="complete">Complete</option><option value="partial">Partial</option><option value="unavailable">Unavailable</option><option value="local_only">Local only</option></select><button type="button" class="secondary" id="history-clear">Clear all history</button></div>
+    <div class="ht-seg" id="history-module-seg" role="radiogroup" aria-label="Filter history by module"></div>
+    <div id="history-summary" class="history-summary" role="status"></div>
+    <div id="history-list" class="history-list"></div>
+  </section>
+    <div id="status-box" class="status-box" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><div><strong id="status-title">Checking sources</strong><span id="status-message">This can take a moment.</span></div><button id="cancel-btn" type="button" class="text-button">Cancel</button></div>
+  <section class="empty-state" id="empty-state"><div class="empty-art" aria-hidden="true"><span class="lt-icon" style="width:44px;height:44px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="44" height="44" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="44" height="44" decoding="async"></span></span></div><h3>No lookup run yet</h3><p>Enter a target above to review its source responses.</p><div class="empty-tag">SOURCE-LINKED RESULTS</div></section>
+  <section id="results" class="results" aria-live="polite" hidden></section><button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top" hidden>↑ <span>Top</span></button>
+  <footer class="foot"><span>Lattice <span class="foot-dot">·</span> Research workspace</span><span class="workbench-foot-links"><a href="#privacy">Privacy policy</a><a href="#terms">Terms of service</a><a href="mailto:latticetechsupport@gmail.com">Contact</a></span></footer></div></main>
+</div>
+<dialog id="settings-dialog" class="settings-panel st" aria-labelledby="settings-title"><form id="settings-form">
+<div class="dialog-header st-header"><h2 id="settings-title">Settings</h2><button type="button" class="close" id="settings-close" aria-label="Close settings">×</button></div>
+<div class="settings-shell">
+<nav class="settings-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings sections">
+<button type="button" role="tab" id="settings-tab-general" aria-controls="settings-pane-general" aria-selected="false" data-settings-tab="general" class="st-tab st-tab-general" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6"/></svg></span><span class="st-tab-label">General</span></button><button type="button" role="tab" id="settings-tab-appearance" aria-controls="settings-pane-appearance" aria-selected="false" data-settings-tab="appearance" class="st-tab st-tab-appearance" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none"/></svg></span><span class="st-tab-label">Appearance</span></button><button type="button" role="tab" id="settings-tab-keys" aria-controls="settings-pane-keys" aria-selected="true" data-settings-tab="keys" class="st-tab st-tab-keys"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.2"/></svg></span><span class="st-tab-label">API keys</span> <span id="byok-count" class="settings-tab-count">0</span></button><button type="button" role="tab" id="settings-tab-network" aria-controls="settings-pane-network" aria-selected="false" data-settings-tab="network" class="st-tab st-tab-network" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="17.5" r="2"/><path d="M8 7h8M7 8.8l4 7M17 8.8l-4 7"/></svg></span><span class="st-tab-label">Providers</span></button><button type="button" role="tab" id="settings-tab-data" aria-controls="settings-pane-data" aria-selected="false" data-settings-tab="data" class="st-tab st-tab-data" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"/><path d="M5.5 6.5v11c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-11M5.5 12c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/></svg></span><span class="st-tab-label">Data &amp; history</span></button><button type="button" role="tab" id="settings-tab-privacy" aria-controls="settings-pane-privacy" aria-selected="false" data-settings-tab="privacy" class="st-tab st-tab-privacy" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5 18.5 6v5c0 4.2-2.7 7.6-6.5 9.3C8.2 18.6 5.5 15.2 5.5 11V6z"/><path d="m9.3 11.8 1.9 1.9 3.6-3.8"/></svg></span><span class="st-tab-label">Privacy</span></button><button type="button" role="tab" id="settings-tab-about" aria-controls="settings-pane-about" aria-selected="false" data-settings-tab="about" class="st-tab st-tab-about" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 7.9v.1"/></svg></span><span class="st-tab-label">About</span></button>
+</nav>
+<div class="settings-panes">
+<section class="settings-pane" id="settings-pane-general" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-pane="general" hidden>
+<header class="st-pane-head"><h3>General</h3><p>How lookups run in this workspace.</p></header>
+<h4 class="st-group-title">Lookups</h4>
+<div class="st-group"><label class="st-row settings-switch" for="settings-keyed-default"><span class="st-row-text"><b>Run configured provider checks by default</b><small>When on, providers you added a key for are queried on the modules they support. You can still switch this off for a single lookup in the Workbench. Providers may log identifiers and charge per request.</small></span><input type="checkbox" id="settings-keyed-default" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+<div class="st-row"><span class="st-row-text"><b>Network</b><small>Every lookup contacts the providers listed for its module. Lattice has no offline-only mode.</small></span><span class="st-value">Online</span></div>
+</div>
+<h4 class="st-group-title">This workspace</h4>
+<div class="st-group" id="settings-general-facts"></div>
+</section>
+<section class="settings-pane" id="settings-pane-appearance" role="tabpanel" aria-labelledby="settings-tab-appearance" data-settings-pane="appearance" hidden>
+<header class="st-pane-head"><h3>Appearance</h3><p>Theme and density apply to the workbench and the home page, and are remembered on this device.</p></header>
+<h4 class="st-group-title">Theme</h4>
+<div class="st-group st-pad"><div class="settings-radio st-themes" role="radiogroup" aria-label="Theme"><label class="st-theme st-theme-light"><input type="radio" name="settings-theme" value="light"><span class="st-theme-art" aria-hidden="true"><i></i><i></i><i></i></span><span class="st-theme-name">Light</span></label><label class="st-theme st-theme-dark"><input type="radio" name="settings-theme" value="dark"><span class="st-theme-art" aria-hidden="true"><i></i><i></i><i></i></span><span class="st-theme-name">Dark</span></label></div></div>
+<h4 class="st-group-title">Density</h4>
+<div class="st-group"><div class="st-row"><span class="st-row-text"><b>Layout density</b><small>Compact fits more rows on screen.</small></span><div class="settings-radio st-seg" role="radiogroup" aria-label="Density"><label><input type="radio" name="settings-density" value="comfortable"><span>Comfortable</span></label><label><input type="radio" name="settings-density" value="compact"><span>Compact</span></label></div></div></div>
+</section>
+<section class="settings-pane" id="settings-pane-keys" role="tabpanel" aria-labelledby="settings-tab-keys" data-settings-pane="keys">
+<header class="st-pane-head byok-intro"><h3>API keys</h3><p id="settings-notice"></p></header>
+<h4 class="st-group-title">Key storage</h4>
+<div class="st-group">
+<div class="st-row"><span class="st-row-text"><b>Key store</b><small id="settings-keystore-help">Where remembered keys are kept.</small></span><span class="st-value st-keystore" id="settings-keystore" data-state="memory">Memory only</span></div>
+<label class="st-row remember-keys settings-switch" for="remember-keys"><span class="st-row-text"><b>Remember keys on this device</b><small>Off: keys live in memory and are gone when you close Lattice. On: they are saved in the key store above until you remove them. Keys are never put in exports, History or the package.</small></span><input type="checkbox" id="remember-keys" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+</div>
+<h4 class="st-group-title">Providers</h4>
+<div class="byok-toolbar"><input type="search" id="byok-filter" placeholder="Filter providers" aria-label="Filter providers" autocomplete="off"><select id="byok-show" aria-label="Show providers"><option value="all">All providers</option><option value="set">Keys set</option><option value="unset">Keys not set</option></select><span id="byok-summary" class="byok-summary" role="status" aria-live="polite"></span></div>
+<div class="key-list" id="key-list"></div>
+<details class="byok-transfer st-group st-pad"><summary>Import or export a key file</summary><p>Move keys between machines with a JSON file of the form {"hibp": "…", "shodan": "…"}. Exported files contain keys in plain text; store them like a password.</p><div class="byok-transfer-row"><label class="secondary byok-file">Import file<input type="file" id="byok-import" accept=".json,application/json" class="sr-only"></label><button type="button" class="secondary" id="byok-export">Export key file</button><span id="byok-transfer-status" role="status" aria-live="polite"></span></div></details>
+</section>
+<section class="settings-pane" id="settings-pane-network" role="tabpanel" aria-labelledby="settings-tab-network" data-settings-pane="network" hidden>
+<header class="st-pane-head"><h3>Providers</h3><p>The services Lattice can query for you, and whether each one has a key. Every provider has its own terms and privacy policy, and may log the identifiers you send and your IP address.</p></header>
+<h4 class="st-group-title">Keyed providers</h4>
+<div class="st-group" id="settings-provider-list"></div>
+<h4 class="st-group-title">Test a provider</h4>
+<section class="provider-test st-group st-pad" aria-labelledby="provider-test-title"><b id="provider-test-title">Test Digital Footprint</b><p>Uses the currently selected module and target through the local backend. This sends a real lookup and may use provider credits; the key is never displayed, logged or included in results.</p><button type="button" class="secondary" id="provider-test-btn">Test with current target</button><p id="provider-test-status" class="result-note" role="status" aria-live="polite"></p></section>
+</section>
+<section class="settings-pane" id="settings-pane-data" role="tabpanel" aria-labelledby="settings-tab-data" data-settings-pane="data" hidden>
+<header class="st-pane-head"><h3>Data &amp; history</h3><p>Everything Lattice saves stays on this device.</p></header>
+<h4 class="st-group-title">History</h4>
+<div class="st-group" id="settings-history-facts"></div>
+<div class="st-actions"><button type="button" class="secondary" id="settings-open-history">Open History settings</button><small>Retention (this session, 30 days, until deleted), detail saving and coordinate handling are set in History.</small></div>
+<h4 class="st-group-title">Stored on this device</h4>
+<div class="st-group">
+<div class="st-row"><span class="st-row-text"><b>History, cases, pins and settings</b><small>Kept in <code>state.json</code> in the Lattice data folder: <code>%LOCALAPPDATA%\Lattice</code> on Windows, <code>~/.local/share/Lattice</code> on macOS and Linux. Session-only history stays in this browser tab.</small></span></div>
+<div class="st-row"><span class="st-row-text"><b>Remembered API keys</b><small>In the key store shown under API keys. Remove them with <b>Remove all keys</b>.</small></span></div>
+<div class="st-row"><span class="st-row-text"><b>Exports</b><small>Reports, graphs and evidence bundles are saved wherever you choose, and stay there until you delete them.</small></span></div>
+</div>
+<p class="st-foot-note"><a href="#privacy-6-deleting-your-data" data-settings-nav>How to delete everything Lattice stores</a></p>
+</section>
+<section class="settings-pane" id="settings-pane-privacy" role="tabpanel" aria-labelledby="settings-tab-privacy" data-settings-pane="privacy" hidden>
+<header class="st-pane-head"><h3>Privacy</h3><p>Lattice runs on your computer. There is no Lattice account and no Lattice server.</p></header>
+<div class="st-group">
+<div class="st-row"><span class="st-row-text"><b>No telemetry</b><small>Lattice sends no analytics, crash reports or usage data to anyone.</small></span></div>
+<div class="st-row"><span class="st-row-text"><b>Lookups go straight to providers</b><small>When you run a lookup, your computer sends the identifier directly to the providers listed for that module. They may log it with your IP address.</small></span></div>
+<div class="st-row"><span class="st-row-text"><b>Breach metadata only</b><small>Breach checks return the breach name, its date and the data categories. Lattice never retrieves passwords, hashes, session cookies or stealer-log contents.</small></span></div>
+<div class="st-row"><span class="st-row-text"><b>AI summaries only when you send them</b><small>An AI summary shows you the payload first and is sent only when you press send. Image coordinates are left out unless you confirm them.</small></span></div>
+</div>
+<p class="st-foot-note"><a href="#privacy" data-settings-nav>Read the Privacy Policy</a></p>
+</section>
+<section class="settings-pane" id="settings-pane-about" role="tabpanel" aria-labelledby="settings-tab-about" data-settings-pane="about" hidden>
+<header class="st-about-head"><span class="lt-icon" style="width:56px;height:56px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="56" height="56" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="56" height="56" decoding="async"></span></span><div><h3>Lattice</h3><p>Public-source research, with the source in view. By holy-risk.</p></div></header>
+<div class="st-group"><dl class="settings-about" id="settings-about"></dl></div>
+<h4 class="st-group-title">Legal</h4>
+<div class="st-group st-links">
+<a class="st-row st-link" href="#terms" data-settings-nav><span class="st-row-text"><b>Terms of Service</b></span><span class="st-chev" aria-hidden="true">›</span></a>
+<a class="st-row st-link" href="#privacy" data-settings-nav><span class="st-row-text"><b>Privacy Policy</b></span><span class="st-chev" aria-hidden="true">›</span></a>
+<a class="st-row st-link" href="mailto:latticetechsupport@gmail.com"><span class="st-row-text"><b>Contact</b><small>latticetechsupport@gmail.com</small></span><span class="st-chev" aria-hidden="true">›</span></a>
+</div>
+<p class="settings-muted st-foot-note">Lattice is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). Results are provider reports, not verified facts.</p>
+</section>
+</div></div>
+<div class="dialog-actions"><button type="button" class="secondary" id="settings-clear">Remove all keys</button><button type="submit" class="primary">Save</button></div>
+<p class="dialog-foot">Keys stay in memory unless you turn on Remember keys on this device.</p>
+</form></dialog>
+<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
+<script src="frontend/landing/landing.js"></script><script src="frontend/landing/hero-graph.js" defer></script><script src="frontend/catalog/username-catalog.js"></script><script src="frontend/vendor/exifr.js"></script><script src="frontend/vendor/libphonenumber.js"></script><script src="frontend/loader.js"></script><script src="frontend/graph/entity-graph.js"></script>
+<script src="frontend/engine/phone-numbering.js"></script>
+<script src="frontend/engine/core-transport.js"></script>
+<script src="frontend/engine/identifiers.js"></script>
+<script src="frontend/providers/breach-context.js"></script>
+<script src="frontend/modules/username.js"></script>
+<script src="frontend/modules/email.js"></script>
+<script src="frontend/modules/ip-domain.js"></script>
+<script src="frontend/modules/phone.js"></script>
+<script src="frontend/modules/image.js"></script>
+<script src="frontend/providers/catalog-integrations.js"></script>
+<script src="frontend/modules/crypto.js"></script>
+<script src="frontend/modules/text.js"></script>
+<script src="frontend/modules/deep-dive.js"></script>
+<script src="frontend/engine/run.js"></script>
+<script src="frontend/engine/bootstrap.js"></script><script src="frontend/workbench/state.js"></script>
+<script src="frontend/workbench/inputs.js"></script>
+<script src="frontend/workbench/history.js"></script>
+<script src="frontend/workbench/navigation.js"></script>
+<script src="frontend/workbench/settings.js"></script>
+<script src="frontend/workbench/lookup.js"></script>
+<script src="frontend/workbench/result-renderer.js"></script>
+<script src="frontend/workbench/result-layout.js"></script>
+<script src="frontend/workbench/deep-graph.js"></script>
+<script src="frontend/workbench/catalog-renderers.js"></script>
+<script src="frontend/workbench/provider-renderers.js"></script>
+<script src="frontend/workbench/exports-and-ai.js"></script>
+<script src="frontend/workbench/start.js"></script>
+<script src="frontend/workbench/bootstrap.js"></script>
+<!-- LATTICE_INSIGHTS_LAYER -->
+<link rel="stylesheet" id="lattice-insights-style" href="frontend/styles/insights-layout.css"><link rel="stylesheet" id="lattice-risk-rules-style" href="frontend/styles/risk-rules.css">
+<script src="frontend/insights/state-and-sources.js"></script>
+<script src="frontend/insights/history-and-retention.js"></script>
+<script src="frontend/insights/findings-model.js"></script>
+<script src="frontend/insights/risk-model.js"></script>
+<script src="frontend/insights/insight-ui.js"></script>
+<script src="frontend/insights/analytics.js"></script>
+<script src="frontend/insights/findings-view.js"></script>
+<script src="frontend/insights/risk-view.js"></script>
+<script src="frontend/insights/preferences-view.js"></script>
+<script src="frontend/insights/case-graph.js"></script>
+<script src="frontend/insights/cases.js"></script>
+<script src="frontend/insights/leads-and-changes.js"></script><script src="frontend/insights/provider-health.js"></script><script src="frontend/insights/navigation.js"></script>
+<script src="frontend/insights/controller.js"></script>
+<script src="frontend/insights/bootstrap.js"></script>
+<script src="frontend/investigations/model.js"></script><script src="frontend/investigations/ingest.js"></script><script src="frontend/investigations/compare.js"></script><script src="frontend/investigations/dossier.js"></script><script src="frontend/investigations/store.js"></script><script src="frontend/investigations/workspace.js"></script>
+
+<link rel="stylesheet" id="lattice-compact-layout" href="frontend/styles/compact-layout.css">
+<link rel="stylesheet" id="lattice-phone-picker" href="frontend/styles/phone-picker.css">
+<link rel="stylesheet" id="lattice-history-module" href="frontend/styles/history-module.css">
+<link rel="stylesheet" id="lattice-product-workspace" href="frontend/styles/product-workspace.css">
+<link rel="stylesheet" id="lattice-workbench" href="frontend/styles/workbench.css">
+<link rel="stylesheet" id="lattice-risk-intelligence" href="frontend/styles/risk-intelligence.css">
+<link rel="stylesheet" id="lattice-graph" href="frontend/styles/graph.css">
+<link rel="stylesheet" id="lattice-landing" href="frontend/styles/landing.css">
+<link rel="stylesheet" id="lattice-investigations" href="frontend/styles/investigations.css">
+<link rel="stylesheet" id="lattice-theme" href="frontend/styles/theme.css">
+<link rel="stylesheet" id="lattice-results" href="frontend/styles/results.css">
+<link rel="stylesheet" id="lattice-palette-cleanup" href="frontend/styles/palette-cleanup.css">
+<link rel="stylesheet" id="lattice-settings" href="frontend/styles/settings.css">
+<link rel="stylesheet" id="lattice-history-timeline" href="frontend/styles/history-timeline.css">
+<link rel="stylesheet" id="lattice-landing-showcase" href="frontend/styles/landing-showcase.css">
+<link rel="stylesheet" id="lattice-legal" href="frontend/styles/legal.css">
+<script src="frontend/features/keyboard.js"></script>
+<script src="frontend/features/clipboard-notifications.js"></script>
+<script src="frontend/features/pivots-and-entities.js"></script>
+<script src="frontend/features/entity-map.js"></script>
+<script src="frontend/features/pins-comparison.js"></script>
+<script src="frontend/features/evidence-exports.js"></script>
+<script src="frontend/features/html-report.js"></script>
+<script src="frontend/features/command-palette.js"></script>
+<script src="frontend/advanced/bootstrap.js"></script>
+
+</body></html>

@@ -1,0 +1,91 @@
+/* Lattice — History as a timeline grouped by day. Each lookup is a row with
+   its time on the left, a dot on the rail, and a card with the module chip,
+   query, returned / unknown counts, status and actions. Loaded after
+   theme.css; scoped to #history-panel. */
+
+html[data-lattice-theme] #history-panel .ht-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+html[data-lattice-theme] #history-panel .ht-search { flex: 1 1 240px; min-width: 0; position: relative; }
+html[data-lattice-theme] #history-panel .ht-search::before { content: ""; position: absolute; left: 12px; top: 50%; width: 11px; height: 11px; margin-top: -7px; border: 1.6px solid var(--text-3); border-radius: 50%; pointer-events: none; }
+html[data-lattice-theme] #history-panel .ht-search::after { content: ""; position: absolute; left: 22px; top: 50%; width: 5px; height: 1.6px; margin-top: 3px; background: var(--text-3); transform: rotate(45deg); pointer-events: none; }
+html[data-lattice-theme] #history-panel .ht-search input { width: 100%; height: 34px; padding: 0 12px 0 32px; border: 0; border-radius: 9px; background: var(--fill); color: var(--text); font: 13.5px var(--sans); }
+html[data-lattice-theme] #history-panel .ht-search input:focus { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 1px var(--accent); background: var(--surface); }
+html[data-lattice-theme] #history-panel .ht-toolbar select { height: 34px; padding: 0 28px 0 12px; border: 0; border-radius: 9px; background-color: var(--fill); color: var(--text); font: 13px var(--sans); }
+html[data-lattice-theme] #history-panel #history-clear { height: 34px; min-height: 34px; padding: 0 14px; border-radius: 9px; font-size: 13px; color: var(--error); }
+
+/* Module filter: segmented control */
+html[data-lattice-theme] #history-panel .ht-seg { display: flex; gap: 2px; width: max-content; max-width: 100%; margin: 0 0 12px; padding: 3px; border-radius: 10px; background: var(--fill); overflow-x: auto; scrollbar-width: none; }
+html[data-lattice-theme] #history-panel .ht-seg::-webkit-scrollbar { display: none; }
+html[data-lattice-theme] #history-panel .ht-seg[hidden] { display: none; }
+html[data-lattice-theme] #history-panel .ht-seg-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font: 500 12.5px var(--sans); white-space: nowrap; cursor: pointer; }
+html[data-lattice-theme] #history-panel .ht-seg-btn:hover { color: var(--text); }
+html[data-lattice-theme] #history-panel .ht-seg-btn[aria-checked="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+html[data-lattice-theme="dark"] #history-panel .ht-seg-btn[aria-checked="true"] { background: #48484a; }
+html[data-lattice-theme] #history-panel .ht-seg-btn small { color: var(--text-3); font-size: 11.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+html[data-lattice-theme] #history-panel .ht-ico { display: inline-grid; place-items: center; width: 15px; height: 15px; background: none; border: 0; }
+html[data-lattice-theme] #history-panel .ht-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+html[data-lattice-theme] #history-panel .history-summary { margin: 0 0 6px; padding: 0 2px; border: 0; background: transparent; color: var(--text-3); font-size: 12.5px; box-shadow: none; }
+
+/* Day groups */
+html[data-lattice-theme] #history-panel .history-list { display: block; }
+html[data-lattice-theme] #history-panel .ht-day { margin: 0 0 6px; }
+html[data-lattice-theme] #history-panel .ht-day-title { position: sticky; top: 64px; z-index: 1; display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 14px 0 8px; background: var(--surface); font: 600 13px var(--sans); color: var(--text); letter-spacing: -0.01em; }
+html[data-lattice-theme] #history-panel .ht-day-title span { color: var(--text-3); font-weight: 500; font-size: 12px; }
+html[data-lattice-theme] #history-panel .ht-day-pinned .ht-day-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); align-self: center; }
+html[data-lattice-theme] #history-panel .ht-list { position: relative; display: grid; gap: 6px; }
+html[data-lattice-theme] #history-panel .ht-list::before { content: ""; position: absolute; left: 78px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--track); }
+
+/* Rows */
+html[data-lattice-theme] #history-panel .history-row.ht-row { display: grid; grid-template-columns: 62px 18px minmax(0, 1fr); gap: 0 8px; align-items: start; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html[data-lattice-theme] #history-panel .ht-time { padding-top: 15px; text-align: right; color: var(--text-2); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html[data-lattice-theme] #history-panel .ht-dot { position: relative; z-index: 1; width: 10px; height: 10px; margin: 18px 0 0 4px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--text-3); }
+html[data-lattice-theme] #history-panel .ht-pinned .ht-dot { box-shadow: 0 0 0 2px var(--warning); background: var(--warning); }
+html[data-lattice-theme] #history-panel .ht-card { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px 14px; min-width: 0; padding: 11px 12px 11px 14px; border-radius: 12px; background: var(--surface-2); box-shadow: 0 0 0 0.5px var(--border); transition: background .15s, box-shadow .15s; }
+html[data-lattice-theme="dark"] #history-panel .ht-card { background: var(--surface-3); }
+html[data-lattice-theme] #history-panel .ht-row:hover .ht-card, html[data-lattice-theme] #history-panel .ht-row:focus-within .ht-card { background: var(--surface); box-shadow: 0 0 0 0.5px var(--border-strong), var(--sh-card); }
+html[data-lattice-theme="dark"] #history-panel .ht-row:hover .ht-card, html[data-lattice-theme="dark"] #history-panel .ht-row:focus-within .ht-card { background: #3a3a3c; }
+html[data-lattice-theme] #history-panel .ht-main { min-width: 0; }
+html[data-lattice-theme] #history-panel .ht-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html[data-lattice-theme] #history-panel .ht-mod { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--mc, var(--text-3)) 13%, transparent); color: var(--mc, var(--text-2)); font-size: 11.5px; font-weight: 600; }
+html[data-lattice-theme] #history-panel .ht-mod-username { --mc: var(--ent-identity); }
+html[data-lattice-theme] #history-panel .ht-mod-email, html[data-lattice-theme] #history-panel .ht-mod-phone { --mc: var(--ent-contact); }
+html[data-lattice-theme] #history-panel .ht-mod-ip { --mc: var(--ent-infra); }
+html[data-lattice-theme] #history-panel .ht-mod-crypto { --mc: var(--ent-financial); }
+html[data-lattice-theme] #history-panel .ht-mod-image, html[data-lattice-theme] #history-panel .ht-mod-text { --mc: var(--ent-artifact); }
+html[data-lattice-theme] #history-panel .ht-mod-deep { --mc: var(--accent); }
+html[data-lattice-theme] #history-panel .ht-query { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+html[data-lattice-theme] #history-panel .ht-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 5px; color: var(--text-3); font-size: 12px; }
+html[data-lattice-theme] #history-panel .ht-count { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+html[data-lattice-theme] #history-panel .ht-count::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+html[data-lattice-theme] #history-panel .ht-found.is-some { color: var(--text-body); }
+html[data-lattice-theme] #history-panel .ht-found.is-some::before { background: var(--accent); }
+html[data-lattice-theme] #history-panel .ht-unknown.is-some::before { background: var(--unknown); }
+html[data-lattice-theme] #history-panel .ht-meta-time { display: none; }
+html[data-lattice-theme] #history-panel .history-status { align-self: center; padding: 3px 9px; border: 0; border-radius: 999px; background: var(--positive-soft); color: var(--positive); font-size: 11.5px; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+html[data-lattice-theme] #history-panel .history-status::first-letter { text-transform: uppercase; }
+html[data-lattice-theme] #history-panel .history-status.warning { background: var(--warning-soft); color: var(--warning); }
+html[data-lattice-theme] #history-panel .ht-actions { display: flex; gap: 2px; align-items: center; }
+html[data-lattice-theme] #history-panel .ht-btn { height: 28px; padding: 0 9px; border: 0; border-radius: 7px; background: transparent; color: var(--accent); font: 500 12.5px var(--sans); cursor: pointer; }
+html[data-lattice-theme] #history-panel .ht-btn:hover:not(:disabled) { background: var(--accent-soft); }
+html[data-lattice-theme] #history-panel .ht-btn:disabled { color: var(--text-4); cursor: not-allowed; opacity: 1; }
+html[data-lattice-theme] #history-panel .ht-pin[aria-pressed="true"] { color: var(--warning); }
+html[data-lattice-theme] #history-panel .ht-delete { color: var(--error); }
+html[data-lattice-theme] #history-panel .ht-delete:hover { background: var(--error-soft) !important; }
+html[data-lattice-theme] #history-panel .history-empty { margin-top: 8px; }
+
+@media (max-width: 900px) {
+  html[data-lattice-theme] #history-panel .ht-card { grid-template-columns: minmax(0, 1fr) auto; }
+  html[data-lattice-theme] #history-panel .ht-actions { grid-column: 1 / -1; margin: 0 0 0 -9px; }
+}
+@media (max-width: 600px) {
+  html[data-lattice-theme] #history-panel .ht-list::before { left: 4px; }
+  html[data-lattice-theme] #history-panel .history-row.ht-row { grid-template-columns: 12px minmax(0, 1fr); gap: 0 10px; }
+  html[data-lattice-theme] #history-panel .ht-time { display: none; }
+  html[data-lattice-theme] #history-panel .ht-dot { margin-left: 0; }
+  html[data-lattice-theme] #history-panel .ht-meta-time { display: inline; }
+  html[data-lattice-theme] #history-panel .ht-card { padding: 10px 10px 8px 12px; gap: 6px 10px; }
+  html[data-lattice-theme] #history-panel .ht-top { flex-wrap: wrap; row-gap: 4px; }
+  html[data-lattice-theme] #history-panel .ht-query { flex: 1 1 100%; }
+  html[data-lattice-theme] #history-panel .ht-day-title { top: 54px; }
+  html[data-lattice-theme] #history-panel .ht-toolbar select, html[data-lattice-theme] #history-panel #history-clear { flex: 1 1 auto; }
+}

@@ -1,0 +1,1226 @@
+{
+  "source": "https://github.com/soxoj/maigret",
+  "commit": "cdb76338f7e4bf52ce484b49ff938c7499e167af",
+  "license": "MIT",
+  "sourceCount": 8969,
+  "adaptedCount": 98,
+  "limitation": "Profile URL templates adapted conservatively, not Maigret detection implementations. None individually validated. HEAD is not equivalent to upstream GET/status logic. HTTP 200 is only a candidate; 404 is inconclusive.",
+  "entries": [
+    {
+      "name": "forums.opera.com",
+      "profileTemplate": "https://forums.opera.com/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "red",
+      "tags": [
+        "discussion",
+        "forum",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "cyber.harvard.edu",
+      "profileTemplate": "https://cyber.harvard.edu/people/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "dboyd",
+      "tags": [
+        "education",
+        "research",
+        "us"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Bible.com",
+      "profileTemplate": "https://www.bible.com/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "john",
+      "tags": [
+        "education",
+        "reading",
+        "social"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "VNOJ",
+      "profileTemplate": "https://oj.vnoi.info/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "marvinthang",
+      "tags": [
+        "coding",
+        "vn"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "TradingView",
+      "profileTemplate": "https://www.tradingview.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "blue",
+      "tags": [
+        "finance",
+        "tech",
+        "trading"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Codecanyon",
+      "profileTemplate": "https://codecanyon.net/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "apps",
+        "business",
+        "coding",
+        "shopping"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "linuxfoundation",
+      "profileTemplate": "https://forum.linuxfoundation.org/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "chap92",
+      "tags": [
+        "coding",
+        "forum",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "NICommunityForum",
+      "profileTemplate": "https://community.native-instruments.com/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "blue",
+      "tags": [
+        "discussion",
+        "forum",
+        "music"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "NetworkInformatica",
+      "profileTemplate": "https://network.informatica.com/people/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "business",
+        "networking",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Otzovik",
+      "profileTemplate": "https://otzovik.com/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "blue",
+      "tags": [
+        "review",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Goldderby",
+      "profileTemplate": "https://www.goldderby.com/members/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "dakardii",
+      "tags": [
+        "discussion",
+        "movies"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Akniga",
+      "profileTemplate": "https://akniga.org/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "blue",
+      "tags": [
+        "books",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "heroesworld.ru",
+      "profileTemplate": "https://heroesworld.ru/user/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "hwkeeper",
+      "tags": [
+        "forum",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Pling",
+      "profileTemplate": "https://www.pling.com/u/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "blue",
+      "tags": [
+        "apps",
+        "art",
+        "coding",
+        "design"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Infourok",
+      "profileTemplate": "https://infourok.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "artemeva-evgeniya-evgenevna",
+      "tags": [
+        "education",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Illustrators",
+      "profileTemplate": "https://illustrators.ru/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "red",
+      "tags": [
+        "art",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "ESET",
+      "profileTemplate": "https://forum.esetnod32.ru/user/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "forum",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "author.today",
+      "profileTemplate": "https://author.today/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "reading",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Rappad",
+      "profileTemplate": "https://www.rappad.co/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "music",
+        "social",
+        "writing"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "collectors.com",
+      "profileTemplate": "https://forums.collectors.com/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "forum",
+        "hobby"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Partyflock",
+      "profileTemplate": "https://partyflock.nl/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "nl",
+        "social"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Gingerbread",
+      "profileTemplate": "https://www.gingerbread.org.uk/members/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "gb",
+        "parenting"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "7dach",
+      "profileTemplate": "https://7dach.ru/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "hobby",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Modx_pro",
+      "profileTemplate": "https://modx.pro/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "vgrish",
+      "tags": [
+        "coding",
+        "ru",
+        "uz"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "4stor",
+      "profileTemplate": "https://4stor.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "hobby",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Addons.wago",
+      "profileTemplate": "https://addons.wago.io/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "blue",
+      "tags": [
+        "apps",
+        "gaming"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Bikepost",
+      "profileTemplate": "https://bikepost.ru/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "auto",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Shophelp",
+      "profileTemplate": "https://shophelp.ru/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "green",
+      "tags": [
+        "fashion",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "2d-3d",
+      "profileTemplate": "https://www.2d-3d.ru/user/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "design",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Gpodder",
+      "profileTemplate": "https://gpodder.net/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "blue",
+      "tags": [
+        "apps",
+        "music",
+        "social"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Queer",
+      "profileTemplate": "https://queer.pl/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "dhoyosm",
+      "tags": [
+        "pl",
+        "social"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "officiating",
+      "profileTemplate": "https://forum.officiating.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "rich",
+      "tags": [
+        "discussion",
+        "forum"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Nixp",
+      "profileTemplate": "https://www.nixp.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "fly4life",
+      "tags": [
+        "ru",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Tabun",
+      "profileTemplate": "https://tabun.everypony.ru/profile/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Omoimot",
+      "profileTemplate": "https://omoimot.ru/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "auto",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Newreporter",
+      "profileTemplate": "https://newreporter.org/author/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "lilya",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Kashalot",
+      "profileTemplate": "https://kashalot.com/users/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "incognito",
+      "tags": [
+        "ua"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Angara",
+      "profileTemplate": "https://angara.net/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "ru",
+        "travel"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Nesiditsa",
+      "profileTemplate": "https://nesiditsa.ru/members/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "lara",
+      "tags": [
+        "ru",
+        "travel"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Psyera",
+      "profileTemplate": "https://psyera.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "eskariot",
+      "tags": [
+        "forum",
+        "psychology",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Gentlemint",
+      "profileTemplate": "https://gentlemint.com/users/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "zamoose",
+      "tags": [
+        "forum",
+        "hobby",
+        "social",
+        "us"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Lenov",
+      "profileTemplate": "https://lenov.ru/user/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "admin",
+      "tags": [
+        "apps",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Writercenter",
+      "profileTemplate": "https://writercenter.ru/profile/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "green",
+      "tags": [
+        "ru",
+        "ua",
+        "writing"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "All-mods",
+      "profileTemplate": "https://all-mods.ru/author/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "gaming",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Antipunk",
+      "profileTemplate": "https://antipunk.com/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "red",
+      "tags": [
+        "music",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Artistsnclients",
+      "profileTemplate": "https://artistsnclients.com/people/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "uehkon",
+      "tags": [
+        "art",
+        "design",
+        "freelance"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Barnacl",
+      "profileTemplate": "https://barnacl.es/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "es",
+        "news",
+        "sharing"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Dojoverse",
+      "profileTemplate": "https://dojoverse.com/members/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "uehkon89",
+      "tags": [
+        "apps",
+        "hobby",
+        "social"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Detstrana",
+      "profileTemplate": "https://detstrana.ru/user/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "red",
+      "tags": [
+        "parenting",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Devtribe",
+      "profileTemplate": "https://devtribe.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "gaming",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Engadget",
+      "profileTemplate": "https://www.engadget.com/author/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "kris-holt",
+      "tags": [
+        "news",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Faqusha",
+      "profileTemplate": "https://faqusha.ru/profile/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "typhoon",
+      "tags": [
+        "gaming",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Fclmnews",
+      "profileTemplate": "https://fclmnews.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "stoker82",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Free-lance.ua",
+      "profileTemplate": "https://free-lance.ua/users/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "freelance",
+        "ua"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "GGIZI",
+      "profileTemplate": "https://gg-izi.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "nimses",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "GaragePunk",
+      "profileTemplate": "https://www.garagepunk.com/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "forum",
+        "music",
+        "social"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "LibReviews",
+      "profileTemplate": "https://lib.reviews/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "pat",
+      "tags": [
+        "discussion",
+        "review",
+        "social"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Lightstalking",
+      "profileTemplate": "https://lightstalking.us/members/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "kent",
+      "tags": [
+        "forum",
+        "hobby",
+        "photo"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Lovemakeup",
+      "profileTemplate": "https://lovemakeup.ru/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "Tompob",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Manutd",
+      "profileTemplate": "https://manutd.one/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "Becks",
+      "tags": [
+        "forum",
+        "news",
+        "ru",
+        "sport"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Meendo",
+      "profileTemplate": "https://www.meendo.net/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "bg",
+        "erotic",
+        "kg",
+        "ru",
+        "ua"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Miped",
+      "profileTemplate": "https://miped.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "crypto",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "My-question",
+      "profileTemplate": "https://my-question.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "nunny_zn",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Partyvibe",
+      "profileTemplate": "https://www.partyvibe.org/members/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "p0ly",
+      "tags": [
+        "forum",
+        "pk"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Schlock",
+      "profileTemplate": "https://schlock.ru/author/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "red",
+      "tags": [
+        "news",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "School-school",
+      "profileTemplate": "https://school-school.ru/user/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "nunny_zn",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "SpiceWorks",
+      "profileTemplate": "https://community.spiceworks.com/people/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "forum",
+        "networking",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Splits.io",
+      "profileTemplate": "https://splits.io/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "cambosteve",
+      "tags": [
+        "gaming"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Torrent-soft",
+      "profileTemplate": "https://torrent-soft.net/user/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "Baguvix",
+      "tags": [
+        "apps",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "Vamber",
+      "profileTemplate": "https://vamber.ru/author/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "irina",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "kali.org.ru",
+      "profileTemplate": "https://kali.org.ru/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "Drozd",
+      "tags": [
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "quik",
+      "profileTemplate": "https://forum.quik.ru/user/{u}/",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "swerg",
+      "tags": [
+        "forum",
+        "ru"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "alimero.ru",
+      "profileTemplate": "https://alimero.ru/profile/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "ru",
+        "social"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "bookafly.com",
+      "profileTemplate": "https://bookafly.com/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "au",
+        "travel"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "caddy.community",
+      "profileTemplate": "https://caddy.community/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "forum",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "chiefdelphi.com",
+      "profileTemplate": "https://chiefdelphi.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "education",
+        "forum",
+        "gaming",
+        "us"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "choice.community",
+      "profileTemplate": "https://choice.community/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "au",
+        "discussion",
+        "forum"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "commons.commondreams.org",
+      "profileTemplate": "https://commons.commondreams.org/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "discussion",
+        "news",
+        "us"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.cartalk.com",
+      "profileTemplate": "https://community.cartalk.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "auto",
+        "discussion",
+        "forum",
+        "us"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.gamedev.tv",
+      "profileTemplate": "https://community.gamedev.tv/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "education",
+        "forum",
+        "gaming"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.gemsofwar.com",
+      "profileTemplate": "https://community.gemsofwar.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "forum",
+        "gaming"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.glowforge.com",
+      "profileTemplate": "https://community.glowforge.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "3d",
+        "forum",
+        "hobby"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.home-assistant.io",
+      "profileTemplate": "https://community.home-assistant.io/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "forum",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.infiniteflight.com",
+      "profileTemplate": "https://community.infiniteflight.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "discussion",
+        "forum",
+        "gaming"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.kodular.io",
+      "profileTemplate": "https://community.kodular.io/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "apps",
+        "coding",
+        "forum"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.letsencrypt.org",
+      "profileTemplate": "https://community.letsencrypt.org/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "discussion",
+        "forum",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.mycroft.ai",
+      "profileTemplate": "https://community.mycroft.ai/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "discussion",
+        "forum",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.mydevices.com",
+      "profileTemplate": "https://community.mydevices.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "apps",
+        "forum",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.quickfile.co.uk",
+      "profileTemplate": "https://community.quickfile.co.uk/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "business",
+        "finance",
+        "forum",
+        "gb"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.roonlabs.com",
+      "profileTemplate": "https://community.roonlabs.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "forum",
+        "music"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "community.rstudio.com",
+      "profileTemplate": "https://community.rstudio.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "coding",
+        "discussion",
+        "education"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "credly.com",
+      "profileTemplate": "https://credly.com/users/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "education",
+        "professional"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "discourse.huel.com",
+      "profileTemplate": "https://discourse.huel.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "test",
+      "tags": [
+        "forum",
+        "gb"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "discourse.julialang.org",
+      "profileTemplate": "https://discourse.julialang.org/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "coding",
+        "discussion",
+        "forum"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "discourse.mc-stan.org",
+      "profileTemplate": "https://discourse.mc-stan.org/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "education",
+        "forum",
+        "science"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "discourse.nodered.org",
+      "profileTemplate": "https://discourse.nodered.org/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "coding",
+        "forum",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "discourse.snowplowanalytics.com",
+      "profileTemplate": "https://discourse.snowplowanalytics.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "discussion",
+        "tech"
+      ],
+      "individuallyValidated": false
+    },
+    {
+      "name": "discuss.circleci.com",
+      "profileTemplate": "https://discuss.circleci.com/u/{u}",
+      "upstreamCheckType": "status_code",
+      "latticeMethod": "HEAD, 200 candidate; all other non-blocked statuses inconclusive",
+      "sampleUsername": "adam",
+      "tags": [
+        "coding",
+        "discussion",
+        "tech"
+      ],
+      "individuallyValidated": false
+    }
+  ],
+  "samplingNote": "Two sampled entries (AnimeGo: HEAD 405 for both examples; Dissenter: 404 for both) were excluded from this package. A third sampled source returned 403 in this environment, which can reflect blocking and is inconclusive."
+}

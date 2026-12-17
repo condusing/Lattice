@@ -1,0 +1,17 @@
+/* Lattice — removes leftovers of the retired green palette that still showed
+   through the Apple light / graphite dark themes. Loaded after theme.css. */
+
+/* "No lookup run yet": the current Lattice mark (theme-aware .lt-icon), not
+   the old green outline icon. */
+html[data-lattice-theme] .empty-art { width: auto; height: auto; color: var(--text-3); }
+html[data-lattice-theme] .empty-art .lt-icon { display: block; border-radius: 24%; box-shadow: var(--sh-card); }
+html[data-lattice-theme="dark"] .empty-art .lt-icon { box-shadow: 0 0 0 1px var(--hairline); }
+html[data-lattice-theme] .empty-state h3 { margin-top: 12px; }
+
+/* Lookup options: body text inherited the old green ink (#315745). */
+html[data-lattice-theme] .footprint-option, html[data-lattice-theme] #keyed-option { color: var(--text-body); }
+html[data-lattice-theme] .footprint-option small, html[data-lattice-theme] .footprint-option p { color: var(--text-2); }
+
+/* Footer separator dot. */
+html[data-lattice-theme] .foot-dot { color: var(--text-4); }
+

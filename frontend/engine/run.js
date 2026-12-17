@@ -1,0 +1,128 @@
+// Lattice engine section. Private shared state is supplied at initialization.
+(function (loader) {
+  loader.register("engine", function (__lattice_env) {
+
+  __lattice_env.run = async function run(module, query, options = {}) {
+    if (!__lattice_env.impl[module]) throw Error("Unknown module: " + module);
+    const submitted = query;
+    query = __lattice_env.normalizeQuery ? __lattice_env.normalizeQuery(module, query) : query;
+    const ctx = __lattice_env.context(module, query, options);
+    if (typeof submitted === "string" && typeof query === "string" && submitted.trim() !== query)
+      ctx.notes.push("Input normalized from \u201c" + submitted.trim().slice(0, 160) + "\u201d to \u201c" + query.slice(0, 160) + "\u201d before checking.");
+    try {
+      await __lattice_env.impl[module](ctx);
+      if (module === "email") await __lattice_env.holeheLookup(ctx);
+      if (module === "username") { await __lattice_env.wmnLookup(ctx); await __lattice_env.integratedCatalogLookup(ctx,"maigret"); await __lattice_env.integratedCatalogLookup(ctx,"sherlock"); }
+      if (
+        !options.signal?.aborted &&
+        ["username", "email", "phone"].includes(module) &&
+        options.useKeyed &&
+        options.useFootprint
+      ) {
+        ctx.log?.("Checking registered platforms with Digital Footprint…");
+        await __lattice_env.footprint(ctx);
+      }
+    } catch (e) {
+      ctx.fatal = e.message;
+    }
+    if (!ctx.fatal && !options.signal?.aborted) {
+      try {
+        await __lattice_env.automaticBreachChecks(ctx);
+      } catch (e) {
+        ctx.sources.push({
+          name: "Automatic cross-module breach checks",
+          status: "unavailable",
+          requestedAt: __lattice_env.stamp(),
+          completedAt: __lattice_env.stamp(),
+          data: null,
+          message:
+            "The automatic breach pass could not complete; no negative conclusion can be drawn. " +
+            String(e?.message || "unknown error").slice(0, 180),
+        });
+      }
+    }
+    if (
+      module === "deep" &&
+      ctx.local.investigation?.budget &&
+      typeof ctx.local.investigation.budget === "object"
+    ) {
+      ctx.local.investigation.budget.automaticBreachRecords = ctx.sources.filter(
+        (source) => source.crossModule === true || source.name === "Automatic cross-module breach checks",
+      ).length;
+    }
+    const ok = ctx.sources.filter((x) => x.status === "ok").length,
+      failed = ctx.sources.filter((x) => window.LatticeSourceGroup(x) === "unavailable").length;
+    const local = Object.keys(ctx.local).length > 0;
+    const catalogScan = module === "username" ? ctx.local?.catalogScan : null;
+    const catalogCompleted = Number(catalogScan?.sitesChecked || 0);
+    const catalogFailed = [catalogScan?.blockedOrBotProtected, catalogScan?.rateLimited, catalogScan?.errorOrUnreachable].reduce((n, x) => n + (Array.isArray(x) ? x.length : 0), 0);
+    const catalogIncomplete = catalogFailed > 0 || Number(catalogScan?.notAttempted || 0) > 0;
+    const unconfigured = ctx.sources.some((x) => x.status === "not_configured");
+    const status = options.signal?.aborted
+      ? "cancelled"
+      : ctx.fatal
+        ? "invalid"
+        : options.localOnly === true && local
+          ? "local_only"
+          : failed && (ok || catalogCompleted || local)
+            ? "partial"
+            : failed
+              ? "unavailable"
+              : (ok || catalogCompleted) && (unconfigured || catalogIncomplete)
+                ? "partial"
+                : ok || catalogCompleted
+                  ? "complete"
+                  : local
+                    ? "local_data"
+                    : "links_only";
+    const result = {
+      schemaVersion: 1,
+      appVersion: __lattice_env.VERSION,
+      id: ctx.id,
+      source: module,
+      query: typeof ctx.query === "string" ? ctx.query : "",
+      startedAt: ctx.startedAt,
+      completedAt: __lattice_env.stamp(),
+      status,
+      localOnly: options.localOnly === true,
+      success: !ctx.fatal && !options.signal?.aborted && (ok > 0 || local),
+      error: ctx.fatal || null,
+      data: {
+        summary: {
+          query: typeof ctx.query === "string" ? ctx.query : "",
+          status,
+          retrievedSources: ok,
+          failedSources: failed,
+          usernameCatalogAttempted: Number(catalogScan?.sitesAttempted || 0),
+          usernameCatalogCompleted: catalogCompleted,
+          usernameCatalogFailedSites: catalogFailed,
+        },
+        local: __lattice_env.scrub(ctx.local),
+        breachRecords: (() => {
+          // Name-based groupings are possible overlaps, not verified identity of incidents.
+          const groups = new Map();
+          for (const source of ctx.sources) for (const row of source.data?.records || []) {
+            if (!row?.breachName || !row.queriedIdentifier || !row.provider) continue;
+            const key = row.queriedIdentifier.toLowerCase() + "\0" + row.breachName.toLowerCase();
+            if (!groups.has(key)) groups.set(key, {queriedIdentifier: row.queriedIdentifier, breachName: row.breachName, grouping: "Possible overlap by exact case-insensitive name; not verified as the same incident.", reports: []});
+            const reports = groups.get(key).reports;
+            if (!reports.some(r => r.provider === row.provider && r.breachDate === row.breachDate && r.addedDate === row.addedDate)) reports.push(row);
+          }
+          return [...groups.values()];
+        })(),
+        sources: ctx.sources,
+        notes: ctx.notes,
+        links: ctx.links,
+      },
+    };
+    return result;
+  };
+    return function initializeSection() {
+
+  __lattice_env.impl = { username: __lattice_env.username, email: __lattice_env.email, ip: __lattice_env.network, phone: __lattice_env.phone, image: __lattice_env.image, text: __lattice_env.text, crypto: __lattice_env.cryptoModule, deep: __lattice_env.deep };
+
+  window.LatticeEngine = { run: __lattice_env.run, transport: __lattice_env.transport, safeLink: __lattice_env.safeLink, usernameCatalogEligibility: __lattice_env.usernameCatalogEligibility, extractEntities: __lattice_env.extractEntities, detectCryptoChain: __lattice_env.detectCryptoChain, entityTotals: __lattice_env.entityTotals, classifyCatalogPage: __lattice_env.classifyCatalogPage, deepClassify: __lattice_env.deepClassify, isFreemailDomain: (d) => __lattice_env.DEEP_FREEMAIL.has(String(d || "").toLowerCase()) };
+  window.LatticeEngine.version = __lattice_env.VERSION;
+    };
+  });
+})(window.__LatticeFrontend);

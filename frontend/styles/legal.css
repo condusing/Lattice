@@ -1,0 +1,49 @@
+/* Lattice — Terms of Service and Privacy Policy pages (#terms, #privacy).
+   The pages are generated from docs/TERMS.md and docs/PRIVACY.md by
+   tools/build-legal.cjs. Apple layout: a centred title, a sticky table of
+   contents and one readable column on a white panel. */
+html[data-lattice-theme] .lp { max-width: 1080px; margin: 0 auto; padding: 64px 22px 96px; }
+html[data-lattice-theme] .lp-page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 44px; align-items: start; }
+html[data-lattice-theme] .lp-page[hidden] { display: none; }
+html[data-lattice-theme] .lp-head { grid-column: 1 / -1; text-align: center; max-width: 720px; margin: 0 auto 12px; }
+html[data-lattice-theme] .lp-head h1 { margin: 6px 0 12px; font: 700 clamp(36px, 5vw, 56px)/1.06 var(--sans); letter-spacing: -0.035em; color: var(--text); }
+html[data-lattice-theme] .lp-meta { margin: 0; color: var(--text-2); font-size: 15px; }
+html[data-lattice-theme] .lp-toc { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; font-size: 13px; scrollbar-width: thin; }
+html[data-lattice-theme] .lp-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: lp; }
+html[data-lattice-theme] .lp-toc li { counter-increment: lp; }
+html[data-lattice-theme] .lp-toc a { display: flex; gap: 8px; padding: 6px 12px; border-radius: 8px; color: var(--text-2); text-decoration: none; line-height: 1.35; }
+html[data-lattice-theme] .lp-toc a::before { content: counter(lp); min-width: 1.4em; color: var(--text-3); font-variant-numeric: tabular-nums; }
+html[data-lattice-theme] .lp-toc a:hover { color: var(--text); background: var(--fill); }
+html[data-lattice-theme] .lp-body { min-width: 0; background: var(--surface); border-radius: var(--r-panel); box-shadow: var(--sh-panel); padding: 40px 48px 34px; color: var(--text-body); font-size: 16px; line-height: 1.65; }
+html[data-lattice-theme="dark"] .lp-body { box-shadow: 0 0 0 1px var(--hairline); }
+html[data-lattice-theme] .lp-body > p:first-child { font-size: 17px; color: var(--text); }
+html[data-lattice-theme] .lp-body h2 { margin: 34px 0 12px; font: 700 22px/1.25 var(--sans); letter-spacing: -0.02em; color: var(--text); scroll-margin-top: 76px; }
+html[data-lattice-theme] .lp-body h2:first-child { margin-top: 0; }
+html[data-lattice-theme] .lp-body h3 { margin: 24px 0 8px; font: 600 17px/1.3 var(--sans); color: var(--text); }
+html[data-lattice-theme] .lp-body p { margin: 0 0 14px; }
+html[data-lattice-theme] .lp-body ul { margin: 0 0 16px; padding-left: 22px; }
+html[data-lattice-theme] .lp-body li { margin: 0 0 8px; }
+html[data-lattice-theme] .lp-body li::marker { color: var(--text-3); }
+html[data-lattice-theme] .lp-body a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+html[data-lattice-theme] .lp-body a:hover { text-decoration: underline; }
+html[data-lattice-theme] .lp-body code { font: 0.88em var(--mono); background: var(--fill); padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+html[data-lattice-theme] .lp-body b { color: var(--text); font-weight: 600; }
+html[data-lattice-theme] .lp-fill { background: var(--warning-soft); color: var(--warning); font-weight: 600; padding: 1px 5px; border-radius: 5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+html[data-lattice-theme] .lp-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; max-width: 1080px; margin: 34px auto 0; padding: 0 0 0 264px; color: var(--text-2); font-size: 15px; }
+html[data-lattice-theme] .lp-end p { margin: 0; }
+html[data-lattice-theme] .lp-end a:not(.ld-btn) { color: var(--accent); text-decoration: none; }
+html[data-lattice-theme] .ld-in-legal #home, html[data-lattice-theme] .ld-in-legal #guide { display: none; }
+@media (max-width: 900px) {
+  html[data-lattice-theme] .lp { padding: 40px 16px 72px; }
+  html[data-lattice-theme] .lp-page { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  html[data-lattice-theme] .lp-toc { position: static; max-height: none; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--sh-card); padding: 8px; }
+  html[data-lattice-theme] .lp-toc ol { columns: 2 180px; column-gap: 6px; }
+  html[data-lattice-theme] .lp-toc li { break-inside: avoid; }
+  html[data-lattice-theme] .lp-body { padding: 28px 22px 22px; font-size: 15.5px; }
+  html[data-lattice-theme] .lp-end { padding: 0; }
+}
+@media (max-width: 480px) {
+  html[data-lattice-theme] .lp-toc ol { columns: 1; }
+  html[data-lattice-theme] .lp-body { padding: 24px 18px 18px; }
+  html[data-lattice-theme] .lp-body h2 { font-size: 20px; }
+}

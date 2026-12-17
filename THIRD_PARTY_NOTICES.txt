@@ -1,0 +1,16 @@
+# Third-party notices
+
+Lattice's own code is dual-licensed under the Apache License 2.0 or the GNU GPL v3, at your option (see LICENSE, LICENSE-APACHE, LICENSE-GPL and NOTICE). Bundled components keep their own licenses. Full texts are in `licenses/`.
+
+| Component | Where | License |
+| --- | --- | --- |
+| Holehe | `vendor/holehe` (installed and run as a separate program) | GPL-3.0 |
+| WhatsMyName data | bundled site snapshot | CC BY-SA 4.0 |
+| Maigret data | bundled site snapshot | MIT |
+| Sherlock data | bundled site snapshot | MIT |
+| exifr | `frontend/vendor` | MIT |
+| libphonenumber-js | `frontend/vendor` | MIT |
+| javascript-obfuscator | tooling | BSD-2-Clause |
+| apple-design-skill | design reference | MIT |
+
+Holehe (GPL-3.0) is distributed unmodified and runs as its own separate process, started by Lattice's local server and spoken to over standard input/output. It is not bundled as linked code and is not linked into Lattice; Lattice's own code does not incorporate Holehe's code. The CC BY-SA 4.0 data snapshots stay under CC BY-SA 4.0.

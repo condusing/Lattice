@@ -1,0 +1,22 @@
+/* Phone field: one input with a compact country button (ISO code + dial
+   code) over a native select, and one inline validation line underneath.
+   Theme tokens only, so light and graphite dark both follow. */
+.phone-country-control { position: absolute; left: 6px; top: 6px; bottom: 6px; z-index: 1; display: flex; align-items: center; width: 92px; min-width: 0; padding: 0 22px 0 10px; border-radius: 9px; background: var(--fill, rgba(0,0,0,.05)); color: var(--text, #1d1d1f); cursor: pointer; transition: background .15s; }
+.phone-country-control:hover { background: var(--hover, rgba(0,0,0,.08)); }
+.phone-country-control::after { content: ""; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; opacity: .55; transform: rotate(45deg); pointer-events: none; }
+#phone-country-control .pc-face { position: static; left: auto; top: auto; transform: none; color: var(--text, #1d1d1f); font-weight: inherit; display: flex; align-items: baseline; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; pointer-events: none; }
+.phone-country-control .pc-code { font: 650 13px/1 var(--sans, system-ui, sans-serif); letter-spacing: .02em; }
+.phone-country-control .pc-dial { font: 500 13px/1 var(--mono, ui-monospace, monospace); font-style: normal; color: var(--text-2, #6e6e73); }
+/* The native select covers the button: keyboard, screen readers and the
+   system picker all work, while the face shows a short, readable value. */
+.phone-country-control select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; appearance: none; }
+.phone-country-control:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0071e3) 28%, transparent); }
+html[data-lattice-theme] .input-wrap.phone-mode input#target-input { padding-left: 110px; font-family: var(--mono); letter-spacing: .01em; }
+.phone-hint { margin: 8px 2px 0; min-height: 18px; color: var(--text-3, #86868b); font-size: 12.5px; line-height: 1.45; }
+.phone-hint.is-valid { color: var(--positive, #248a3d); }
+.phone-hint.is-valid::before { content: "✓ "; font-weight: 700; }
+.phone-hint.is-invalid { color: var(--error, #d70015); }
+.phone-hint.is-warn { color: var(--warning, #b25000); }
+@media (max-width: 750px) {
+  html[data-lattice-theme] .input-wrap.phone-mode input#target-input { font-size: 16px; }
+}

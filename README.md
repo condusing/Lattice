@@ -1,0 +1,164 @@
+# Lattice
+
+Version 0.0.1 · Apache-2.0 OR GPL-3.0-only
+
+![Lattice demo: a lookup, its entity graph, Add to case, and the case workspace graph](docs/demo.gif)
+
+Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.0.1`; exported results carry `appVersion: 0.0.1`.
+
+| Light | Dark | Case graph |
+|---|---|---|
+| ![Workbench, light theme](docs/screenshot-light.png) | ![Workbench, graphite dark theme](docs/screenshot-dark.png) | ![Investigation workspace graph](docs/screenshot-graph.png) |
+
+The demo and screenshots use made-up example identifiers only (example.com addresses, documentation IP ranges, +1 555 numbers).
+
+## Quick start
+
+Lattice needs **Node.js 20 or newer** (nodejs.org) and nothing else: no npm install and no build step. Python 3.11.5+ is optional, for the Holehe email checks. Extract the entire ZIP (or clone the repository) to a folder you control, then:
+
+**Windows**
+
+1. Double-click `start.bat` and keep the console open. It checks Node.js, sets up Holehe if Python is available, and opens your browser.
+2. Stop with Ctrl+C.
+
+**macOS**
+
+1. Install Node.js 20+ (nodejs.org installer, or `brew install node`).
+2. In Terminal: `cd` into the folder, then run `./start.sh` (or `sh start.sh`). It checks the Node version, sets up Holehe if `python3` 3.11.5+ is available, starts the server and opens your default browser.
+3. Stop with Ctrl+C.
+
+**Linux**
+
+1. Install Node.js 20+ (your distribution's package, NodeSource or nvm).
+2. Run `./start.sh` (or `sh start.sh`) from the folder. On a desktop session it opens the browser with `xdg-open`; otherwise it prints the address to open.
+3. Stop with Ctrl+C.
+
+On any system you can also run `node launch.cjs` directly. The address is `http://127.0.0.1:<port>/`, with the port from `PORT.txt` (default 3000; the `PORT` environment variable overrides it). Set `LATTICE_NO_BROWSER=1` to skip opening a browser and `LATTICE_SKIP_HOLEHE=1` to make `start.sh` skip the Holehe step. Holehe can be set up on its own with `install-holehe.bat` (Windows) or `./install-holehe.sh` (macOS, Linux); both create a private virtual environment in `.lattice-holehe` from the bundled offline wheels, and the shell script falls back to `pip install holehe==1.61` from PyPI if the offline install fails.
+
+The app opens directly into the Workbench; no account or password is required. The source package is not a signed installer. If the port is busy, stop Lattice, change `PORT.txt`, and start again.
+
+Local data (`state.json`: history, pins, cases, investigations, remembered keys) lives in `%LOCALAPPDATA%\Lattice` on Windows and `~/.local/share/Lattice` on macOS and Linux; set `LATTICE_DATA_DIR` to use another folder.
+
+## Lookup modules
+
+- **Phone:** built-in table of 405 North American area codes (state/province, main city, time zones, overlays) plus city prefixes for 11 countries; a "Numbering-plan location" card with local time. This is the allocation/registration area, never the subscriber's live location. NumVerify, Veriphone and Abstract keys feed one Number profile (line type, carrier, provider location, validity). Accepts national formats, extensions, vanity numbers and up to 20 numbers per paste.
+- **Email:** a "Registered on" view merging Holehe, Digital Footprint, IntelBase, Gravatar and GitHub into one row per site, grouped by category with confidence and checked/registered/unknown counts. Holehe runs automatically when installed and explains setup when not. Adds address normalization, mail-provider detection (MX/SPF), parsed SPF/DMARC, and merged breach-exposure metadata (names, dates, data categories only).
+- **Username:** API, URL-status, WhatsMyName, Maigret and Sherlock results merged per site, with confidence from agreeing sources and evidence type; optional handle variants (off by default).
+- **IP / Domain:** auto-detects IPv4/IPv6/CIDR/domain/URL/email/defanged input; DNS record set, RDAP registration, certificate-transparency subdomains, ASN and reverse DNS.
+- **Crypto:** offline checksum validation for BTC, ETH, LTC, DOGE, TRX, XRP, SOL and XMR (format only); balances and activity from mempool.space/Blockstream, Litecoin Space, Solana RPC, TronGrid, XRP Ledger, ENS, and Etherscan (optional key).
+- **Text:** refangs input; extracts dates, platforms, handles, hashes and checksum-valid addresses; one-click pivots to modules.
+- **Image:** deeper EXIF/XMP/IPTC (GPS direction/speed, offsets, lens, serial, author, edit history), local perceptual hash, manual reverse-image links.
+- **Deep Dive:** typed seeds, 1–4 parallel checks, optional capped pivot hop, merged entity graph with sources, and a timeline.
+- All modules emit typed links into the entity graph.
+- There is no Local-only switch; lookups always contact the providers listed for each module.
+
+## Interface, settings and entity graph
+
+- **Interface.** A light theme by default with a graphite dark mode, one accent colour, and a compact density option in Settings.
+- **Settings** in grouped sections: General, Appearance, API keys (with the OS key store status), Providers, Data & history, Privacy, and About & legal.
+- **Bring your own keys.** Every keyed provider is listed by group with the modules it serves, a link to where the key is issued, a masked status (last four characters), show/hide, per-key removal, a local format check, a filter, and import/export of a JSON key file (export asks first, because the file is plain text). Keys stay in memory unless you tick "Remember keys on this device". Keys saved by earlier builds (`lattice.keys.v1`) still load.
+- **Entity graph (Maltego-style).** A shared model and renderer (`frontend/graph/entity-graph.js`) turns results into typed entities (Alias, Email Address, Phone Number, Domain, URL, IP Address, Crypto Wallet, Location, Person, Breach, Lookup Run and more) joined by labelled links that record their source and whether they were provider-reported, observed or candidate. Select an entity to see its properties, links and transforms; a transform loads the value into the matching lookup form and never runs it for you. Layouts: organic, hierarchy, circular. Filter by type, search, pan, zoom, drag, and export as JSON, GraphML (opens in Gephi, yEd and Maltego's graph import) or a CSV link table. It appears in:
+  - Deep Dive results (every finding and pivot),
+  - every other result, replacing the old entity map (kept as a collapsed "Radial overview"),
+  - Cases (entities now have a type; you can add entities from a run already in the case by ticking the identifiers you want; connections are still only the ones you create),
+  - Analytics (one graph across saved runs, where shared identifiers connect runs) and Findings (the selected run).
+- **Input handling.** Pasted profile URLs (github.com/name, reddit.com/user/name, tiktok.com/@name and similar) become usernames; `mailto:` links and `Name <address>` become plain addresses; `bitcoin:` and `ethereum:` payment URIs become addresses. A note in the result records any change. Email validation is stricter (one address, no double dots).
+- **Fixes.** Text extraction no longer reports the local part of an address (`jane.doe` in `jane.doe@example.org`) or file names such as `report.pdf` as domains. Graph transforms into Deep Dive now fill the Deep Dive text area.
+- **History filters** by query, module and status.
+
+## Lookup modules and review views
+
+Workspace: Username, Email, Phone, IP / Domain, Crypto, Text, Image and Deep Dive. Insights: History, Analytics, Findings, Risk Intelligence and Cases.
+
+- **Username** — keyless API checks (GitHub, GitLab, Reddit, Chess.com, Hacker News, npm, Bluesky, DEV, Lichess, Codeberg, Mastodon, Keybase, Codewars, Wikipedia, Stack Exchange, OpenAlex, Docker Hub, Roblox, Speedrun.com), plus four automatic catalogs in local-server mode: the URL-status catalog (511 templates, 504 eligible for a DNS-label handle), WhatsMyName (510 of 691 definitions), the bundled Maigret declarative catalog (9,345 definitions; 7,814 runnable) and the bundled Sherlock HTTPS catalog (481 definitions; 474 runnable). Catalog candidates are unverified and carry page evidence where the adapter fetches it.
+- **Email** — MX/DNS analysis, GitHub public commit-email associations, Gravatar, keyless provider checks, and automatic Holehe in local-server mode (123 upstream modules through the bundled offline Python).
+- **Phone / IP / Domain / Image** — local libphonenumber parsing with honest region labels; DNS, RDAP (all-registry IP data plus universal domain RDAP through the bundled IANA bootstrap snapshot), Wayback history, bounded subdomain wordlist; local EXIF parsing with optional ExifTool.
+- **Crypto** — local chain detection (BTC/ETH/LTC/DOGE) and a keyless Blockchair address summary. Addresses describe wallets, not people.
+- **Text** — extracts emails, phones, IPs, URLs, domains, handles, crypto addresses, hashes, UUIDs, MACs, IBANs, coordinates and base64 blobs from pasted text in the browser, with one-click pivots.
+- **Deep Dive** — paste any mix of identifiers; seeds are extracted, checked with their matching modules, and structured discoveries pivot into further rounds (1–4, default 2) under a soft source-record threshold (20–600, default 150) that is checked between batches and can be exceeded. Person names fan out to labelled handle-variant guesses, GitHub profile search and an optional exact-phrase web query; street addresses geocode through OpenStreetMap. Findings carry confidence tiers, discovery paths and merged provenance; differing values are shown side by side, never merged.
+- **History** — session, 30-day or until-deleted retention with one-writer cross-tab locking.
+
+## Breach exposure context
+
+Non-Email modules automatically check up to eight discovered email-shaped values with XposedOrNot. When keyed checks are enabled (the default in local-server mode), only the first discovered email is selected; HIBP and IntelBase also receive it if their keys are configured. The Email module checks the submitted address directly. Lattice does not coordinate provider quotas across tabs, runs or other applications.
+
+Lattice handles breach **exposure metadata** only: which breach, its date and the categories of data involved. It does not request, store or display passwords, password hashes, session cookies or stealer-log contents. The IntelBase request sets `include_stealer_logs: false`, and the local server reduces the IntelBase response to an allowlist of summary fields before it reaches the browser (raw upstream bytes still pass briefly through server memory). Results are provider reports, not verified facts. Empty results do not prove absence or safety; matches do not prove identity or current compromise.
+
+## Holehe and WhatsMyName
+
+`start.bat` runs `install-holehe.bat` (and `start.sh` runs `install-holehe.sh`), which installs Holehe and its locked dependencies offline into `.lattice-holehe` from `vendor/holehe` when Python 3.11.5+ is available. If it fails, the rest of Lattice still starts. Holehe results are upstream heuristics, not registration proof; signup and recovery checks may trigger notices to the address owner. Status-only and ambiguous modules stay unknown. WhatsMyName, Maigret and Sherlock are bounded declarative adapters over bundled snapshots, not the upstream engines. GPL-3.0 text for Holehe is in `licenses/`.
+
+## Local evidence tools
+
+Compare the source statuses of two pinned runs without new lookups; export a best-effort redacted JSON copy; or export a full-result evidence bundle with a SHA-256 payload checksum and verify it offline. HTML/Markdown report links reject unsafe schemes and credentials. Redaction can miss sensitive content; checksums are not signatures.
+
+## Cases and investigations
+
+Open **Insights → Cases**, create a case and add saved runs. Each case opens as an investigation workspace with tabs for Overview, Graph, Entities, Links, Evidence, Timeline, Notes, Compare and Export. Every change is saved as it is made (to `state.json` through the local server, under the key `lattice.investigations.v1`), and a case reopens where you left it. Cases from earlier builds are migrated on first open; the migration is recorded in the timeline.
+
+- **Add to case.** Every lookup result and Deep Dive has an *Add to case* action. Import runs eight steps: identify entities with the entity graph's parser, normalize identifiers, match existing entities, deduplicate by canonical key, keep the provider and run as provenance, create only the links the result supports, attach a sanitized evidence snapshot with timestamps, and update the graph and timeline. Candidate links stay candidate. Sources that did not answer are recorded as unknown, never as negative.
+- **Relationships carry provenance.** Each link keeps its source and target, type, providers or collection method, evidence, first and latest observation time, investigations and a classification: *Observed*, *Provider-reported*, *Inferred*, *Candidate*, *Disputed* or *Analyst-confirmed*. Only you can confirm or dispute a link. Identity-type links (same mailbox, possible same person) are capped at Inferred/Candidate until you confirm them. Confidence is derived from the classification, independent corroboration, evidence count, staleness and disputes, and every factor is listed next to the score.
+- **Graph exploration.** Shortest path, multi-hop neighbourhood, shared neighbours, connected components, degree and betweenness centrality (sampled above 600 entities, and labelled as sampled) and deterministic relationship clusters. Heavy analysis runs in a Web Worker when the browser allows it. The workspace graph draws the 400 most connected entities; the rest stay in the Entities tab and in exports.
+- **Correlation rules.** Correlation rules add observed syntax facts (an address belongs to its mail domain, a URL to its host), inferred links (Gmail addresses that differ only by dots or +tags, domains resolving to the same IP), candidate links (a handle that matches an email local part) and recurring identifiers and wallets across investigations. Rules can be enabled, disabled or made more cautious through `LatticeCorrelation.rules.config()`; there is no settings screen for them yet. Duplicate candidates are suggested, never merged automatically; a merge you approve keeps both entities' provenance.
+- **Compare.** Cross-case analysis lists shared entities, shared runs, common domains and infrastructure, and overlapping links as *shared evidence*, separately from inferred associations and structural clusters. Common mail and hosting domains are ignored as overlaps.
+- **Dossiers.** Export an investigation as JSON, HTML or print-to-PDF: metadata, executive summary, entities, relationship graph, evidence references with digests, timeline, source attribution, confidence factors, annotations and known limitations. Exports are passed through secret redaction and never contain API keys.
+
+## Provider health and reliability
+
+**Insights → Provider health** shows, per provider the local server talks to, availability, p50/p95 latency, error rate, rate-limit state, request volume (1 h / 24 h), coverage, freshness and 24 hourly buckets. Metrics are measured by the local server for the requests it carries and reset when it restarts; browser-only providers have no measurements. Server-side provider calls use exponential-backoff retries with jitter for retryable errors, timeouts, per-host concurrency limits, Retry-After awareness, a circuit breaker per provider and structured error classes; one failing provider leaves the rest of a run intact. Incoming records are checked for malformed or unexpected structures, invalid identifiers, conflicts, duplicates, stale data and missing provenance.
+
+API keys can be stored in the operating system's credential store (Windows DPAPI, macOS Keychain, Linux Secret Service via `secret-tool`); when none is available, Lattice falls back to an encrypted file in its data folder and labels it as such in Settings. Key-management endpoints require a per-launch token that only pages served by the running server carry.
+
+## Accuracy core (username URL-status catalog)
+
+Every expected-status hit is verified through the local server with a bounded page fetch (`/probe-page`, 256 KB cap) and classified: soft 404s (fingerprinted against a cached control fetch, `lattice.negbase.v1`, 7-day TTL), challenge/bot-block, parked and login-wall pages each get their own bucket, and candidates survive only with page evidence and a confidence tier. Hits that cannot be fetched back stay inconclusive. Cross-origin redirects are denied and reported inconclusive. Every proxied response carries a provenance envelope (`X-Lattice-Final-Host`, `-Sha256`, `-Bytes`, `-Duration-Ms`, `-Fetched-At`) shown as "Response evidence" on each source card.
+
+## Ethical use
+
+Lattice is built for authorized research: checking your own exposure, investigations you have permission to carry out, security work for an organization that asked you to, and journalism or academic research done within the law. Do not use it to stalk, harass, dox, threaten or track anyone, to build profiles of people without a lawful basis, or to get around the terms of the providers it queries. It shows breach metadata only, never stolen credentials or stealer logs, and phone results stop at the numbering-plan area and carrier. Every match is a lead to verify, not proof of who someone is. You are responsible for following the laws that apply to you and the [Terms of Service](docs/TERMS.md).
+
+## Privacy and safety
+
+- Starting a lookup sends identifiers to the providers listed for that module. The large catalogs send usernames to many third-party sites, including niche and adult sites, and can take several minutes.
+- The server binds to loopback, applies loopback, Origin and Fetch-Metadata checks, keeps credentials out of logs, and enforces allowlisting, public-address validation, same-origin-only redirects, TLS hostname verification, response limits, timeouts and concurrency limits.
+- History, pins, cases, investigations and remembered keys live in `state.json` under `%LOCALAPPDATA%\Lattice` (Windows) or `~/.local/share/Lattice` (macOS, Linux). Pins can contain raw GPS even if History excludes coordinates; use Unpin all. Free-text coordinate redaction is best-effort.
+- A provider match is a lead, not identity or ownership proof. Unavailable, blocked, rate-limited and unsupported checks are never treated as negative results. Risk Intelligence is an unvalidated review-priority heuristic.
+- AI summaries use a review-then-send flow with a bounded payload; coordinates are excluded by default.
+- Only investigate identifiers you are authorized to research. Providers may log identifiers and charge for requests.
+
+## Tests
+
+From the extracted folder, with Node.js 20+:
+
+    node --test tests/lattice-core.cjs tests/lattice-regression.cjs tests/lattice-backend.cjs tests/lattice-route-e2e.cjs tests/lattice-modular-boundaries.cjs tests/lattice-audit-security.cjs tests/lattice-security.cjs tests/lattice-breach-redaction.cjs tests/lattice-catalog.cjs tests/lattice-providers.cjs tests/lattice-provider-adapters.cjs tests/lattice-integrations.cjs tests/lattice-footprint-route.cjs tests/lattice-local-storage-concurrency.cjs tests/holehe-full-node.cjs tests/lattice-correlation.cjs tests/lattice-investigations.cjs tests/lattice-reliability.cjs tests/lattice-security-boundaries.cjs tests/lattice-modules-email-username.cjs tests/lattice-modules-phone-ip.cjs tests/lattice-modules-crypto-text-image-deep.cjs tests/lattice-graph-reliability.cjs tests/lattice-launch.cjs tests/lattice-legal.cjs
+
+These offline suites need no browser and use only synthetic data. The remaining suites drive Chromium through Playwright, which is not bundled; see `tests/README.md`. Every browser suite passes when run one at a time; `tests/lattice-workspace-ui.cjs` covers the investigation workflow in Chromium. GitHub Actions runs the offline suites on every push and pull request (`.github/workflows/test.yml`). `tests/lattice-launch.cjs` starts the real server through `start.sh` and `node launch.cjs`.
+
+This release was built and tested on Linux (including `start.sh` and `install-holehe.sh`). It was not tested on a Windows or macOS machine or against live providers. Before relying on it, run the offline suites above on Windows, including `tests/lattice-local-storage-concurrency.cjs`, which has a Windows-only branch.
+
+## Source layout
+
+- `start.bat` / `start.sh`, `install-holehe.bat` / `install-holehe.sh`, `launch.cjs` — launchers for Windows and macOS/Linux and the cross-platform Node launcher they call.
+- `docs/` — README demo GIF and screenshots (example data only).
+- `index.html` — entry markup and ordered classic asset references (no build step).
+- `frontend/` — styles, lookup modules (`modules/`), engine, workbench, Insights, features, providers, catalog, entity graph (`graph/entity-graph.js`) and browser vendor libraries.
+- `server/frontend-assets.cjs` — exact frontend asset allowlist.
+- `local-proxy.cjs` — loopback server, route guards, `/probe-page`, `/rdap-domain`, `/wmn-*`, `/integrated-*`, `/holehe-check` routes.
+- `server/request.cjs` — pinned HTTPS transport, DNS/public-address checks, redirect policy, bounded responses.
+- `server/catalog/` — source catalog metadata and probe-host allowlist, IANA RDAP snapshot (`tools/refresh-rdap-snapshot.cjs` regenerates it), integrated catalog host policy.
+- `server/integrated-catalogs.cjs`, `server/wmn.cjs`, `server/holehe.cjs`, `server/holehe_full_runner.py` — catalog and Holehe adapters.
+- `server/breach-redaction.cjs` — IntelBase response allowlist.
+- `shared/correlation/` — entity normalization, relationship model with provenance and explainable confidence, correlation rules, graph algorithms and the Web Worker client; `frontend/investigations/` — investigation model, store, ingest pipeline, comparison, dossier export and the case workspace.
+- `server/provider-health.cjs`, `server/execution.cjs`, `server/verify.cjs`, `server/security.cjs`, `server/credential-store.cjs` — provider health metrics, retries/circuit breakers, response verification, redaction and API token, OS-backed key storage.
+- `server/concurrency.cjs`, `server/providers.cjs` — concurrency/cancellation; FTC, Digital Footprint, ExifTool, NVIDIA adapters.
+- `tools/` — verification harnesses and generators; `tools/sync-build.cjs` updates the version labels from `build-version.json`.
+- `branding/`, `licenses/` — assets and third-party notices.
+- `docs/TERMS.md`, `docs/PRIVACY.md` — Terms of Service and Privacy Policy, also shown in the app at `#terms` and `#privacy` (`tools/build-legal.cjs` regenerates the in-app pages from these files).
+
+## License
+
+Lattice is dual-licensed under the [Apache License 2.0](LICENSE-APACHE) or the [GNU General Public License v3](LICENSE-GPL), at your option (SPDX: `Apache-2.0 OR GPL-3.0-only`); see [LICENSE](LICENSE) and [NOTICE](NOTICE). Bundled components keep their own licenses; see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). For security reports and responsible use, see [SECURITY.md](.github/SECURITY.md).
+
+## Contact
+
+Questions, bug reports and support: [latticetechsupport@gmail.com](mailto:latticetechsupport@gmail.com). See also the [Terms of Service](docs/TERMS.md) and [Privacy Policy](docs/PRIVACY.md).

@@ -1,0 +1,308 @@
+// Lattice insights: Leads and Changes.
+// Both views read only saved History summaries on this device. They make no
+// lookups of their own. A lead is an identifier that appeared in saved
+// findings but was never searched itself; Changes compares two saved runs of
+// the same subject. Neither proves ownership, identity or wrongdoing.
+(function (loader) {
+  loader.register("insights", function (__lattice_env) {
+    "use strict";
+
+  const esc = (v) => __lattice_env.esc(v);
+  const PROVIDER_HOSTS = /(^|\.)(xposedornot\.com|haveibeenpwned\.com|github\.com|gravatar\.com|google\.com|cloudflare-dns\.com|rdap\.org|archive\.org|blockchair\.com|intelbase\.is|etherscan\.io|numverify\.com|veriphone\.io|abstractapi\.com|ipinfo\.io|ip-api\.com|shodan\.io|virustotal\.com|crt\.sh)$/i;
+  const KIND = {
+    emails: ["email", "Email", "email"], phones: ["phone", "Phone", "phone"], handles: ["username", "Username", "username"],
+    domains: ["domain", "Domain", "ip"], ipv4: ["ip", "IP address", "ip"], ipv6: ["ip", "IP address", "ip"],
+    bitcoin: ["crypto", "Bitcoin", "crypto"], ethereum: ["crypto", "Ethereum", "crypto"], litecoin: ["crypto", "Litecoin", "crypto"],
+    dogecoin: ["crypto", "Dogecoin", "crypto"], tron: ["crypto", "Tron", "crypto"], ripple: ["crypto", "XRP", "crypto"],
+    solana: ["crypto", "Solana", "crypto"], monero: ["crypto", "Monero", "crypto"],
+  };
+  const TYPE_LABEL = { email: "Email", phone: "Phone", username: "Username", domain: "Domain", ip: "IP", crypto: "Wallet" };
+  const TYPE_ENT = { email: "contact", phone: "contact", username: "identity", domain: "infra", ip: "infra", crypto: "financial" };
+  const norm = (type, v) => {
+    let s = String(v || "").trim();
+    if (type === "username") s = s.replace(/^@/, "");
+    if (type === "phone") s = s.replace(/[^\d+]/g, "");
+    if (type !== "crypto") s = s.toLowerCase();
+    return type + ":" + s;
+  };
+  const queryType = (r) => {
+    const q = String(r?.query || "");
+    if (r?.module === "ip") return /^[\d.]+$|:/.test(q) ? "ip" : "domain";
+    return { email: "email", phone: "phone", username: "username", crypto: "crypto" }[r?.module] || null;
+  };
+  const subjectKey = (r) => (r?.module || "run") + "|" + String(r?.query || "").trim().toLowerCase();
+  const when = (t) => (__lattice_env.hasNumericValue(t) && Number(t) > 0 ? new Date(Number(t)) : null);
+  const day = (t) => { const d = when(t); return d ? d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "Date unknown"; };
+  const stamp = (t) => { const d = when(t); return d ? d.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Time unknown"; };
+  const moduleLabel = (m) => __lattice_env.modulesById?.[m]?.label || m || "Lookup";
+
+  // Entities a saved run mentions, from its query and saved findings.
+  const entityCache = new WeakMap();
+  __lattice_env.runEntities = function runEntities(r) {
+    if (!r || typeof r !== "object") return [];
+    if (entityCache.has(r)) return entityCache.get(r);
+    const extract = window.LatticeEngine?.extractEntities;
+    const out = [], seen = new Set();
+    if (typeof extract === "function") {
+      let blob = "";
+      try { blob = JSON.stringify(r.findings || {}); } catch (_) { blob = ""; }
+      const ents = extract(blob.slice(0, 80000)) || {};
+      Object.keys(KIND).forEach((k) => (Array.isArray(ents[k]) ? ents[k] : []).forEach((v) => {
+        const [type, label, mod] = KIND[k];
+        if (type === "domain" && PROVIDER_HOSTS.test(v)) return;
+        const key = norm(type, v);
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ key, type, value: String(v).trim(), label, module: mod });
+      }));
+    }
+    entityCache.set(r, out);
+    return out;
+  };
+
+  __lattice_env.findingSources = function findingSources(r) {
+    const s = new Set();
+    ["observed", "exposure", "candidates"].forEach((k) => (Array.isArray(r?.findings?.[k]) ? r.findings[k] : []).forEach((f) => { if (f && f.source) s.add(String(f.source)); }));
+    return s;
+  };
+
+  /* ------------------------------ Leads ------------------------------ */
+  __lattice_env.leadsModel = function leadsModel() {
+    const runs = (__lattice_env.runs || []).slice(-200);
+    const searched = new Set();
+    runs.forEach((r) => { const t = queryType(r); if (t && r.query) searched.add(norm(t, r.query)); });
+    const map = new Map();
+    runs.forEach((r) => {
+      const own = queryType(r) && r.query ? norm(queryType(r), r.query) : "";
+      const exposureBlob = (() => { try { return JSON.stringify(r.findings?.exposure || []); } catch (_) { return ""; } })();
+      __lattice_env.runEntities(r).forEach((e) => {
+        if (e.key === own) return;
+        let x = map.get(e.key);
+        if (!x) { x = { ...e, runs: [], subjects: new Set(), first: Infinity, last: 0, exposure: false }; map.set(e.key, x); }
+        if (!x.runs.includes(r)) x.runs.push(r);
+        x.subjects.add(subjectKey(r));
+        const t = Number(r.at) || 0;
+        if (t) { x.first = Math.min(x.first, t); x.last = Math.max(x.last, t); }
+        if (exposureBlob && exposureBlob.includes(e.value)) x.exposure = true;
+      });
+    });
+    const all = [...map.values()].map((x) => ({ ...x, searched: searched.has(x.key), weight: x.subjects.size * 3 + x.runs.length + (x.exposure ? 2 : 0) }));
+    const leads = all.filter((x) => !x.searched).sort((a, b) => b.weight - a.weight || b.last - a.last);
+    const bridges = all.filter((x) => x.subjects.size >= 2).sort((a, b) => b.subjects.size - a.subjects.size || b.runs.length - a.runs.length);
+    const byType = {};
+    leads.forEach((x) => { byType[x.type] = (byType[x.type] || 0) + 1; });
+    return { runs, leads, bridges, all, byType, explored: all.filter((x) => x.searched).length };
+  };
+
+  // Phone leads are stored as they appeared in findings ("+1 202-555-0147",
+  // "(312) 555-0188"). The Phone module needs one E.164 number, so read it
+  // with the offline numbering plan: as written, then with the browser's
+  // region, then as a North American number. Returns "" when none parse.
+  __lattice_env.leadPhoneE164 = function leadPhoneE164(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    const bridge = window.LatticePhoneInput;
+    let locale = "";
+    try { locale = new Intl.Locale(navigator.language).region?.toUpperCase() || ""; } catch (_) {}
+    const regions = /^\s*(?:\+|00)/.test(s) ? [undefined] : [undefined, locale || undefined, "US"];
+    for (const region of regions) {
+      try {
+        let v = "";
+        if (bridge) v = String(bridge.forLookup(s, region) || "").split(", ")[0];
+        else {
+          const p = window.libphonenumber?.parsePhoneNumberFromString(s, region ? { defaultCountry: region } : undefined);
+          v = p && p.isValid() ? p.number : "";
+        }
+        if (/^\+[1-9]\d{6,14}(?: ext\. \d{1,10})?$/.test(v)) return v;
+      } catch (_) {}
+    }
+    const digits = s.replace(/^\s*00/, "+").replace(/[^\d+]/g, "");
+    return /^\+[1-9]\d{6,14}$/.test(digits) ? digits : "";
+  };
+
+  // The module and normalised value a lead's Look up button runs.
+  const LEAD_MODULE = { email: "email", phone: "phone", username: "username", domain: "ip", ip: "ip", crypto: "crypto" };
+  __lattice_env.leadTarget = function leadTarget(x) {
+    if (!x || !LEAD_MODULE[x.type]) return null;
+    const raw = String(x.value || "").trim();
+    if (!raw) return null;
+    const module = LEAD_MODULE[x.type];
+    if (x.type === "phone") {
+      const e164 = __lattice_env.leadPhoneE164(raw);
+      return e164 ? { module, value: e164 } : { module, value: raw, review: true };
+    }
+    if (x.type === "username") return { module, value: raw.replace(/^@+/, "") };
+    if (x.type === "email" || x.type === "domain") return { module, value: raw.toLowerCase().replace(/\.$/, "") };
+    if (x.type === "ip") return { module, value: raw.replace(/^\[|\]$/g, "") };
+    return { module, value: raw };
+  };
+
+  const chip = (type) => '<span class="lx-type lx-ent-' + (TYPE_ENT[type] || "unknown") + '">' + esc(TYPE_LABEL[type] || type) + "</span>";
+
+  __lattice_env.leadsView = function leadsView() {
+    const m = __lattice_env.leadsModel();
+    const filter = __lattice_env.leadsFilter || "all";
+    const head = __lattice_env.header("Leads", "Identifiers your saved findings mention that you haven't looked up yet, ranked by how often they recur across subjects.");
+    if (!m.runs.length) return head + __lattice_env.empty("No saved runs yet.", "Leads come from your saved History. Complete a few lookups with History saving on, and identifiers they mention appear here.");
+    const total = m.all.length || 1, pct = Math.round((m.explored / total) * 100);
+    const types = Object.keys(m.byType).sort((a, b) => m.byType[b] - m.byType[a]);
+    const seg = types.map((t) => '<span class="lx-ent-' + (TYPE_ENT[t] || "unknown") + '" style="flex:' + m.byType[t] + '" title="' + esc(TYPE_LABEL[t] + ": " + m.byType[t]) + '"></span>').join("");
+    const list = m.leads.filter((x) => filter === "all" || x.type === filter).slice(0, 40);
+    const maxW = Math.max(1, ...m.leads.map((x) => x.weight));
+    const rows = list.map((x, i) =>
+      '<li class="lx-row">' +
+        '<div class="lx-strength" aria-hidden="true"><span style="--h:' + Math.max(12, Math.round((x.weight / maxW) * 100)) + '%"></span></div>' +
+        '<div class="lx-main">' + chip(x.type) + '<b class="lx-value" title="' + esc(x.value) + '">' + esc(x.value) + "</b>" +
+          (x.exposure ? '<span class="lx-flag">In exposure context</span>' : "") +
+          '<small>' + x.runs.length + " run" + (x.runs.length === 1 ? "" : "s") + " · " + x.subjects.size + " subject" + (x.subjects.size === 1 ? "" : "s") + " · last seen " + esc(day(x.last)) + "</small></div>" +
+        '<div class="lx-actions"><button type="button" class="lx-btn" data-lead-runs="' + i + '">Where</button>' +
+        '<button type="button" class="lx-btn lx-primary" data-lead-pivot="' + i + '">Look up</button></div>' +
+        '<div class="lx-where" data-lead-where="' + i + '" hidden>' + x.runs.slice(-6).reverse().map((r) =>
+          '<button type="button" class="lx-run" data-select-run="' + esc(r.id) + '"><span>' + esc(moduleLabel(r.module)) + '</span>' + esc(String(r.query || "Lookup").slice(0, 60)) + '<small>' + esc(stamp(r.at)) + "</small></button>").join("") + "</div>" +
+      "</li>").join("");
+    const bridges = m.bridges.slice(0, 6).map((x) => {
+      const subs = [...x.subjects].slice(0, 4).map((s) => { const [mod, q] = s.split("|"); return '<span class="lx-sub"><i>' + esc(moduleLabel(mod)) + "</i>" + esc(q.slice(0, 40)) + "</span>"; }).join('<span class="lx-link" aria-hidden="true"></span>');
+      return '<li class="lx-bridge"><div>' + chip(x.type) + "<b>" + esc(x.value) + '</b></div><div class="lx-subs">' + subs + "</div></li>";
+    }).join("");
+    __lattice_env._leadRows = list;
+    return head +
+      '<section class="lx-hero insight-panel">' +
+        '<div class="lx-stat"><strong>' + __lattice_env.fmt(m.leads.length) + '</strong><span>Unexplored leads</span></div>' +
+        '<div class="lx-stat"><strong>' + __lattice_env.fmt(m.bridges.length) + '</strong><span>Bridges between subjects</span></div>' +
+        '<div class="lx-stat lx-frontier"><div class="lx-frontier-top"><strong>' + pct + '%</strong><span>of mentioned identifiers explored</span></div>' +
+          '<div class="lx-frontier-bar" role="img" aria-label="' + esc(m.explored + " explored of " + m.all.length) + '"><span class="lx-explored" style="flex:' + m.explored + '"></span>' + seg + "</div></div>" +
+      "</section>" +
+      '<div class="lx-layout"><section class="insight-panel"><div class="insight-panel-head"><h2>Next to look up</h2>' +
+        '<div class="lx-filters" role="group" aria-label="Filter leads">' + ["all"].concat(types).map((t) => '<button type="button" data-lead-filter="' + t + '" aria-pressed="' + (filter === t) + '">' + (t === "all" ? "All" : esc(TYPE_LABEL[t])) + (t === "all" ? "" : " " + m.byType[t]) + "</button>").join("") + "</div></div>" +
+        '<div class="insight-panel-body">' + (rows ? '<ol class="lx-list">' + rows + "</ol>" : '<p class="insight-footnote">Every identifier your saved findings mention has been looked up.</p>') +
+        '<p class="insight-footnote">A lead is an identifier that appeared in saved findings. It is unverified and may belong to someone else. Look up only identifiers you are authorised to research.</p></div></section>' +
+      '<section class="insight-panel"><div class="insight-panel-head"><h2>Bridges</h2><span>One identifier, several subjects</span></div><div class="insight-panel-body">' +
+        (bridges ? '<ul class="lx-bridges">' + bridges + "</ul>" : '<p class="insight-footnote">No identifier appears under more than one subject yet.</p>') +
+        '<p class="insight-footnote">A bridge means two subjects\u2019 findings mentioned the same value. It is not proof that they are related.</p></div></section></div>';
+  };
+
+  __lattice_env.bindLeads = function bindLeads() {
+    __lattice_env.$$("[data-lead-filter]").forEach((b) => b.addEventListener("click", () => { __lattice_env.leadsFilter = b.dataset.leadFilter; __lattice_env.render(); }));
+    __lattice_env.$$("[data-lead-runs]").forEach((b) => b.addEventListener("click", () => {
+      const box = __lattice_env.$('[data-lead-where="' + b.dataset.leadRuns + '"]');
+      if (box) { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); }
+    }));
+    __lattice_env.$$("[data-lead-pivot]").forEach((b) => b.addEventListener("click", () => {
+      const x = (__lattice_env._leadRows || [])[Number(b.dataset.leadPivot)];
+      const t = __lattice_env.leadTarget(x);
+      if (!t) return;
+      __lattice_env.setView("workbench");
+      // Load the normalised value into its module and run it. A value that
+      // cannot be normalised (a phone number with no readable country code)
+      // is loaded for review instead of being submitted.
+      setTimeout(() => window.LatticeUI?.pivotTo?.(t.module, t.value, { run: !t.review }), 60);
+    }));
+  };
+
+  /* ------------------------------ Changes ------------------------------ */
+  __lattice_env.changeSubjects = function changeSubjects() {
+    const groups = new Map();
+    (__lattice_env.runs || []).forEach((r) => {
+      if (!r || !r.query || /…$/.test(String(r.query))) return;
+      const k = subjectKey(r);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    });
+    return [...groups.entries()].filter(([, rs]) => rs.length >= 2)
+      .map(([k, rs]) => ({ key: k, runs: rs.slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0)) }))
+      .sort((a, b) => (Number(b.runs[b.runs.length - 1].at) || 0) - (Number(a.runs[a.runs.length - 1].at) || 0));
+  };
+
+  __lattice_env.diffRuns = function diffRuns(a, b) {
+    const ea = new Map(__lattice_env.runEntities(a).map((e) => [e.key, e])), eb = new Map(__lattice_env.runEntities(b).map((e) => [e.key, e]));
+    const sa = __lattice_env.findingSources(a), sb = __lattice_env.findingSources(b);
+    const cov = (r) => __lattice_env.riskCoverageCounts ? __lattice_env.riskCoverageCounts(r) : { data: Number(r.data) || 0, empty: Number(r.empty) || 0, failed: Number(r.unavailable) || 0, notRun: Number(r.notChecked) || 0 };
+    const ca = cov(a), cb = cov(b);
+    const exp = (r) => (Array.isArray(r?.findings?.exposure) ? r.findings.exposure.length : 0);
+    return {
+      appeared: [...eb.values()].filter((e) => !ea.has(e.key)),
+      gone: [...ea.values()].filter((e) => !eb.has(e.key)),
+      kept: [...eb.values()].filter((e) => ea.has(e.key)).length,
+      newSources: [...sb].filter((s) => !sa.has(s)),
+      quietSources: [...sa].filter((s) => !sb.has(s)),
+      ca, cb,
+      moreUnknown: cb.failed + cb.notRun > ca.failed + ca.notRun,
+      scoreA: a.score?.scored ? Number(a.score.score) : null, scoreB: b.score?.scored ? Number(b.score.score) : null,
+      findA: __lattice_env.findingCount(a), findB: __lattice_env.findingCount(b),
+      expA: exp(a), expB: exp(b),
+      detailsUnknown: a.findingDetailsSaved !== true || b.findingDetailsSaved !== true,
+    };
+  };
+
+  const delta = (a, b, unit) => {
+    if (a === null || b === null) return '<span class="cx-delta is-flat">Not scored</span>';
+    const d = b - a;
+    return '<span class="cx-delta ' + (d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat") + '">' + (d > 0 ? "+" : d < 0 ? "\u2212" : "") + Math.abs(d) + (unit || "") + "</span>";
+  };
+
+  __lattice_env.changesView = function changesView() {
+    const head = __lattice_env.header("Changes", "What moved between two saved runs of the same subject: new identifiers, ones that went quiet, and sources that started or stopped reporting.");
+    const subjects = __lattice_env.changeSubjects();
+    if (!subjects.length) return head + __lattice_env.empty("Nothing to compare yet.", "Run the same lookup twice, on different days if you can, with History saving on. Changes compares the saved runs.");
+    let sel = subjects.find((s) => s.key === __lattice_env.changeSubject) || subjects[0];
+    __lattice_env.changeSubject = sel.key;
+    const rs = sel.runs;
+    let ia = rs.findIndex((r) => String(r.id) === String(__lattice_env.changeFrom)), ib = rs.findIndex((r) => String(r.id) === String(__lattice_env.changeTo));
+    if (ib < 0) ib = rs.length - 1;
+    if (ia < 0 || ia >= ib) ia = Math.max(0, ib - 1);
+    const a = rs[ia], b = rs[ib], d = __lattice_env.diffRuns(a, b);
+    const t0 = Number(rs[0].at) || 0, t1 = Number(rs[rs.length - 1].at) || t0 + 1, span = Math.max(1, t1 - t0);
+    const dots = rs.map((r, i) => {
+      const x = rs.length === 1 ? 50 : 4 + (((Number(r.at) || t0) - t0) / span) * 92;
+      const role = i === ia ? " is-from" : i === ib ? " is-to" : "";
+      return '<button type="button" class="cx-dot' + role + '" style="left:' + x.toFixed(2) + '%" data-change-pick="' + esc(r.id) + '" title="' + esc(stamp(r.at)) + '" aria-label="Run ' + (i + 1) + ", " + esc(stamp(r.at)) + (role ? (i === ia ? ", compared from" : ", compared to") : "") + '"></button>';
+    }).join("");
+    const list = subjects.slice(0, 30).map((s) => {
+      const last = s.runs[s.runs.length - 1], prev = s.runs[s.runs.length - 2], dd = __lattice_env.diffRuns(prev, last);
+      const [mod, q] = s.key.split("|");
+      return '<button type="button" class="cx-subject" data-change-subject="' + esc(s.key) + '" aria-pressed="' + (s.key === sel.key) + '"><span class="cx-subj-mod">' + esc(moduleLabel(mod)) + '</span><b>' + esc(last.query || q) + '</b><small>' + s.runs.length + " runs · " + esc(day(last.at)) + "</small>" +
+        '<span class="cx-badge">' + (dd.appeared.length ? '<i class="is-up">+' + dd.appeared.length + "</i>" : "") + (dd.gone.length ? '<i class="is-down">\u2212' + dd.gone.length + "</i>" : "") + (!dd.appeared.length && !dd.gone.length ? '<i>No change</i>' : "") + "</span></button>";
+    }).join("");
+    const ents = (arr, cls, empty) => arr.length ? '<ul class="cx-ents">' + arr.slice(0, 24).map((e) => '<li class="' + cls + '">' + chip(e.type) + '<span title="' + esc(e.value) + '">' + esc(e.value) + "</span></li>").join("") + (arr.length > 24 ? '<li class="cx-more">and ' + (arr.length - 24) + " more</li>" : "") + "</ul>" : '<p class="cx-none">' + empty + "</p>";
+    const srcs = (arr, sign) => arr.map((s) => '<span class="cx-src ' + (sign > 0 ? "is-up" : "is-down") + '">' + (sign > 0 ? "+ " : "\u2212 ") + esc(s) + "</span>").join("");
+    const covRow = (label, x, y, key) => '<div class="cx-cov"><span>' + label + "</span><b>" + x[key] + " \u2192 " + y[key] + "</b></div>";
+    return head +
+      '<div class="cx-layout"><aside class="insight-panel cx-subjects"><div class="insight-panel-head"><h2>Subjects</h2><span>' + subjects.length + " with 2+ runs</span></div><div class=\"cx-subject-list\">" + list + "</div></aside>" +
+      '<div class="cx-main">' +
+        '<section class="insight-panel cx-hero"><div class="cx-hero-head"><div><span class="cx-subj-mod">' + esc(moduleLabel(b.module)) + "</span><h2>" + esc(b.query) + '</h2></div><div class="cx-range"><span>' + esc(stamp(a.at)) + '</span><span class="cx-arrow" aria-hidden="true">\u2192</span><span>' + esc(stamp(b.at)) + "</span></div></div>" +
+          '<div class="cx-timeline"><div class="cx-track"></div><div class="cx-span" style="left:' + (rs.length === 1 ? 50 : 4 + (((Number(a.at) || t0) - t0) / span) * 92).toFixed(2) + "%;right:" + (100 - (rs.length === 1 ? 50 : 4 + (((Number(b.at) || t0) - t0) / span) * 92)).toFixed(2) + '%"></div>' + dots + '</div><p class="cx-hint">Select a dot to compare against that run. The newer run stays on the right.</p>' +
+          '<div class="cx-metrics">' +
+            '<div><span>Identifiers</span><strong>' + d.appeared.length + ' new</strong><small>' + d.gone.length + " not seen again · " + d.kept + " unchanged</small></div>" +
+            '<div><span>Risk score</span><strong>' + (d.scoreB === null ? "\u2014" : d.scoreB) + " " + delta(d.scoreA, d.scoreB) + '</strong><small>Was ' + (d.scoreA === null ? "not scored" : d.scoreA) + "</small></div>" +
+            '<div><span>Findings</span><strong>' + d.findB + " " + delta(d.findA, d.findB) + '</strong><small>' + d.expB + " exposure context" + (d.expB === d.expA ? "" : ", was " + d.expA) + "</small></div>" +
+            '<div><span>Checks answered</span><strong>' + d.cb.data + " " + delta(d.ca.data, d.cb.data) + '</strong><small>' + (d.cb.failed + d.cb.notRun) + " unknown, was " + (d.ca.failed + d.ca.notRun) + "</small></div>" +
+          "</div></section>" +
+        (d.moreUnknown ? '<p class="cx-warn">The newer run had more unavailable or skipped checks. Some identifiers marked "not seen again" may simply be unknown this time.</p>' : "") +
+        '<div class="cx-grid"><section class="insight-panel"><div class="insight-panel-head"><h2>New in the newer run</h2><span>' + d.appeared.length + "</span></div><div class=\"insight-panel-body\">" + ents(d.appeared, "is-up", "No new identifiers.") + "</div></section>" +
+        '<section class="insight-panel"><div class="insight-panel-head"><h2>Not seen again</h2><span>' + d.gone.length + "</span></div><div class=\"insight-panel-body\">" + ents(d.gone, "is-down", "Everything from the earlier run is still there.") + "</div></section></div>" +
+        '<section class="insight-panel"><div class="insight-panel-head"><h2>Sources</h2><span>Reporting findings</span></div><div class="insight-panel-body">' +
+          ((d.newSources.length || d.quietSources.length) ? '<div class="cx-srcs">' + srcs(d.newSources, 1) + srcs(d.quietSources, -1) + "</div>" : '<p class="cx-none">The same sources reported findings both times.</p>') +
+          '<div class="cx-covs">' + covRow("Data", d.ca, d.cb, "data") + covRow("Empty", d.ca, d.cb, "empty") + covRow("Unavailable", d.ca, d.cb, "failed") + covRow("Not run", d.ca, d.cb, "notRun") + "</div>" +
+          '<p class="insight-footnote">Built from saved summaries. ' + (d.detailsUnknown ? "Finding details were not saved for at least one of these runs, so identifier changes may be incomplete. " : "") + "A change shows what the sources returned, not what changed in the world. Unavailable checks stay unknown.</p></div></section>" +
+      "</div></div>";
+  };
+
+  __lattice_env.bindChanges = function bindChanges() {
+    __lattice_env.$$("[data-change-subject]").forEach((b) => b.addEventListener("click", () => {
+      __lattice_env.changeSubject = b.dataset.changeSubject; __lattice_env.changeFrom = null; __lattice_env.changeTo = null; __lattice_env.render();
+    }));
+    __lattice_env.$$("[data-change-pick]").forEach((b) => b.addEventListener("click", () => {
+      const s = __lattice_env.changeSubjects().find((x) => x.key === __lattice_env.changeSubject);
+      if (!s) return;
+      const ids = s.runs.map((r) => String(r.id)), i = ids.indexOf(b.dataset.changePick);
+      const curTo = ids.indexOf(String(__lattice_env.changeTo)), to = curTo < 0 ? ids.length - 1 : curTo;
+      if (i === to) return;
+      if (i > to) { __lattice_env.changeFrom = ids[to]; __lattice_env.changeTo = ids[i]; }
+      else { __lattice_env.changeFrom = ids[i]; __lattice_env.changeTo = ids[to]; }
+      __lattice_env.render();
+    }));
+  };
+
+    return function initializeSection() {};
+  });
+})(window.__LatticeFrontend);

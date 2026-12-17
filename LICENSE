@@ -1,0 +1,12 @@
+Lattice is dual-licensed. You may use, copy, modify and distribute it under
+the terms of EITHER of the following licenses, at your option:
+
+  * Apache License, Version 2.0  (see LICENSE-APACHE)
+  * GNU General Public License, Version 3  (see LICENSE-GPL)
+
+SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-only
+
+Copyright 2026 holy-risk
+
+Third-party components bundled with Lattice keep their own licenses; see
+NOTICE, THIRD_PARTY_NOTICES.txt and the licenses/ directory.

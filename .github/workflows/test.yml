@@ -1,0 +1,33 @@
+name: Offline tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run offline suites (no browser, synthetic data, no network secrets)
+        run: >-
+          node --test
+          tests/lattice-core.cjs tests/lattice-regression.cjs tests/lattice-backend.cjs
+          tests/lattice-route-e2e.cjs tests/lattice-modular-boundaries.cjs tests/lattice-audit-security.cjs
+          tests/lattice-security.cjs tests/lattice-breach-redaction.cjs tests/lattice-catalog.cjs
+          tests/lattice-providers.cjs tests/lattice-provider-adapters.cjs tests/lattice-integrations.cjs
+          tests/lattice-footprint-route.cjs tests/lattice-local-storage-concurrency.cjs tests/holehe-full-node.cjs
+          tests/lattice-correlation.cjs tests/lattice-investigations.cjs tests/lattice-reliability.cjs
+          tests/lattice-security-boundaries.cjs tests/lattice-modules-email-username.cjs
+          tests/lattice-modules-phone-ip.cjs tests/lattice-modules-crypto-text-image-deep.cjs
+          tests/lattice-graph-reliability.cjs tests/lattice-launch.cjs tests/lattice-legal.cjs
+      - name: Legal pages match docs
+        run: node tools/build-legal.cjs --check

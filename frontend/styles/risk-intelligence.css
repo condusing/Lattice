@@ -1,0 +1,150 @@
+/* Lattice — Risk Intelligence view. Loaded after workbench.css.
+   Uses the workbench tokens; tier colours are a four-step ramp from neutral to the error tone. */
+html[data-lattice-theme] {
+  --ri-low: var(--positive); --ri-moderate: var(--warning); --ri-elevated: var(--accent); --ri-high: var(--error);
+  --ri-exposure: var(--error); --ri-integrity: var(--accent); --ri-infrastructure: #6f8fb8;
+  --ri-footprint: var(--text-3); --ri-media: #8f7cb0;
+}
+html[data-lattice-theme="light"] { --ri-infrastructure: #3f6290; --ri-media: #6b558f; }
+
+/* Category colour hooks */
+.ri-cat-exposure { background: var(--ri-exposure); }
+.ri-cat-integrity { background: var(--ri-integrity); }
+.ri-cat-infrastructure { background: var(--ri-infrastructure); }
+.ri-cat-footprint { background: var(--ri-footprint); }
+.ri-cat-media { background: var(--ri-media); }
+.ri-cat-other { background: var(--text-3); }
+
+/* ---------- Subject brief ---------- */
+html[data-lattice-theme] .risk-hero.ri-brief {
+  display: grid; grid-template-columns: 148px 1fr; gap: 28px; align-items: start;
+  padding: 24px 26px; margin: 0 0 16px; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--surface); border-left: 3px solid var(--border-strong);
+}
+.ri-brief.ri-tier-low { border-left-color: var(--ri-low) !important; }
+.ri-brief.ri-tier-moderate { border-left-color: var(--ri-moderate) !important; }
+.ri-brief.ri-tier-elevated { border-left-color: var(--ri-elevated) !important; }
+.ri-brief.ri-tier-high { border-left-color: var(--ri-high) !important; }
+
+.ri-dial { position: relative; width: 148px; height: 148px; }
+.ri-dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ri-dial circle { fill: none; stroke-width: 9; }
+.ri-dial-track { stroke: var(--surface-3); }
+.ri-dial-fill { stroke: var(--text-3); stroke-linecap: butt; stroke-dasharray: calc(var(--ri-pct) * 1) 100; transition: stroke-dasharray .35s ease; }
+.ri-tier-low .ri-dial-fill { stroke: var(--ri-low); }
+.ri-tier-moderate .ri-dial-fill { stroke: var(--ri-moderate); }
+.ri-tier-elevated .ri-dial-fill { stroke: var(--ri-elevated); }
+.ri-tier-high .ri-dial-fill { stroke: var(--ri-high); }
+.ri-dial-value { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ri-dial-value strong { font: 650 40px/1 var(--mono); color: var(--text); letter-spacing: -.02em; }
+.ri-dial-value small { font: 500 11px/1.6 var(--mono); color: var(--text-3); }
+
+.ri-brief-kicker { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 10.5px/1.4 var(--mono); letter-spacing: .06em; color: var(--text-3); text-transform: uppercase; }
+.ri-brief-body h2 { margin: 6px 0 10px; font-size: 22px; font-weight: 650; color: var(--text); word-break: break-word; }
+.ri-brief-body h2 small { font-size: 12px; font-weight: 500; color: var(--text-3); }
+.ri-brief-body > p { margin: 10px 0 0; color: var(--text-2); max-width: 70ch; }
+.ri-brief-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ri-brief-hits { font: 500 12px/1 var(--mono); color: var(--text-2); }
+
+.ri-tier-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 3px; font: 650 11px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--border-strong); color: var(--text-2); background: var(--surface-2); white-space: nowrap; }
+.ri-chip-low { color: var(--ri-low); border-color: color-mix(in srgb, var(--ri-low) 45%, transparent); background: color-mix(in srgb, var(--ri-low) 10%, transparent); }
+.ri-chip-moderate { color: var(--ri-moderate); border-color: color-mix(in srgb, var(--ri-moderate) 45%, transparent); background: color-mix(in srgb, var(--ri-moderate) 10%, transparent); }
+.ri-chip-elevated { color: var(--ri-elevated); border-color: color-mix(in srgb, var(--ri-elevated) 45%, transparent); background: color-mix(in srgb, var(--ri-elevated) 10%, transparent); }
+.ri-chip-high { color: var(--ri-high); border-color: color-mix(in srgb, var(--ri-high) 50%, transparent); background: color-mix(in srgb, var(--ri-high) 12%, transparent); }
+
+.ri-coverage { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.ri-label { font: 600 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; }
+.ri-coverage-bar { display: flex; height: 6px; border-radius: 2px; overflow: hidden; gap: 2px; background: var(--surface-3); }
+.ri-cov-data { background: var(--positive); } .ri-cov-empty { background: var(--text-3); }
+.ri-cov-failed { background: var(--error); } .ri-cov-notrun { background: var(--surface-3); outline: 1px dashed var(--border-strong); outline-offset: -1px; }
+.ri-coverage-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font: 500 11.5px/1.4 var(--mono); color: var(--text-2); }
+.ri-coverage-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 1px; vertical-align: 0; }
+html[data-lattice-theme] .ri-brief .risk-coverage { margin: 10px 0 0; font-size: 12px; color: var(--text-3); background: none; border: 0; padding: 0; }
+html[data-lattice-theme] .ri-brief .risk-coverage b { color: var(--text-2); }
+
+/* ---------- Drivers + breakdown ---------- */
+html[data-lattice-theme] .risk-columns.ri-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+html[data-lattice-theme] .ri-grid > .insight-panel { margin: 0; }
+html[data-lattice-theme] .ri-drivers .risk-list { display: flex; flex-direction: column; gap: 0; }
+html[data-lattice-theme] .ri-drivers .risk-driver { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); background: none; border-radius: 0; }
+html[data-lattice-theme] .ri-drivers .risk-driver:last-child { border-bottom: 0; }
+.ri-driver-copy b { display: block; color: var(--text); font-weight: 600; }
+.ri-driver-copy > span:not(.ri-driver-bar) { display: block; margin-top: 3px; font-size: 12.5px; color: var(--text-2); }
+.ri-driver-bar { display: block; height: 3px; margin-top: 9px; background: var(--surface-3); border-radius: 2px; overflow: hidden; }
+.ri-driver-bar > span { display: block; height: 100%; }
+html[data-lattice-theme] .ri-drivers .risk-driver strong { font: 650 15px/1.2 var(--mono); color: var(--text); }
+html[data-lattice-theme] .ri-drivers .risk-driver.is-context strong { font-size: 11px; color: var(--text-3); font-weight: 500; }
+
+.ri-stack { display: flex; height: 12px; gap: 2px; border-radius: 2px; overflow: hidden; background: var(--surface-3); margin-bottom: 16px; }
+.ri-stack > span { display: block; }
+.ri-cat-rows { display: flex; flex-direction: column; gap: 10px; }
+.ri-cat-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) 90px 34px 46px; gap: 10px; align-items: center; font-size: 13px; color: var(--text); }
+.ri-cat-row.is-zero { color: var(--text-3); }
+.ri-cat-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.ri-cat-track { height: 4px; background: var(--surface-3); border-radius: 2px; overflow: hidden; }
+.ri-cat-track > span { display: block; height: 100%; }
+.ri-cat-row b { font: 650 13px/1 var(--mono); text-align: right; }
+.ri-cat-row small { font: 500 11px/1 var(--mono); color: var(--text-3); }
+
+/* ---------- Tiers ---------- */
+.ri-band { position: relative; display: flex; height: 30px; gap: 2px; margin: 4px 0 18px; }
+.ri-band > span { display: flex; align-items: center; padding: 0 8px; overflow: hidden; border-radius: 2px; font: 600 10.5px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.ri-band em { font-style: normal; white-space: nowrap; }
+.ri-band-low { background: color-mix(in srgb, var(--ri-low) 18%, transparent); color: var(--ri-low); }
+.ri-band-moderate { background: color-mix(in srgb, var(--ri-moderate) 18%, transparent); color: var(--ri-moderate); }
+.ri-band-elevated { background: color-mix(in srgb, var(--ri-elevated) 20%, transparent); color: var(--ri-elevated); }
+.ri-band-high { background: color-mix(in srgb, var(--ri-high) 22%, transparent); color: var(--ri-high); }
+.ri-band-marker { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--text); }
+.ri-tier-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ri-tier-inputs label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-2); }
+html[data-lattice-theme] .ri-tier-inputs input { font-family: var(--mono); height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); }
+
+/* ---------- Scoring model ---------- */
+.ri-model-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+html[data-lattice-theme] .ri-rule-search { height: 32px; min-width: 180px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); }
+.ri-profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 16px; }
+html[data-lattice-theme] .ri-profile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; text-align: left; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); cursor: pointer; box-shadow: none; }
+html[data-lattice-theme] .ri-profile:hover { border-color: var(--border-strong); }
+html[data-lattice-theme] .ri-profile.is-active, html[data-lattice-theme] .ri-profile.is-custom { border-color: var(--accent); background: var(--accent-soft); }
+.ri-profile.is-custom { cursor: default; }
+.ri-profile b { font-size: 13px; font-weight: 650; }
+.ri-profile small { font-size: 11.5px; color: var(--text-2); line-height: 1.35; }
+
+html[data-lattice-theme] .risk-rules-panel .risk-rule-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 4px; border-bottom: 1px solid var(--border); }
+html[data-lattice-theme] .risk-rules-panel .risk-rule-row:last-child { border-bottom: 0; }
+html[data-lattice-theme] .risk-rules-panel .risk-rule-row.is-disabled .risk-rule-copy { opacity: .55; }
+.ri-rule-cat { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font: 500 11px/1 var(--mono); color: var(--text-3); }
+.ri-rule-cat .ri-cat-swatch { width: 8px; height: 8px; }
+html[data-lattice-theme] .risk-rules-panel .risk-rule-points { display: flex; align-items: center; gap: 8px; }
+html[data-lattice-theme] .risk-rules-panel .risk-rule-points input[type="range"] { width: 120px; accent-color: var(--accent); }
+html[data-lattice-theme] .risk-rules-panel .risk-rule-points input[type="number"] { width: 58px; height: 30px; font-family: var(--mono); text-align: right; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); }
+html[data-lattice-theme] .risk-rule-hit { margin-left: 8px; padding: 2px 6px; border-radius: 3px; font: 600 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); background: var(--accent-soft); }
+
+/* ---------- Subject queue ---------- */
+.ri-queue td { vertical-align: middle; }
+.ri-queue tr.is-current td { background: var(--accent-soft); }
+.ri-queue-score { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); }
+.ri-queue-bar { display: inline-block; width: 70px; height: 4px; background: var(--surface-3); border-radius: 2px; overflow: hidden; }
+.ri-queue-bar > span { display: block; height: 100%; background: var(--text-3); }
+.ri-fill-low { background: var(--ri-low) !important; } .ri-fill-moderate { background: var(--ri-moderate) !important; }
+.ri-fill-elevated { background: var(--ri-elevated) !important; } .ri-fill-high { background: var(--ri-high) !important; }
+
+@media (max-width: 860px) {
+  html[data-lattice-theme] .risk-hero.ri-brief { grid-template-columns: 1fr; justify-items: start; text-align: left; padding: 18px; }
+  html[data-lattice-theme] .ri-brief .ri-brief-body, html[data-lattice-theme] .ri-brief .risk-coverage, html[data-lattice-theme] .ri-brief .ri-label { text-align: left; }
+  .ri-dial { width: 112px; height: 112px; } .ri-dial-value strong { font-size: 30px; }
+  html[data-lattice-theme] .risk-rules-head { flex-direction: column; align-items: stretch; gap: 10px; }
+  .ri-model-actions .ri-rule-search { flex: 1 1 100%; }
+  .ri-queue th:nth-child(2), .ri-queue td:nth-child(2) { display: none; }
+  .ri-queue-bar { display: none; }
+  html[data-lattice-theme] .lattice-run-table.ri-queue { min-width: 0 !important; width: 100%; }
+  html[data-lattice-theme] .ri-queue td, html[data-lattice-theme] .ri-queue th { padding-left: 6px; padding-right: 6px; }
+  html[data-lattice-theme] .ri-queue td button { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 10px; }
+  .ri-cat-row { grid-template-columns: 10px minmax(0, 1fr) 60px 28px 40px; }
+  html[data-lattice-theme] .risk-columns.ri-grid { grid-template-columns: 1fr; }
+  .ri-tier-inputs { grid-template-columns: 1fr; }
+  html[data-lattice-theme] .risk-rules-panel .risk-rule-row { grid-template-columns: auto 1fr; }
+  html[data-lattice-theme] .risk-rules-panel .risk-rule-points { grid-column: 2; }
+  html[data-lattice-theme] .risk-rules-panel .risk-rule-points input[type="range"] { flex: 1; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ri-dial-fill { transition: none; } }

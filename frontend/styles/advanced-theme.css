@@ -1,0 +1,108 @@
+/* Lattice advanced layer. The neon dark-theme overrides were removed; workbench.css supplies the palette. */
+/* ============================================================
+   Lattice advanced theme (2026-11-10) — dark operations theme
+   with a light fallback toggle. Color-only overrides layered on
+   top of the original stylesheet; layout, spacing and DOM are
+   untouched so responsive and layout guarantees still hold.
+   ============================================================ */
+
+/* ---- Theme toggle control ---- */
+.theme-toggle{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:border-color .15s,color .15s}
+.theme-toggle:hover{border-color:var(--green);color:var(--green)}
+/* ---- Shared polish (both themes) ---- */
+.content{background-image:radial-gradient(circle at 1px 1px,rgba(34,106,86,.10) 1px,transparent 0);background-size:26px 26px}
+.brand-mark{background:linear-gradient(135deg,var(--green-dark) 0%,#2fae82 100%)}
+.primary{box-shadow:0 6px 16px -8px var(--green-dark)}
+.stat b,.insight-card strong{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.02em}
+.source-state::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 6px 1px 0;vertical-align:middle}
+.source-card,.detail-box{transition:border-color .15s,background .15s}
+.source-card:hover,.detail-box:hover{border-color:#79b598}
+#module-nav::-webkit-scrollbar,.value-json::-webkit-scrollbar,.key-list::-webkit-scrollbar{width:8px;height:8px}
+#module-nav::-webkit-scrollbar-thumb,.value-json::-webkit-scrollbar-thumb,.key-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+#module-nav::-webkit-scrollbar-thumb:hover,.value-json::-webkit-scrollbar-thumb:hover{background:var(--green-dark)}
+.st-ok{color:#1d7a52}
+.st-rate_limited{color:#8a6a1c}
+.st-unavailable{color:#a1543f}
+.st-not_found,.st-empty,.st-not_checked,.st-not_configured,.st-cancelled,.st-pending{color:#6d7f74}
+dialog::backdrop{backdrop-filter:blur(2px)}
+@media(prefers-reduced-motion:reduce){.source-card,.detail-box,.theme-toggle{transition:none}}
+html[data-lattice-theme="dark"] body{background:var(--bg)}
+html[data-lattice-theme="dark"] .rail{background:#0d1411;border-right:1px solid #1d2b23}
+html[data-lattice-theme="dark"] .rail-footer{color:#5f7268}
+html[data-lattice-theme="dark"] .side-label,html[data-lattice-theme="dark"] .section-kicker{color:#7d9186}
+html[data-lattice-theme="dark"] .nav-item{color:#b9c9bf}
+html[data-lattice-theme="dark"] .nav-item:hover{background:#16211b}
+html[data-lattice-theme="dark"] .nav-number{color:#54655c}
+html[data-lattice-theme="dark"] .mode-box small{color:#8fa598}
+html[data-lattice-theme="dark"] .settings-link{color:#b9c9bf}
+html[data-lattice-theme="dark"] .topbar{background:#0d1411cc;backdrop-filter:blur(8px);border-bottom:1px solid #1d2b23}
+html[data-lattice-theme="dark"] .crumb{color:#7d9186}
+html[data-lattice-theme="dark"] .quiet-label{color:#7d9186}
+html[data-lattice-theme="dark"] .welcome h1{color:#eef7f1}
+html[data-lattice-theme="dark"] .welcome p{color:#8fa598}
+html[data-lattice-theme="dark"] .eyebrow-dash{background:#21b982}
+html[data-lattice-theme="dark"] .section-meta{color:#6d7f74}
+html[data-lattice-theme="dark"] .tile:hover{border-color:#2fae82}
+html[data-lattice-theme="dark"] .tile[aria-pressed="true"] .tile-icon{background:#1a3327;color:#4fd3a0}
+html[data-lattice-theme="dark"] .tile-index{color:#54655c}
+html[data-lattice-theme="dark"] .tile small{color:#8fa598}
+html[data-lattice-theme="dark"] .panel-badge{background:#12211a;color:#4fd3a0}
+html[data-lattice-theme="dark"] .panel-heading p{color:#8fa598}
+html[data-lattice-theme="dark"] .input-wrap input::placeholder{color:#5f7268}
+html[data-lattice-theme="dark"] .input-wrap span{color:#5f8f76}
+html[data-lattice-theme="dark"] .primary{background:linear-gradient(135deg,#1c6b50 0%,#27a077 100%);border-color:#27a077}
+html[data-lattice-theme="dark"] .primary:hover{background:linear-gradient(135deg,#21805e 0%,#2fb788 100%)}
+html[data-lattice-theme="dark"] .form-hint{color:#8fa598}
+html[data-lattice-theme="dark"] .error{background:#2a1712;color:#f0a898;border-color:#54291f}
+html[data-lattice-theme="dark"] .selected-file{color:#8fa598}
+html[data-lattice-theme="dark"] .image-options{color:#b9c9bf}
+html[data-lattice-theme="dark"] .footprint-option label span{color:#8fa598}
+html[data-lattice-theme="dark"] .footprint-option p,html[data-lattice-theme="dark"] .footprint-option small{color:#8fa598}
+html[data-lattice-theme="dark"] .footprint-status.negative{color:#93a89c;background:#18211c}
+html[data-lattice-theme="dark"] .footprint-status.warn{color:#d9bd6f;background:#2e2716}
+html[data-lattice-theme="dark"] .cat-conf-probable{color:#3adfa2;background:#12362a}
+html[data-lattice-theme="dark"] .cat-conf-candidate{color:#9aa39b;background:#1d221e}
+html[data-lattice-theme="dark"] .ai-coordinate-option{color:#8fa598}
+html[data-lattice-theme="dark"] .module-bar-track{background:#1d2c24}
+html[data-lattice-theme="dark"] .status-box span{color:#8fa598}
+html[data-lattice-theme="dark"] .text-button{color:#4fd3a0}
+html[data-lattice-theme="dark"] .empty-state p{color:#8fa598}
+html[data-lattice-theme="dark"] .empty-art{color:#2fae82}
+html[data-lattice-theme="dark"] .empty-tag{color:#4fd3a0}
+html[data-lattice-theme="dark"] .result-sub{color:#8fa598}
+html[data-lattice-theme="dark"] .pill.warning{background:#2a2210;color:#e3c063;border-color:#4d3d14}
+html[data-lattice-theme="dark"] .stats{background:#1d2b23;border-color:#1d2b23}
+html[data-lattice-theme="dark"] .stat b{color:#4fd3a0}
+html[data-lattice-theme="dark"] .result-section{border-top-color:#1d2b23}
+html[data-lattice-theme="dark"] .result-section p{color:#8fa598}
+html[data-lattice-theme="dark"] .source-card:hover,html[data-lattice-theme="dark"] .detail-box:hover{border-color:#2fae82;background:#101a14}
+html[data-lattice-theme="dark"] .source-card summary,html[data-lattice-theme="dark"] .detail-box summary{color:#d5e2d9}
+html[data-lattice-theme="dark"] .st-rate_limited{color:#e3c063}
+html[data-lattice-theme="dark"] .st-unavailable{color:#eb8f7d}
+html[data-lattice-theme="dark"] .st-not_found,html[data-lattice-theme="dark"] .st-empty,html[data-lattice-theme="dark"] .st-not_checked,html[data-lattice-theme="dark"] .st-not_configured,html[data-lattice-theme="dark"] .st-cancelled,html[data-lattice-theme="dark"] .st-pending{color:#93a89c}
+html[data-lattice-theme="dark"] .data-table td{border-top-color:#1d2b23}
+html[data-lattice-theme="dark"] .data-table td:first-child{color:#8fa598}
+html[data-lattice-theme="dark"] .data-table td:last-child{color:#d5e2d9}
+html[data-lattice-theme="dark"] .field-row{border-top-color:#1d2b23}
+html[data-lattice-theme="dark"] .field-name{color:#8fa598}
+html[data-lattice-theme="dark"] .field-value{color:#d5e2d9}
+html[data-lattice-theme="dark"] .item-title{color:#4fd3a0}
+html[data-lattice-theme="dark"] .empty-value{color:#7d9186}
+html[data-lattice-theme="dark"] .value-json{color:#c9ded2}
+html[data-lattice-theme="dark"] .secondary:hover{background:#14211a;border-color:#2fae82}
+html[data-lattice-theme="dark"] .source-detail a,html[data-lattice-theme="dark"] .data-link,html[data-lattice-theme="dark"] .footprint-option a,html[data-lattice-theme="dark"] .workbench-full-link{color:#4fd3a0}
+html[data-lattice-theme="dark"] .ai-output{color:#d5e2d9}
+html[data-lattice-theme="dark"] .ai-payload-note{color:#8fa598}
+html[data-lattice-theme="dark"] dialog::backdrop{background:#050806c9}
+html[data-lattice-theme="dark"] .dialog-header+p,html[data-lattice-theme="dark"] .dialog-foot{color:#8fa598}
+html[data-lattice-theme="dark"] .remember-keys small{color:#8fa598}
+html[data-lattice-theme="dark"] .history-status.warning{background:#2a2210;border-color:#4d3d14;color:#e3c063}
+html[data-lattice-theme="dark"] .finding-raw summary{color:#4fd3a0}
+html[data-lattice-theme="dark"] .insights-tabs button[aria-selected=true]{box-shadow:0 1px 2px #00000050}
+html[data-lattice-theme="dark"] .phone-country-control select option{background:#1c1c1e;color:#f5f5f7}
+/* Keep printed / PDF output light regardless of the active theme. */
+@media print{
+  html[data-lattice-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#1d2d29;--muted:#66756e;--soft:#ecf0e9;--line:#dfe6dd;--green:#226a56;--green-dark:#194f41;--mint:#d9ece2;color-scheme:light}
+  html[data-lattice-theme="dark"] .content{background-image:none}
+  html[data-lattice-theme="dark"] .rail,html[data-lattice-theme="dark"] .topbar{background:#fff}
+}
