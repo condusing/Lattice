@@ -25,7 +25,7 @@ function memoryStorage(initial) {
 }
 
 const emailResult = (id = 'run-email-1', at = '2026-03-01T10:00:00Z') => ({
-  id, source: 'email', query: 'jane.doe@example.org', status: 'complete', completedAt: at, appVersion: '0.0.1',
+  id, source: 'email', query: 'jane.doe@example.org', status: 'complete', completedAt: at, appVersion: '0.1.0',
   data: {
     local: { graphLinks: [
       { from: { type: 'email', value: 'jane.doe@example.org' }, to: { type: 'alias', value: 'janedoe' }, label: 'commit author', kind: 'observed', source: 'GitHub' },
@@ -239,7 +239,7 @@ test('dossiers carry traceable evidence, confidence and limitations in JSON and 
   I.ingest(inv, emailResult(), { graphLib: LG, now: '2026-03-01T10:05:00Z' });
   M.annotate(inv, { kind: 'entity', ref: 'alias:janedoe' }, '<img src=x onerror=alert(1)> note');
   M.addNote(inv, 'Analyst <b>note</b> with token=SECRETSECRET99');
-  const d = D.build(inv, { now: '2026-03-10T00:00:00Z', appVersion: '0.0.1' });
+  const d = D.build(inv, { now: '2026-03-10T00:00:00Z', appVersion: '0.1.0' });
   assert.equal(d.format, 'lattice.dossier.v1');
   assert.equal(d.metadata.counts.entities, Object.keys(inv.entities).length);
   assert.equal(d.relationships.length, Object.keys(inv.relationships).length);

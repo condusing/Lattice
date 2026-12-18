@@ -1,10 +1,10 @@
 # Lattice
 
-Version 0.0.1 · Apache-2.0 OR GPL-3.0-only
+Version 0.1.0 · Apache-2.0 OR GPL-3.0-only
 
 ![Lattice demo: a lookup, its entity graph, Add to case, and the case workspace graph](docs/demo.gif)
 
-Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.0.1`; exported results carry `appVersion: 0.0.1`.
+Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.1.0`; exported results carry `appVersion: 0.1.0`.
 
 | Light | Dark | Case graph |
 |---|---|---|
@@ -151,8 +151,9 @@ This release was built and tested on Linux (including `start.sh` and `install-ho
 - `shared/correlation/` — entity normalization, relationship model with provenance and explainable confidence, correlation rules, graph algorithms and the Web Worker client; `frontend/investigations/` — investigation model, store, ingest pipeline, comparison, dossier export and the case workspace.
 - `server/provider-health.cjs`, `server/execution.cjs`, `server/verify.cjs`, `server/security.cjs`, `server/credential-store.cjs` — provider health metrics, retries/circuit breakers, response verification, redaction and API token, OS-backed key storage.
 - `server/concurrency.cjs`, `server/providers.cjs` — concurrency/cancellation; FTC, Digital Footprint, ExifTool, NVIDIA adapters.
-- `tools/` — verification harnesses and generators; `tools/sync-build.cjs` updates the version labels from `build-version.json`.
+- `tools/` — verification harnesses and generators; `tools/sync-build.cjs` copies the version in `build-version.json` (the single source of truth) into the static labels.
 - `branding/`, `licenses/` — assets and third-party notices.
+- `docs/CHANGELOG.md` — what changed in each release.
 - `docs/TERMS.md`, `docs/PRIVACY.md` — Terms of Service and Privacy Policy, also shown in the app at `#terms` and `#privacy` (`tools/build-legal.cjs` regenerates the in-app pages from these files).
 
 ## License

@@ -253,7 +253,7 @@
     if (general) {
       general.replaceChildren(
         factRow("Mode", __lattice_env.isLocal ? "Served by the Lattice server on this computer (127.0.0.1)." : "Opened as a file. Keys, the username status catalog and some checks need the local server.", __lattice_env.isLocal ? "Local server" : "Browser file"),
-        factRow("Version", null, String(window.LatticeEngine?.version || "0.0.1")),
+        factRow("Version", null, String(window.LatticeEngine?.version || __lattice_env.VERSION)),
         factRow("Command palette", "Jump to any module or action.", /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘K" : "Ctrl+K"),
       );
     }
@@ -304,7 +304,7 @@
     if (!dl) return;
     dl.replaceChildren();
     const rows = [
-      ["Version", String(window.LatticeEngine?.version || "0.0.1")],
+      ["Version", String(window.LatticeEngine?.version || __lattice_env.VERSION)],
       ["Mode", __lattice_env.isLocal ? "Local server (state.json)" : "Browser file mode"],
       ["Keys set", String(__lattice_env.fields.filter(([id]) => __lattice_env.keys[id]).length) + " of " + __lattice_env.fields.length],
       ["License", "Apache-2.0 or GPL-3.0"],

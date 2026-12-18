@@ -91,7 +91,7 @@
       "- **Module:** " + (r.source || "unknown"),
       "- **Query:** `" + (r.query || "unknown") + "`",
       "- **Completed:** " + (r.completedAt || new Date().toISOString()),
-      "- **App version:** " + (r.appVersion || "0.0.1"),
+      "- **App version:** " + (r.appVersion || __lattice_env.VERSION),
       "",
       "Leads and observations below come from public sources. Unavailable or not checked sources are not negative results; candidates are not confirmed accounts or identity.",
       "",
