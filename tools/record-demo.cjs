@@ -112,6 +112,9 @@ async function freePort() { const s = net.createServer(); await new Promise(r =>
     await p.waitForTimeout(600);
     await p.evaluate(() => { const e = document.querySelector('#results'); window.scrollTo(0, window.scrollY + e.getBoundingClientRect().top - 72); });
     await p.waitForTimeout(400);
+    // The sidebar keeps its own scroll; start it at the top so the whole Lookups list shows.
+    await p.evaluate(() => { const nav = document.querySelector('#module-nav'); for (let e = nav; e && e !== document.body; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; });
+    await p.waitForTimeout(150);
     await p.screenshot({ path: path.join(outDir, 'screenshot-dark.png') });
   } finally {
     await browser.close(); child.kill();

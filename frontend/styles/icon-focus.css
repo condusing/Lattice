@@ -1,4 +1,4 @@
-/* Brand icon "focus" animation (dark theme). The canvas is drawn by frontend/features/icon-focus.js:
+/* Brand icon animations. Dark theme "focus": the canvas is drawn by frontend/features/icon-focus.js:
    a telescoping lens that extends out of the hub, racks focus, and retracts.
    Hidden at rest so the PNG shows; the script fades it in and out over an identical frame. The script sets the
    canvas box to the dark PNG's own rendered box (no overflow margin) and masks each frame by the PNG's alpha. */
@@ -6,4 +6,12 @@
 html[data-lattice-theme="dark"] .lt-icon.lt-focus .lt-focus-canvas { visibility: visible; }
 @media (prefers-reduced-motion: reduce) {
   .lt-icon .lt-focus-canvas { display: none; }
+}
+
+/* Light theme "signal sweep" (same file's second renderer): its own canvas, shown only in light theme while
+   the sweep runs; positioned over the light PNG's box and masked by its alpha by the script. */
+.lt-icon .lt-sweep-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; visibility: hidden; z-index: 1; display: block; }
+html:not([data-lattice-theme="dark"]) .lt-icon.lt-sweep .lt-sweep-canvas { visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .lt-icon .lt-sweep-canvas { display: none; }
 }

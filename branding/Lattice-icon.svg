@@ -7,5 +7,5 @@
 <g filter="url(#ds)">
  <g stroke="#ffffff" stroke-opacity=".55" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M512.0,242.0 L745.8,377.0 L745.8,647.0 L512.0,782.0 L278.2,647.0 L278.2,377.0Z"/></g>
  <g stroke="#ffffff" stroke-width="30" stroke-linecap="round"><line x1="512" y1="512" x2="512.0" y2="242.0"/><line x1="512" y1="512" x2="745.8" y2="377.0"/><line x1="512" y1="512" x2="745.8" y2="647.0"/><line x1="512" y1="512" x2="512.0" y2="782.0"/><line x1="512" y1="512" x2="278.2" y2="647.0"/><line x1="512" y1="512" x2="278.2" y2="377.0"/></g>
- <g fill="#ffffff"><circle cx="512.0" cy="242.0" r="46"/><circle cx="745.8" cy="377.0" r="46"/><circle cx="745.8" cy="647.0" r="46"/><circle cx="512.0" cy="782.0" r="46"/><circle cx="278.2" cy="647.0" r="46"/><circle cx="278.2" cy="377.0" r="46"/><circle cx="512" cy="512" r="92"/></g>
+ <g fill="#ffffff"><circle cx="512.0" cy="242.0" r="46"/><circle cx="745.8" cy="377.0" r="46"/><circle cx="745.8" cy="647.0" r="46"/><circle cx="512.0" cy="782.0" r="46"/><circle cx="278.2" cy="647.0" r="46"/><circle cx="278.2" cy="377.0" r="46"/><circle cx="512" cy="512" r="76"/></g>
 </g></svg>

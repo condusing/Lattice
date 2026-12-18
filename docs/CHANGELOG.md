@@ -2,6 +2,17 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.3.0] - 2026-12-18
+
+### Added
+
+- Brand icon signal sweep animation (light theme): the hub charges and pulses, a comet of light races out along each spoke and lights it, each node pops with a glow ring as the signal lands, the hexagon edges trace bright around the ring, the web locks with a flash and a shimmer crosses the tile, then it settles back to the static mark. It plays over the Lattice mark wherever it appears, is masked to the icon's own shape, stays out of the dark theme (which keeps its lens focus animation unchanged), and is static under reduced motion.
+
+### Changed
+
+- The light icon has a smaller centre hub (`branding/Lattice-icon.svg`, `.png` and `.ico`), so the lattice around it reads more clearly at small sizes.
+- The README demo GIF and screenshots are re-recorded from this build.
+
 ## [0.2.1] - 2026-12-18
 
 ### Fixed

@@ -453,3 +453,378 @@
   window.LatticeIconFocus = { play: play, seek: seek, duration: DURATION };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* Lattice brand icon: light-theme "signal sweep" animation.
+   The canvas redraws the light mark from its own geometry (blue tile, white hub, six spokes, six nodes,
+   translucent hexagon, one drop shadow under the web) and animates it: the web dims as the hub charges,
+   the hub pulses, a comet of light races out along each spoke (staggered clockwise from the top) and lights
+   it behind itself, each node pops with a glow ring as the signal lands, the hexagon edges trace bright one
+   after another around the ring, the web locks with a flash and a shimmer crosses the tile, then everything
+   eases back to the static mark and the canvas fades off over the identical PNG.
+   Alignment matches the dark animation: the canvas covers exactly the light PNG's rendered box, every frame
+   is masked by that PNG's alpha, and its pixel grid is whole device pixels. Light theme only; static under
+   prefers-reduced-motion. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var DURATION = 3200;
+  var REPEAT_MS = 10000;
+  var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var running = [];
+  var rafId = 0;
+  var TAU = Math.PI * 2;
+
+  function isLight() { return root.getAttribute('data-lattice-theme') !== 'dark'; }
+
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function prog(t, a, b) { return clamp((t - a) / (b - a), 0, 1); }
+  function smooth(x) { return x * x * (3 - 2 * x); }
+  function inOut(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function kf(t, keys) {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (var i = 1; i < keys.length; i++) {
+      if (t <= keys[i][0]) {
+        var a = keys[i - 1], b = keys[i];
+        return a[1] + (b[1] - a[1]) * smooth((t - a[0]) / (b[0] - a[0]));
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+  // Damped spring: 0 at q=0, overshoots, settles to 0 by q=1.
+  function spring(q) { return q <= 0 || q >= 1 ? 0 : Math.exp(-4.2 * q) * Math.sin(2.4 * Math.PI * q) * (1 - q); }
+
+  /* ---------- geometry (icon space, 1024 units) ---------- */
+  var C = 512, RH = 76, RN = 46, SW = 30, HW = 22;   // RH matches the light PNG/SVG hub (r 76)
+  var NODES = [[512, 242], [745.8, 377], [745.8, 647], [512, 782], [278.2, 647], [278.2, 377]]; // clockwise from top
+  var LEN = 270;
+  // The SVG's own numbers (the hexagon measures ~0.56 white on the PNG). The canvas cross-fades with the PNG
+  // while the web charges and while it settles, so the few-level resampling differences never show as a step.
+  var SH_A = 0.28, SH_BLUR = 28, HEX_A = 0.56;
+  var TILE_IN = 150;   // the tile is a plain gradient inside this inset (the web and its shadow sit within 190..850)
+  // Tile colour at a height, exactly: vertical gradient #2a9bff -> #0058d6 plus the white sheen (22% at the top,
+  // gone by the middle). Linear on each half, so three stops reproduce it.
+  var BG = [[0, [88.86, 177, 255]], [0.5, [21, 121.5, 234.5]], [1, [0, 88, 214]]];
+
+  /* Step-by-step timeline (ms):
+     0–300      canvas cross-fades in over the identical PNG while the web charges
+     60–320     charge: the web dims, the hub draws in (anticipation)
+     300–760    hub pulse with a shock ring
+     360–1225   six comets race hub -> node, 65 ms apart clockwise from the top; each spoke lights behind its comet
+     800–1700   each node pops (spring bounce + glow ring) as its comet lands
+     1260–2060  hexagon edges trace bright in sequence clockwise, starting at the top node
+     2060–2460  lock: the whole web flashes and blooms, a tiny scale settle
+     2120–2780  shimmer sweeps diagonally across the tile
+     2400–3080  hexagon and glow ease back to the static mark
+     2650–3200  canvas cross-fades back to the PNG as the web settles; the PNG is what remains */
+  var COMET0 = 360, COMET_GAP = 65, COMET_DUR = 440;
+  var EDGE0 = 1260, EDGE_GAP = 110, EDGE_DUR = 250;
+  function state(t) {
+    var s = {
+      veil: kf(t, [[0, 0], [300, 1], [2650, 1], [3200, 0]]),
+      charge: kf(t, [[0, 0], [60, 0], [320, 1]]),
+      hub: 1 + kf(t, [[0, 0], [120, 0], [300, -0.04], [440, 0.08], [600, -0.015], [780, 0.006], [900, 0]]),
+      shock: prog(t, 330, 820),
+      lock: kf(t, [[0, 0], [2060, 0], [2140, 1], [2460, 0]]),
+      shimmer: prog(t, 2120, 2780),
+      hexBright: kf(t, [[0, 1], [2400, 1], [3060, 0]]),
+      spokes: [], nodes: [], edges: []
+    };
+    for (var i = 0; i < 6; i++) {
+      var x = prog(t, COMET0 + i * COMET_GAP, COMET0 + i * COMET_GAP + COMET_DUR);
+      var p = 0.35 * x + 0.65 * inOut(x);                                  // leaves briskly, lands softly
+      var arrive = COMET0 + i * COMET_GAP + COMET_DUR;
+      s.spokes.push({ p: p, on: x > 0 && t < arrive + 160 ? (t < arrive ? 1 : 1 - (t - arrive) / 160) : 0 });
+      var q = prog(t, arrive - 30, arrive + 560);
+      s.nodes.push({ lit: smooth(prog(t, arrive - 50, arrive + 40)), pop: 1 + 0.3 * spring(q), ring: q > 0 && q < 1 ? q : 0, flash: kf(t, [[0, 0], [arrive - 40, 0], [arrive + 30, 1], [arrive + 420, 0]]) });
+      var e = prog(t, EDGE0 + i * EDGE_GAP, EDGE0 + i * EDGE_GAP + EDGE_DUR);
+      s.edges.push({ p: inOut(e), on: e > 0 && e < 1 ? 1 : 0 });
+    }
+    s.scale = 1 + 0.022 * kf(t, [[0, 0], [2060, 0], [2150, 1], [2300, -0.3], [2460, 0]]);
+    return s;
+  }
+
+  function mix(a, b, m) { return a + (b - a) * m; }
+  function bgAt(y) {
+    var u = clamp(y / 1024, 0, 1), i = u < 0.5 ? 0 : 1, k = (u - BG[i][0]) / 0.5, a = BG[i][1], b = BG[i + 1][1];
+    return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
+  }
+  // White mixed toward the tile colour by m (0 = white, 1 = tile), as a gradient in icon space.
+  function dimStyle(ctx, m) {
+    if (m <= 0.001) return '#ffffff';
+    var g = ctx.createLinearGradient(0, 0, 0, 1024);
+    for (var i = 0; i < 3; i++) {
+      var c = BG[i][1];
+      g.addColorStop(BG[i][0], 'rgb(' + Math.round(mix(255, c[0], m)) + ',' + Math.round(mix(255, c[1], m)) + ',' + Math.round(mix(255, c[2], m)) + ')');
+    }
+    return g;
+  }
+
+  function line(ctx, a, b, u0, u1) {
+    ctx.beginPath();
+    ctx.moveTo(mix(a[0], b[0], u0), mix(a[1], b[1], u0));
+    ctx.lineTo(mix(a[0], b[0], u1), mix(a[1], b[1], u1));
+    ctx.stroke();
+  }
+  function glow(ctx, x, y, r, a, tint) {
+    if (a <= 0.004) return;
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,' + a + ')');
+    g.addColorStop(0.3, 'rgba(' + (tint || '214,238,255') + ',' + (0.55 * a) + ')');
+    g.addColorStop(1, 'rgba(' + (tint || '214,238,255') + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  }
+  function setK(ctx, base, sc) {
+    var k = base.k * sc;
+    ctx.setTransform(k, 0, 0, k, base.x + base.k * C * (1 - sc), base.y + base.k * C * (1 - sc));
+  }
+
+  // The web (hexagon, spokes, nodes, hub) on its own layer, so one drop shadow falls under it as in the SVG.
+  function web(ctx, base, s) {
+    var DIM_SPOKE = 0.62, DIM_NODE = 0.5, HEX_DIM = 0.24, HEX_LIT = 0.97;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    setK(ctx, base, s.scale);
+    ctx.lineCap = 'butt';
+    // Hexagon edges: static .55 white; dimmed while the web charges, traced to near-solid, then eased back.
+    ctx.lineWidth = HW;
+    for (var j = 0; j < 6; j++) {
+      var a = NODES[j], b = NODES[(j + 1) % 6], e = s.edges[j];
+      var dimA = mix(HEX_A, HEX_DIM, s.charge), litA = mix(HEX_A, mix(HEX_LIT, 1, s.lock), s.hexBright);
+      if (s.charge < 0.001 && s.hexBright < 0.001) { ctx.strokeStyle = 'rgba(255,255,255,' + HEX_A + ')'; line(ctx, a, b, 0, 1); continue; }
+      if (e.p > 0) { ctx.strokeStyle = 'rgba(255,255,255,' + litA.toFixed(4) + ')'; line(ctx, a, b, 0, e.p); }
+      if (e.p < 1) { ctx.strokeStyle = 'rgba(255,255,255,' + dimA.toFixed(4) + ')'; line(ctx, a, b, e.p, 1); }
+    }
+    // Spokes: solid white; ahead of each comet still dimmed, behind it lit.
+    ctx.lineWidth = SW;
+    for (var i = 0; i < 6; i++) {
+      var n = NODES[i], sp = s.spokes[i], u = (RH * 0.6 + (LEN - RH * 0.6 - RN * 0.5) * sp.p) / LEN;
+      if (sp.p <= 0) u = 0;
+      if (sp.p >= 1) u = 1;
+      if (u > 0) { ctx.strokeStyle = '#ffffff'; line(ctx, [C, C], n, 0, u); }
+      if (u < 1) { ctx.strokeStyle = dimStyle(ctx, DIM_SPOKE * s.charge); line(ctx, [C, C], n, u, 1); }
+    }
+    // Nodes: dimmed until the signal lands, then a spring pop.
+    for (i = 0; i < 6; i++) {
+      var nd = s.nodes[i];
+      ctx.fillStyle = dimStyle(ctx, DIM_NODE * s.charge * (1 - nd.lit));
+      ctx.beginPath(); ctx.arc(NODES[i][0], NODES[i][1], RN * nd.pop, 0, TAU); ctx.fill();
+    }
+    // Hub: stays lit (it is the source); draws in, then pulses.
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(C, C, RH * s.hub, 0, TAU); ctx.fill();
+  }
+
+  function draw(st, t) {
+    var ctx = st.ctx, base = st.base, s = state(t), W = ctx.canvas.width, H = ctx.canvas.height;
+    var L = st.layer, lc = L.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, W, H);
+    // Tile: the PNG itself (so its rounded edge is exactly the mark's), then the web area repainted with the
+    // tile's own gradient, which is flat there, so the seam is invisible and the web can be redrawn freely.
+    var ok = st.img && st.img.complete && st.img.naturalWidth;
+    if (ok) ctx.drawImage(st.img, 0, 0, W, H);
+    ctx.setTransform(base.k, 0, 0, base.k, base.x, base.y);
+    var g = ctx.createLinearGradient(0, 0, 0, 1024);
+    for (var i = 0; i < 3; i++) { var c = BG[i][1]; g.addColorStop(BG[i][0], 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'); }
+    ctx.fillStyle = g;
+    if (ok) ctx.fillRect(TILE_IN, TILE_IN, 1024 - 2 * TILE_IN, 1024 - 2 * TILE_IN); else ctx.fillRect(0, 0, 1024, 1024);
+    // Light under the web: glows sit on the tile around the shapes, so the white web itself stays crisp.
+    setK(ctx, base, s.scale);
+    glow(ctx, C, C, RH * 2.2, 0.7 * kf(t, [[0, 0], [150, 0], [330, 0.4], [450, 1], [950, 0]]));
+    var heads = [];
+    for (i = 0; i < 6; i++) {
+      var sp = s.spokes[i]; if (!sp.on) continue;
+      var n = NODES[i], dx = (n[0] - C) / LEN, dy = (n[1] - C) / LEN;
+      var r = RH + (LEN - RH - RN * 0.55) * sp.p, hx = C + dx * r, hy = C + dy * r, on = sp.on * smooth(clamp(sp.p * 6, 0, 1));
+      var tail = Math.min(r - RH * 0.7, 160 * Math.sin(Math.PI * clamp(sp.p * 1.1, 0, 1)) + 30);
+      var tg = ctx.createLinearGradient(hx, hy, hx - dx * tail, hy - dy * tail);
+      tg.addColorStop(0, 'rgba(225,243,255,' + (0.75 * on) + ')'); tg.addColorStop(1, 'rgba(225,243,255,0)');
+      ctx.strokeStyle = tg; ctx.lineCap = 'round'; ctx.lineWidth = SW + 26;
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - dx * tail, hy - dy * tail); ctx.stroke();
+      glow(ctx, hx, hy, 80, on);
+      heads.push([hx, hy, on]);
+    }
+    for (i = 0; i < 6; i++) glow(ctx, NODES[i][0], NODES[i][1], RN * 2.4, 0.85 * s.nodes[i].flash);
+    var traces = [];
+    for (i = 0; i < 6; i++) {
+      var e = s.edges[i]; if (!e.on) continue;
+      var a = NODES[i], b = NODES[(i + 1) % 6], ex = mix(a[0], b[0], e.p), ey = mix(a[1], b[1], e.p);
+      var fade = Math.sin(Math.PI * clamp(e.p * 1.2, 0, 1)) * 0.6 + 0.4;
+      glow(ctx, ex, ey, 64, fade);
+      traces.push([ex, ey, fade]);
+    }
+
+    // Web, with the SVG's drop shadow (dy 10, sigma 14, #00245e at 28%). Canvas shadows ignore the transform.
+    web(lc, base, s);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,36,94,' + SH_A + ')'; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 10 * base.k; ctx.shadowBlur = SH_BLUR * base.k;
+    ctx.drawImage(L, 0, 0);
+    ctx.restore();
+    // Lock bloom: the web glows white for a moment.
+    if (s.lock > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = 0.85 * s.lock;
+      ctx.shadowColor = 'rgba(225,242,255,1)'; ctx.shadowBlur = 46 * base.k;
+      ctx.drawImage(L, 0, 0);
+      ctx.restore();
+      ctx.drawImage(L, 0, 0);       // the web again on top, so the bloom only lights the tile around it
+    }
+
+    setK(ctx, base, s.scale);
+    // Hub shock ring.
+    if (s.shock > 0 && s.shock < 1) {
+      var sr = RH * 1.02 + 150 * (1 - Math.pow(1 - s.shock, 2.2)), sa = 0.5 * Math.pow(1 - s.shock, 1.6);
+      ctx.strokeStyle = 'rgba(255,255,255,' + sa + ')'; ctx.lineWidth = 14 * (1 - s.shock) + 3;
+      ctx.beginPath(); ctx.arc(C, C, sr, 0, TAU); ctx.stroke();
+    }
+    // Comet heads: a bright bead a little wider than the spoke.
+    for (i = 0; i < heads.length; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,' + heads[i][2] + ')'; ctx.beginPath(); ctx.arc(heads[i][0], heads[i][1], SW * 0.72, 0, TAU); ctx.fill();
+    }
+    // Node landings: an expanding glow ring.
+    for (i = 0; i < 6; i++) {
+      var nd = s.nodes[i], p = NODES[i];
+      if (nd.ring > 0) {
+        var q = 1 - Math.pow(1 - nd.ring, 2.4);
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.62 * Math.pow(1 - nd.ring, 1.4)) + ')';
+        ctx.lineWidth = 11 * (1 - nd.ring) + 2;
+        ctx.beginPath(); ctx.arc(p[0], p[1], RN * nd.pop + 8 + 58 * q, 0, TAU); ctx.stroke();
+      }
+    }
+    // Hexagon trace heads.
+    for (i = 0; i < traces.length; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.95 * traces[i][2]) + ')'; ctx.beginPath(); ctx.arc(traces[i][0], traces[i][1], HW * 0.78, 0, TAU); ctx.fill();
+    }
+    // Shimmer: a soft diagonal band of light crosses the tile as the web locks.
+    if (s.shimmer > 0 && s.shimmer < 1) {
+      ctx.setTransform(base.k, 0, 0, base.k, base.x, base.y);
+      ctx.save(); ctx.translate(C, C); ctx.rotate(-0.5);
+      var sx = -640 + 1280 * inOut(s.shimmer), amp = Math.sin(Math.PI * s.shimmer);
+      var sg = ctx.createLinearGradient(sx - 150, 0, sx + 150, 0);
+      sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,' + (0.3 * amp) + ')'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sg; ctx.fillRect(sx - 150, -900, 300, 1800);
+      var tl = ctx.createLinearGradient(sx + 168, 0, sx + 196, 0);
+      tl.addColorStop(0, 'rgba(255,255,255,0)'); tl.addColorStop(0.5, 'rgba(255,255,255,' + (0.16 * amp) + ')'); tl.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = tl; ctx.fillRect(sx + 168, -900, 28, 1800);
+      ctx.restore();
+    }
+    // Mask by the PNG's own alpha: nothing leaves the rounded tile.
+    if (st.img && st.img.complete && st.img.naturalWidth) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.drawImage(st.img, 0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    return s;
+  }
+
+  /* ---------- per-icon canvas ---------- */
+  function setup(icon) {
+    var st = icon.__lts, ir = icon.getBoundingClientRect(), size = ir.width || icon.offsetWidth || 0;
+    if (!size) return false;
+    var img = st.img, r = img && img.getBoundingClientRect();
+    var sc = icon.offsetWidth ? icon.offsetWidth / size : 1;
+    var x = 0, y = 0, w = size * sc, h = (ir.height || size) * sc;
+    if (r && r.width > 0) { x = (r.left - ir.left) * sc; y = (r.top - ir.top) * sc; w = r.width * sc; h = r.height * sc; }
+    var small = w < 48, dpr = window.devicePixelRatio || 1;
+    var ratio = small ? (dpr < 2 ? 2 * Math.max(1, Math.round(dpr)) : Math.min(dpr, 4)) : Math.min(dpr, 2);
+    var px = Math.max(1, Math.round(w * ratio));
+    var cv = st.canvas;
+    cv.style.left = x + 'px'; cv.style.top = y + 'px'; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    if (cv.width !== px) { cv.width = px; cv.height = px; }
+    if (!st.layer) st.layer = document.createElement('canvas');
+    if (st.layer.width !== px) { st.layer.width = px; st.layer.height = px; }
+    st.base = { k: px / 1024, x: 0, y: 0 };
+    st.ctx = cv.getContext('2d');
+    return true;
+  }
+
+  function render(icon, t) {
+    var st = icon.__lts, s = draw(st, t);
+    st.canvas.style.opacity = s.veil.toFixed(3);
+  }
+
+  function finish(icon) {
+    var st = icon.__lts;
+    icon.classList.remove('lt-sweep');
+    st.start = 0;
+    if (st.ctx) { st.ctx.setTransform(1, 0, 0, 1, 0, 0); st.ctx.clearRect(0, 0, st.canvas.width, st.canvas.height); }
+    st.canvas.style.opacity = '0';
+  }
+
+  function tick(now) {
+    rafId = 0;
+    for (var i = running.length - 1; i >= 0; i--) {
+      var icon = running[i], t = now - icon.__lts.start;
+      if (!isLight() || t >= DURATION) { running.splice(i, 1); finish(icon); continue; }
+      render(icon, Math.max(0, t));
+    }
+    if (running.length) rafId = requestAnimationFrame(tick);
+  }
+
+  function play(icon) {
+    if (!isLight() || reduce.matches || !icon.__lts) return;
+    if (icon.classList.contains('lt-sweep') || icon.classList.contains('lt-anim')) return;
+    if (!icon.__lts.img.complete || !icon.__lts.img.naturalWidth) return;
+    if (!setup(icon)) return;
+    icon.classList.add('lt-sweep');
+    icon.__lts.start = performance.now();
+    running.push(icon);
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  }
+
+  // For previews and frame capture: stop the clock on one icon and draw it at time t (ms).
+  function seek(icon, t) {
+    if (!icon.__lts) return;
+    var i = running.indexOf(icon);
+    if (i >= 0) running.splice(i, 1);
+    if (!setup(icon)) return;
+    icon.classList.add('lt-sweep');
+    render(icon, clamp(t, 0, DURATION));
+  }
+
+  function attach(icon) {
+    if (icon.__lts || !icon.querySelector('.lt-light')) return;
+    var cv = document.createElement('canvas');
+    cv.className = 'lt-sweep-canvas';
+    cv.setAttribute('aria-hidden', 'true');
+    icon.appendChild(cv);
+    icon.__lts = { canvas: cv, img: icon.querySelector('.lt-light'), start: 0, layer: null };
+    var host = icon.closest('a, button, .brand, .st-about-head') || icon;
+    host.addEventListener('mouseenter', function () { play(icon); });
+    host.addEventListener('focusin', function () { play(icon); });
+  }
+
+  function visible(icon) {
+    if (!icon.offsetParent && getComputedStyle(icon).position !== 'fixed') return false;
+    var r = icon.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < (window.innerHeight || 0) && r.left < (window.innerWidth || 0);
+  }
+  function playVisible(sel) {
+    var list = document.querySelectorAll(sel);
+    for (var i = 0; i < list.length; i++) if (visible(list[i])) play(list[i]);
+  }
+
+  function init() {
+    var icons = document.querySelectorAll('.lt-icon');
+    for (var i = 0; i < icons.length; i++) attach(icons[i]);
+    setTimeout(function () { playVisible('.lt-icon'); }, 500);
+    setInterval(function () {
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
+      playVisible('.ld-brand .lt-icon, .brand-mark .lt-icon');
+    }, REPEAT_MS);
+    // After switching to light, let the flip land, then sweep.
+    var last = isLight();
+    new MutationObserver(function () {
+      var now = isLight();
+      if (now && !last) setTimeout(function () { playVisible('.lt-icon'); }, 980);
+      if (!now) { for (var q = running.length - 1; q >= 0; q--) finish(running[q]); running.length = 0; }
+      last = now;
+    }).observe(root, { attributes: true, attributeFilter: ['data-lattice-theme'] });
+  }
+
+  window.LatticeIconSweep = { play: play, seek: seek, duration: DURATION };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
