@@ -39,10 +39,10 @@ const BUILD = require('./build-version.json');
 const RELEASE_VERSION = BUILD.version;
 const RELEASE_DATE = BUILD.releaseDate;
 const PORT = Number(process.env.PORT || 3000);
-const indexHtml = fs.readFileSync(path.join(__dirname,'index.html'), 'utf8');
+const appHtml = fs.readFileSync(path.join(__dirname,'lattice.html'), 'utf8');
 // The marker is injected only by the real local proxy. Static fixture servers
 // serve the unmarked document and therefore use browser localStorage.
-const localIndexHtml = security.injectToken(indexHtml.replace('<head>', '<head><meta name="lattice-local-backend" content="state-json">'), API_TOKEN);
+const localAppHtml = security.injectToken(appHtml.replace('<head>', '<head><meta name="lattice-local-backend" content="state-json">'), API_TOKEN);
 const providerName = security.providerIndex(catalog);
 const CSP = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`;
 const MAX_BODY = 64 * 1024;
@@ -147,7 +147,9 @@ const server = http.createServer(async (req,res)=>{
     assertLoopback(req);
     const pathname = new URL(req.url, `http://127.0.0.1:${PORT}`).pathname;
     if(req.method==='GET' && pathname==='/health') return json(res,200,{service:'lattice-local',releaseVersion:RELEASE_VERSION,version:RELEASE_VERSION,buildId:BUILD.buildId,status:'ok',launchId:process.env.LATTICE_LAUNCH_ID||null,storageMode:'local-file',legacyAccountArtifact:{present:fs.existsSync(path.join(storage.dataDir,'account.json')),status:'inactive-compatibility-artifact'},implementedSources:catalog.length,urlStatusHosts:probeHosts.length,usernameCatalog:usernameCatalogSummary()});
-    if(req.method==='GET' && (pathname==='/'||pathname==='/index.html')) { res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':CSP}); return res.end(localIndexHtml); }
+    if(req.method==='GET' && (pathname==='/'||pathname==='/lattice.html')) { res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':CSP}); return res.end(localAppHtml); }
+    // The app page was index.html before 0.1.1; old bookmarks redirect to it (query kept, the browser keeps the #fragment).
+    if(req.method==='GET' && pathname==='/index.html') { res.writeHead(301,{'Location':'/lattice.html'+new URL(req.url,`http://127.0.0.1:${PORT}`).search,'Cache-Control':'no-store'}); return res.end(); }
     if(req.method==='GET' && Object.hasOwn(FRONTEND_ASSETS,pathname)) { const rel=FRONTEND_ASSETS[pathname], file=path.join(__dirname,rel); if(!fs.existsSync(file)) return json(res,404,{error:'Asset not found'}); res.writeHead(200,{'Content-Type':rel.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'}); return fs.createReadStream(file).pipe(res); }
     if(req.method==='GET' && pathname==='/local/storage') { const key=new URL(req.url,`http://127.0.0.1:${PORT}`).searchParams.get('key');return json(res,200,{value:storage.get(key)}); }
     if(req.method==='POST' && pathname==='/local/storage') { assertSameOrigin(req);if(!String(req.headers['content-type']||'').toLowerCase().startsWith('application/json'))throw fail(415,'JSON required');let d;try{d=JSON.parse((await body(req,34*1024*1024,clientSignal(req,res))).toString('utf8'));}catch(e){if(e.status)throw e;throw fail(400,'Invalid JSON');}storage.put(d.key,d.value);return json(res,200,{ok:true});}

@@ -16,7 +16,7 @@ const raw = process.env.PORT || filePort;
 if (!/^\d{1,5}$/.test(raw) || Number(raw) < 1 || Number(raw) > 65535) {
  console.error('Invalid port. Edit PORT.txt to contain a number from 1 to 65535.'); process.exit(1);
 }
-for (const name of ['index.html','local-proxy.cjs']) if (!fs.existsSync(path.join(__dirname,name))) {
+for (const name of ['lattice.html','local-proxy.cjs']) if (!fs.existsSync(path.join(__dirname,name))) {
  console.error('Missing '+name+'. Extract the entire ZIP before starting.'); process.exit(1);
 }
 const port = Number(raw), url = 'http://127.0.0.1:'+port+'/', launchId = crypto.randomBytes(24).toString('hex');

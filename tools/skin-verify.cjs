@@ -27,7 +27,7 @@ function freePort() {
   });
   let up = false;
   for (let i = 0; i < 40 && !up; i++) {
-    try { const res = await fetch(`http://127.0.0.1:${port}/index.html`); if (res.ok) up = true; else break; }
+    try { const res = await fetch(`http://127.0.0.1:${port}/lattice.html`); if (res.ok) up = true; else break; }
     catch (_) { await new Promise(r => setTimeout(r, 500)); }
   }
   if (!up) { child.kill(); throw new Error('local-proxy did not come up'); }

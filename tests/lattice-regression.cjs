@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 // Compose actual referenced assets in document order; normalize private state qualifiers
 // solely for historical source-pattern assertions. Browser tests exercise runtime behavior.
-const htmlPath=process.env.LATTICE_HTML||path.join(__dirname,'..','index.html'),html=fs.readFileSync(htmlPath,'utf8').replace(/<script\b[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi, (tag,src)=>{const f=path.resolve(path.dirname(htmlPath),src);return fs.existsSync(f)?fs.readFileSync(f,'utf8'):tag}).replace(/<link\b[^>]*href=["']([^"']+\.css)["'][^>]*>/gi,(tag,href)=>{const f=path.resolve(path.dirname(htmlPath),href);return fs.existsSync(f)?fs.readFileSync(f,'utf8'):tag}).replaceAll('__lattice_env.',''),fixtures=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','dns-states.json'),'utf8'));
+const htmlPath=process.env.LATTICE_HTML||path.join(__dirname,'..','lattice.html'),html=fs.readFileSync(htmlPath,'utf8').replace(/<script\b[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi, (tag,src)=>{const f=path.resolve(path.dirname(htmlPath),src);return fs.existsSync(f)?fs.readFileSync(f,'utf8'):tag}).replace(/<link\b[^>]*href=["']([^"']+\.css)["'][^>]*>/gi,(tag,href)=>{const f=path.resolve(path.dirname(htmlPath),href);return fs.existsSync(f)?fs.readFileSync(f,'utf8'):tag}).replaceAll('__lattice_env.',''),fixtures=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','dns-states.json'),'utf8'));
 function parseMx(data){const t=String(data||'').trim().toLowerCase().split(/\s+/).filter(Boolean),priority=t.length>1&&/^\d+$/.test(t[0])?Number(t[0]):null,raw=priority===null?t.join(' '):t.slice(1).join(' '),isNullMx=priority===0&&raw==='.';return{priority,exchange:isNullMx?'':raw.replace(/\.$/,''),isNullMx}}
 function classifyMx(r){if(!r||![0,3].includes(r.status))return'unavailable';if(r.status===3)return'nxdomain';const x=(r.records||[]).filter(y=>Number(y.type)===15).map(y=>parseMx(y.data));if(x.some(y=>y.isNullMx))return'null_mx';return x.length?'returned':'empty'}
 test('local-only guards and renderer-safe username result remain in shipped code',()=>{const a=html.indexOf('async function ftcPhoneCheck'),b=html.indexOf('async function phone',a),block=html.slice(a,b);assert.ok(block.includes('ctx.options.localOnly'));assert.equal(block.includes('fetch("/session"'), false);assert.match(block,/status\s*=\s*["']not_checked["']/);const e=html.indexOf('async function localExifTool'),eb=html.indexOf('async function image',e),ex=html.slice(e,eb);assert.equal(/fetch\(\s*['"]\/session/.test(ex), false);assert.match(html,/async function probeFetch\(url, signal, ctx\)/);assert.match(html,/catalogScan\s*:\s*\{[\s\S]*?mode\s*:\s*["']not_checked/);assert.match(html,/catalogScan[\s\S]{0,180}typeof r\.data\.local\.catalogScan\s*===\s*["']object/);assert.doesNotMatch(html,/catalogScan\s*:\s*["']Local-only mode; no outbound requests made/)});
@@ -33,12 +33,12 @@ test('data-quality guards require meaningful provider fields',()=>{assert.match(
 
 test('provider-availability wording preserves FTC unknown status',()=>{assert.match(html,/FTC source unavailable/);assert.match(html,/not a negative result|no complaint conclusion can be drawn/);assert.match(html,/FTC source unavailable/);assert.match(html,/not a negative result|no complaint conclusion can be drawn/)});
 
-test('0.1.0 release identity is consistent in exported results and package docs',()=>{
-  assert.match(html,/VERSION = [\"']0\.1\.0[\"']/);
+test('0.1.1 release identity is consistent in exported results and package docs',()=>{
+  assert.match(html,/VERSION = [\"']0\.1\.1[\"']/);
   assert.match(html,/appVersion:\s*VERSION/);
   assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^# Lattice$/m);
-  assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^Version 0\.1\.0\b/m);
-  assert.match(fs.readFileSync(path.join(__dirname,'..','START HERE.txt'),'utf8'),/^LATTICE — VERSION 0\.1\.0$/m);
+  assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^Version 0\.1\.1\b/m);
+  assert.match(fs.readFileSync(path.join(__dirname,'..','START HERE.txt'),'utf8'),/^LATTICE — VERSION 0\.1\.1$/m);
 });
 
 test('modular backend is shipped with catalog, transport and provider modules',()=>{for(const file of ['local-proxy.cjs','server/catalog/registry.cjs','server/request.cjs','server/concurrency.cjs','server/providers.cjs'])assert.ok(fs.existsSync(path.join(__dirname,'..',file)),file);assert.match(fs.readFileSync(path.join(__dirname,'..','local-proxy.cjs'),'utf8'),/source-catalog|implementedSources/);assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'..','local-proxy.cjs'),'utf8'),/console\.log\([^)]*(?:query|body|key|token)/i);});

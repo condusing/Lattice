@@ -1,5 +1,5 @@
 'use strict';
-// Probe harness for the "Deep Dive max mode" review. Serves index.html on
+// Probe harness for the "Deep Dive max mode" review. Serves lattice.html on
 // 127.0.0.1, mocks window.fetch (same pattern as tests/lattice-ui.cjs), and
 // runs three scenarios against the real engine in-page:
 //  A) garbage AAAA data ("12:34:56") — does it become an ip finding?
@@ -18,7 +18,7 @@ const root = path.resolve(__dirname, '..');
   const p = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   const pageErrors = [];
   p.on('pageerror', (e) => pageErrors.push(String((e && e.message) || e)));
-  await p.goto(base + '/index.html', { waitUntil: 'domcontentloaded' });
+  await p.goto(base + '/lattice.html', { waitUntil: 'domcontentloaded' });
 
   const out = await p.evaluate(async () => {
     const calls = { proxy: [], githubKaylee: 0, holehe: 0, wmnCatalog: 0 };

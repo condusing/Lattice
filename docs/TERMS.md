@@ -12,7 +12,7 @@ Lattice has no user accounts, sends no telemetry and has no Lattice-operated ser
 
 ## 2. License
 
-Lattice is free software. It is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). Bundled third-party components keep their own licenses, listed in THIRD_PARTY_NOTICES.txt. These Terms govern how you use Lattice. They do not restrict any right the license grants you to use, copy, modify or distribute the source code. If these Terms and the license conflict on a question of copying, modifying or distributing the code, the license wins.
+Lattice is free software. It is dual-licensed under Apache-2.0 OR GPL-3.0-only, at your option (see LICENSE). Bundled third-party components keep their own licenses, listed in THIRD_PARTY_NOTICES.txt. These Terms govern how you use Lattice. They do not restrict any right the license grants you to use, copy, modify or distribute the source code. If these Terms and the license conflict on a question of copying, modifying or distributing the code, the license wins.
 
 ## 3. Who may use Lattice
 

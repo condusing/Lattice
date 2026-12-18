@@ -1,9 +1,9 @@
 'use strict';
 // Renders docs/TERMS.md and docs/PRIVACY.md into the #terms and #privacy pages
-// of index.html (between the legal:start and legal:end markers), so the app
+// of lattice.html (between the legal:start and legal:end markers), so the app
 // and the docs always carry the same text.
-// Usage: node tools/build-legal.cjs        (rewrites index.html)
-//        node tools/build-legal.cjs --check (exit 1 if index.html is stale)
+// Usage: node tools/build-legal.cjs        (rewrites lattice.html)
+//        node tools/build-legal.cjs --check (exit 1 if lattice.html is stale)
 const fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..');
 const PAGES = [['terms', 'docs/TERMS.md'], ['privacy', 'docs/PRIVACY.md']];
@@ -67,13 +67,13 @@ function build() {
 
 function apply(html) {
   const re = /<!-- legal:start[\s\S]*?<!-- legal:end -->/;
-  if (!re.test(html)) throw new Error('index.html has no legal:start/legal:end markers');
+  if (!re.test(html)) throw new Error('lattice.html has no legal:start/legal:end markers');
   return html.replace(re, () => build());
 }
 
 if (require.main === module) {
-  const file = path.join(root, 'index.html'), html = fs.readFileSync(file, 'utf8'), next = apply(html);
-  if (process.argv.includes('--check')) { if (next !== html) { console.error('index.html legal pages are stale; run node tools/build-legal.cjs'); process.exit(1); } console.log('legal pages up to date'); }
+  const file = path.join(root, 'lattice.html'), html = fs.readFileSync(file, 'utf8'), next = apply(html);
+  if (process.argv.includes('--check')) { if (next !== html) { console.error('lattice.html legal pages are stale; run node tools/build-legal.cjs'); process.exit(1); } console.log('legal pages up to date'); }
   else { fs.writeFileSync(file, next); console.log('legal pages written'); }
 }
 module.exports = { render, build, apply };

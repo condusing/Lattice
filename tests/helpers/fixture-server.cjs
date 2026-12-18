@@ -4,12 +4,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const assets = require('../../server/frontend-assets.cjs');
-const files = { '/': 'index.html', '/index.html': 'index.html', ...assets };
+const files = { '/': 'lattice.html', '/lattice.html': 'lattice.html', ...assets };
 const storage = new Map();
 module.exports = function fixtureServer(req, res) {
   const requestUrl = new URL(req.url, 'http://localhost');
   const pathname = requestUrl.pathname;
-  if (pathname === '/index.html' && requestUrl.searchParams.get('reset') === '1') {
+  // Old bookmarks: /index.html redirects to the renamed app page, like the real proxy.
+  if (pathname === '/index.html') {
+    res.writeHead(301, { Location: '/lattice.html' + requestUrl.search, 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+  if (pathname === '/lattice.html' && requestUrl.searchParams.get('reset') === '1') {
     storage.clear();
   }
   if (pathname === '/local/storage') {
@@ -45,7 +50,7 @@ module.exports = function fixtureServer(req, res) {
   // Provider-behavior tests can opt into the same capability marker that the
   // real loopback proxy injects. The fixture still never makes outbound
   // requests; individual tests stub /proxy and provider routes in-page.
-  if (requestUrl.searchParams.get('local') === '1' && rel === 'index.html') {
+  if (requestUrl.searchParams.get('local') === '1' && rel === 'lattice.html') {
     const html = fs.readFileSync(path.join(root, rel), 'utf8')
       .replace('<head>', '<head><meta name="lattice-local-backend" content="state-json">');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

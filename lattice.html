@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="en"><head>
-<!-- Bundled third-party notices:
+<!-- Lattice. Copyright 2026 the Lattice developers.
+SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-only
+Lattice is dual-licensed under Apache-2.0 OR GPL-3.0-only, at your option
+(see LICENSE, LICENSE-APACHE, LICENSE-GPL and NOTICE).
+
+Third-party notices. The components below are bundled with Lattice and keep
+their own licenses; they are not Lattice's license. See THIRD_PARTY_NOTICES.txt
+and the licenses/ directory.
+
+Third-party component: exifr (frontend/vendor), used under the MIT License:
 MIT License
 
 Copyright (c) 2020 Mike Kovařík, Mutiny.cz
@@ -22,6 +31,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Third-party component: libphonenumber-js (frontend/vendor), used under the MIT License:
 (The MIT License)
 
 Copyright (c) 2016 @catamphetamine <purecatamphetamine@gmail.com>
@@ -258,7 +269,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li>Open the folder you extracted.</li>
 <li>Windows: double-click <code>start.bat</code>. A console window titled <b>Lattice - Local Windows server</b> opens. macOS or Linux: open a terminal in the folder and run <code>./start.sh</code> (or <code>sh start.sh</code>). On any system, <code>node launch.cjs</code> starts Lattice without the Holehe setup.</li>
 <li>The launcher checks for Node.js, then runs the Holehe setup (<code>install-holehe.bat</code> or <code>install-holehe.sh</code>). If Python is missing, it prints a warning and continues without Holehe.</li>
-<li>The console prints <code>Starting Lattice 0.1.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
+<li>The console prints <code>Starting Lattice 0.1.1 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
 <li>Your browser opens to that address. If it does not open, copy the address from the console or terminal into your browser.</li>
 <li>Keep the console window or terminal open while you use Lattice. Closing it stops the local server.</li>
 </ol>
@@ -1124,7 +1135,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <tbody>
 <tr><td><code>ERROR: Node.js was not found.</code></td><td>Install Node.js 20 or newer from <code>nodejs.org</code>, then start Lattice again. On a managed computer, ask your administrator.</td></tr>
 <tr><td><code>ERROR: Node.js 20 or newer is required.</code></td><td>Update Node.js, then start Lattice again.</td></tr>
-<tr><td><code>ERROR: launch.cjs was not found.</code> or <code>Missing index.html</code></td><td>Extract the entire ZIP, then start from the extracted folder.</td></tr>
+<tr><td><code>ERROR: launch.cjs was not found.</code> or <code>Missing lattice.html</code></td><td>Extract the entire ZIP, then start from the extracted folder.</td></tr>
 <tr><td><code>Could not read PORT.txt.</code></td><td>Extract all files from the ZIP again.</td></tr>
 <tr><td><code>Invalid port.</code></td><td>Edit <code>PORT.txt</code> so it contains only a number from 1 to 65535.</td></tr>
 <tr><td><code>Server did not start. If the port is in use, edit PORT.txt and try again.</code></td><td>Another program uses the port. Stop Lattice, change the number in <code>PORT.txt</code>, such as to 3001, and start again.</td></tr>
@@ -1136,7 +1147,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <p>Copy the address the console prints, such as <code>http://127.0.0.1:3000/</code>, into your browser.</p>
 
 <h3>The rail says Browser mode</h3>
-<p>You opened <code>index.html</code> directly instead of through <code>start.bat</code> or <code>start.sh</code>. In this mode, API keys, AI summaries, the username catalogs, Holehe, ExifTool and the FTC check are unavailable, and some providers block requests. Close the page, start Lattice with <code>start.bat</code> (Windows) or <code>./start.sh</code> (macOS, Linux), and use the address it opens.</p>
+<p>You opened <code>lattice.html</code> directly instead of through <code>start.bat</code> or <code>start.sh</code>. In this mode, API keys, AI summaries, the username catalogs, Holehe, ExifTool and the FTC check are unavailable, and some providers block requests. Close the page, start Lattice with <code>start.bat</code> (Windows) or <code>./start.sh</code> (macOS, Linux), and use the address it opens.</p>
 
 <h3>Holehe doesn't run</h3>
 <ul>
@@ -1189,7 +1200,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <p>Lattice is software that you download and run on your own computer. It starts a small server that listens only on your own machine (loopback) and opens the workbench in your browser. You enter an identifier, such as a username, email address, phone number, domain, IP address, wallet address or image, and Lattice queries public sources and third-party providers for you and shows what each one returned.</p>
 <p>Lattice has no user accounts, sends no telemetry and has no Lattice-operated servers. We do not receive, host or process your lookups, results, history, cases or API keys. Everything Lattice stores, it stores on your device. See the <a href="#privacy">Privacy Policy</a> for details.</p>
 <h2 id="terms-license">2. License</h2>
-<p>Lattice is free software. It is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). Bundled third-party components keep their own licenses, listed in THIRD_PARTY_NOTICES.txt. These Terms govern how you use Lattice. They do not restrict any right the license grants you to use, copy, modify or distribute the source code. If these Terms and the license conflict on a question of copying, modifying or distributing the code, the license wins.</p>
+<p>Lattice is free software. It is dual-licensed under Apache-2.0 OR GPL-3.0-only, at your option (see LICENSE). Bundled third-party components keep their own licenses, listed in THIRD_PARTY_NOTICES.txt. These Terms govern how you use Lattice. They do not restrict any right the license grants you to use, copy, modify or distribute the source code. If these Terms and the license conflict on a question of copying, modifying or distributing the code, the license wins.</p>
 <h2 id="terms-who-may-use-lattice">3. Who may use Lattice</h2>
 <p>You must be at least 18 years old, or the age of majority where you live if that is higher, and able to form a binding agreement. If you use Lattice for an organisation, you confirm that you are authorised to accept these Terms for it, and &quot;you&quot; includes that organisation.</p>
 <h2 id="terms-acceptable-use">4. Acceptable use</h2>
@@ -1225,7 +1236,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <p>We may update these Terms. The current version and its effective date are published with Lattice, in docs/TERMS.md and on the Terms page in the app. If a change is material, we will say so in the release notes. Continuing to use Lattice after a change takes effect means you accept the updated Terms.</p>
 <h2 id="terms-contact">17. Contact</h2>
 <p>Questions about these Terms: <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a>.</p></div></article>
-<article class="lp-page" id="privacy-page" data-legal-page="privacy" aria-labelledby="privacy-title" hidden><header class="lp-head"><p class="ld-eyebrow">Legal</p><h1 id="privacy-title">Lattice Privacy Policy</h1><p class="lp-meta">Effective date: 17 December 2026</p></header><nav class="lp-toc" aria-label="On this page"><ol><li><a href="#privacy-the-short-version">The short version</a></li><li><a href="#privacy-information-we-collect">Information we collect</a></li><li><a href="#privacy-what-happens-when-you-run-a-lookup">What happens when you run a lookup</a></li><li><a href="#privacy-api-keys">API keys</a></li><li><a href="#privacy-information-stored-on-your-device">Information stored on your device</a></li><li><a href="#privacy-deleting-your-data">Deleting your data</a></li><li><a href="#privacy-security">Security</a></li><li><a href="#privacy-children">Children</a></li><li><a href="#privacy-your-rights">Your rights</a></li><li><a href="#privacy-contacting-us">Contacting us</a></li><li><a href="#privacy-changes-to-this-policy">Changes to this policy</a></li><li><a href="#privacy-contact">Contact</a></li></ol></nav><div class="lp-body"><p>This Privacy Policy explains how Lattice, a public-source research workbench provided by the Lattice developers (&quot;we&quot;, &quot;us&quot;), handles information. Lattice is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). It runs locally on your own computer.</p>
+<article class="lp-page" id="privacy-page" data-legal-page="privacy" aria-labelledby="privacy-title" hidden><header class="lp-head"><p class="ld-eyebrow">Legal</p><h1 id="privacy-title">Lattice Privacy Policy</h1><p class="lp-meta">Effective date: 17 December 2026</p></header><nav class="lp-toc" aria-label="On this page"><ol><li><a href="#privacy-the-short-version">The short version</a></li><li><a href="#privacy-information-we-collect">Information we collect</a></li><li><a href="#privacy-what-happens-when-you-run-a-lookup">What happens when you run a lookup</a></li><li><a href="#privacy-api-keys">API keys</a></li><li><a href="#privacy-information-stored-on-your-device">Information stored on your device</a></li><li><a href="#privacy-deleting-your-data">Deleting your data</a></li><li><a href="#privacy-security">Security</a></li><li><a href="#privacy-children">Children</a></li><li><a href="#privacy-your-rights">Your rights</a></li><li><a href="#privacy-contacting-us">Contacting us</a></li><li><a href="#privacy-changes-to-this-policy">Changes to this policy</a></li><li><a href="#privacy-contact">Contact</a></li></ol></nav><div class="lp-body"><p>This Privacy Policy explains how Lattice, a public-source research workbench provided by the Lattice developers (&quot;we&quot;, &quot;us&quot;), handles information. Lattice is dual-licensed under Apache-2.0 OR GPL-3.0-only, at your option (see LICENSE). It runs locally on your own computer.</p>
 <h2 id="privacy-the-short-version">1. The short version</h2>
 <ul><li>Lattice runs on your computer. There is no Lattice account, no Lattice cloud and no Lattice server.</li><li>We collect nothing. Lattice sends no telemetry, analytics, crash reports or usage data to us, and we never see your lookups, results, history, cases or API keys.</li><li>When you run a lookup, your computer sends the identifier directly to the third-party providers listed for that module. Those providers have their own terms and privacy policies and may log your queries and your IP address.</li><li>What Lattice stores (history, cases, settings and, if you choose, API keys) stays on your device, and you can delete it at any time.</li></ul>
 <h2 id="privacy-information-we-collect">2. Information we collect</h2>
@@ -1375,7 +1386,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <a class="st-row st-link" href="#privacy" data-settings-nav><span class="st-row-text"><b>Privacy Policy</b></span><span class="st-chev" aria-hidden="true">›</span></a>
 <a class="st-row st-link" href="mailto:latticetechsupport@gmail.com"><span class="st-row-text"><b>Contact</b><small>latticetechsupport@gmail.com</small></span><span class="st-chev" aria-hidden="true">›</span></a>
 </div>
-<p class="settings-muted st-foot-note">Lattice is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). Results are provider reports, not verified facts.</p>
+<p class="settings-muted st-foot-note">Lattice is dual-licensed under Apache-2.0 OR GPL-3.0-only, at your option (see LICENSE). Results are provider reports, not verified facts.</p>
 </section>
 </div></div>
 <div class="dialog-actions"><button type="button" class="secondary" id="settings-clear">Remove all keys</button><button type="submit" class="primary">Save</button></div>

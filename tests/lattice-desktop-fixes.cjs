@@ -27,7 +27,7 @@ test('only a run without an error folds the form', () => {
 });
 
 test('every lookup run folds into the summary bar; module choice and New lookup reopen the form', () => {
-  const lookup = read('frontend/workbench/lookup.js'), renderer = read('frontend/workbench/result-renderer.js'), html = read('index.html');
+  const lookup = read('frontend/workbench/lookup.js'), renderer = read('frontend/workbench/result-renderer.js'), html = read('lattice.html');
   assert.match(lookup, /__lattice_env\.collapseToResults\?\.\(result, val\)/, 'one shared submit path covers all eight modules');
   assert.match(renderer, /expandSearch\?\.\(\)/);
   const assets = require('../server/frontend-assets.cjs');
@@ -108,7 +108,7 @@ test('Risk Intelligence and Cases come right after Findings in the sidebar Revie
 });
 
 test('landing Guide and FAQ describe Windows, macOS and Linux starts without overclaiming testing', () => {
-  const html = read('index.html');
+  const html = read('lattice.html');
   assert.doesNotMatch(html, /packaged for Windows|A Windows PC|no macOS or Linux launcher|ships as a Windows package/);
   const faq = html.slice(html.indexOf('Does Lattice run on a Mac or Linux?'), html.indexOf('What is Holehe, and how do I install it?'));
   assert.match(faq, /start\.bat/); assert.match(faq, /\.\/start\.sh/); assert.match(faq, /node launch\.cjs/); assert.match(faq, /Node\.js 20 or newer/);
@@ -123,7 +123,7 @@ test('landing Guide and FAQ describe Windows, macOS and Linux starts without ove
 });
 
 test('the status dot is gone from markup, styles and scripts; the mode text labels stay', () => {
-  const html = read('index.html');
+  const html = read('lattice.html');
   assert.doesNotMatch(html, /class="(?:live|mode|status)-dot"/);
   assert.match(html, /<b id="mode-title">Browser mode<\/b>/);
   assert.match(html, /<span id="mode-top">Browser mode<\/span>/);
@@ -138,7 +138,7 @@ test('the status dot is gone from markup, styles and scripts; the mode text labe
 });
 
 test('loading uses a pulsing indicator, never a spinning circle, and stops for reduced motion', () => {
-  const html = read('index.html');
+  const html = read('lattice.html');
   assert.doesNotMatch(html, /class="spinner"/);
   assert.match(html, /<span class="pulse-indicator" aria-hidden="true"><i><\/i><i><\/i><i><\/i><\/span>/);
   const css = ['base-layout', 'product-workspace', 'workbench', 'theme', 'results'].map((n) => read('frontend/styles/' + n + '.css')).join('\n');

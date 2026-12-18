@@ -21,7 +21,7 @@ const SHOT = path.join(process.env.TEMP || ROOT, 'lattice-person-live.png');
   let up = false;
   for (let i = 0; i < 40 && !up; i++) {
     try {
-      const res = await fetch(baseUrl + '/index.html');
+      const res = await fetch(baseUrl + '/lattice.html');
       if (res.ok) up = true; else break;
     } catch (_) { await new Promise(r => setTimeout(r, 500)); }
   }
@@ -33,7 +33,7 @@ const SHOT = path.join(process.env.TEMP || ROOT, 'lattice-person-live.png');
   p.on('pageerror', e => errors.push(String(e)));
 
   const reveal = async () => {
-    await p.goto(baseUrl + '/index.html', { waitUntil: 'domcontentloaded' });
+    await p.goto(baseUrl + '/lattice.html', { waitUntil: 'domcontentloaded' });
     for (let i = 0; i < 6; i++) {
       try { await p.getByRole('link', { name: /Open workbench/ }).click({ force: true, timeout: 2500 }); } catch (_) {}
       try { await p.locator('#module-nav').waitFor({ state: 'visible', timeout: 2500 }); break; } catch (_) {}

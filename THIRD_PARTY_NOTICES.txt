@@ -1,6 +1,6 @@
 # Third-party notices
 
-Lattice's own code is dual-licensed under the Apache License 2.0 or the GNU GPL v3, at your option (see LICENSE, LICENSE-APACHE, LICENSE-GPL and NOTICE). Bundled components keep their own licenses. Full texts are in `licenses/`.
+Lattice's own code is dual-licensed under the Apache License 2.0 or the GNU GPL v3 only, at your option (SPDX: `Apache-2.0 OR GPL-3.0-only`; see LICENSE, LICENSE-APACHE, LICENSE-GPL and NOTICE). Bundled third-party components keep their own licenses; the MIT, BSD, CC BY-SA and GPL entries below are those components' licenses, not Lattice's. Full texts are in `licenses/`.
 
 | Component | Where | License |
 | --- | --- | --- |

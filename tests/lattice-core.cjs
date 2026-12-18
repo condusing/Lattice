@@ -173,7 +173,7 @@ test('case annotations accept typed entities and reject unknown types', () => {
 });
 
 test('Local-only mode is removed from the UI; lookups always run online', () => {
-  const html = read('index.html'), lookup = read('frontend/workbench/lookup.js'), settings = read('frontend/workbench/settings.js');
+  const html = read('lattice.html'), lookup = read('frontend/workbench/lookup.js'), settings = read('frontend/workbench/settings.js');
   assert.doesNotMatch(html, /id="opt-local-only"/);
   assert.doesNotMatch(html, /id="settings-local-only"/);
   assert.match(lookup, /const localOnly = false;/);
@@ -183,7 +183,7 @@ test('Local-only mode is removed from the UI; lookups always run online', () => 
 });
 
 test('BYOK settings cover every key field with grouping, masking, per-key removal and opt-in persistence', () => {
-  const html = read('index.html'), settings = read('frontend/workbench/settings.js');
+  const html = read('lattice.html'), settings = read('frontend/workbench/settings.js');
   for (const id of ['settings-tab-keys', 'settings-tab-network', 'settings-tab-appearance', 'settings-tab-about', 'key-list', 'remember-keys', 'byok-filter', 'byok-import', 'byok-export', 'provider-test-btn', 'settings-clear']) assert.match(html, new RegExp('id="' + id + '"'), id);
   const fields = [...settings.matchAll(/\["([a-z]+)", "[^"]+"\],?\n/g)].map((m) => m[1]);
   assert.equal(fields.length, 14);
@@ -198,7 +198,7 @@ test('BYOK settings cover every key field with grouping, masking, per-key remova
 test('hard constraint: no stealer-log or raw credential access is requested or retained', () => {
   const files = [];
   const walk = (d) => { for (const f of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!['node_modules', 'vendor', 'tests', '.lattice-holehe'].includes(f.name)) walk(p); } else if (/\.(c?js|html)$/.test(f.name)) files.push(p); } };
-  walk('frontend'); walk('server'); walk('shared'); files.push('index.html', 'local-proxy.cjs');
+  walk('frontend'); walk('server'); walk('shared'); files.push('lattice.html', 'local-proxy.cjs');
   for (const f of files) {
     const s = read(f);
     assert.doesNotMatch(s, /include_stealer_logs:\s*true/, f);
@@ -213,7 +213,7 @@ test('hard constraint: no stealer-log or raw credential access is requested or r
 });
 
 test('new assets are allowlisted and loaded; the neon console skin is gone', () => {
-  const assets = require('../server/frontend-assets.cjs'), html = read('index.html');
+  const assets = require('../server/frontend-assets.cjs'), html = read('lattice.html');
   for (const f of ['frontend/graph/entity-graph.js', 'frontend/styles/workbench.css', 'frontend/styles/graph.css', 'frontend/styles/landing.css']) {
     assert.equal(assets['/' + f], f); assert.ok(fs.existsSync(path.join(root, f)), f); assert.ok(html.includes('"' + f + '"'), f + ' referenced');
   }
@@ -233,7 +233,7 @@ test('project root holds no stale version logs and README links only to files th
 });
 
 test('Risk Intelligence: renamed view, tiers, categories cover every rule, profiles', () => {
-  const model = read('frontend/insights/risk-model.js'), view = read('frontend/insights/risk-view.js'), nav = read('frontend/insights/navigation.js'), html = read('index.html');
+  const model = read('frontend/insights/risk-model.js'), view = read('frontend/insights/risk-view.js'), nav = read('frontend/insights/navigation.js'), html = read('lattice.html');
   assert.match(nav, /navButton\("Risk Intelligence",\s*"risk"\)/);
   assert.doesNotMatch(nav + read('frontend/insights/insight-ui.js') + html, /Risk Score/);
   assert.match(html, /frontend\/styles\/risk-intelligence\.css/);

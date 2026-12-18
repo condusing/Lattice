@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),net=require('node:net'),{spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..'), assets=require('../server/frontend-assets.cjs');
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const html=fs.readFileSync(path.join(root,'lattice.html'),'utf8');
 test('document references exactly the explicitly listed assets, in bootstrap order',()=>{
   const refs=[...html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["'][^>]*>/gi)].map(x=>'/'+x[1].replace(/^\.\//,'').replace(/^\//,''));
   const frontend=refs.filter(x=>x.startsWith('/frontend/'));

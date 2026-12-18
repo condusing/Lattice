@@ -12,7 +12,7 @@ test('docs/TERMS.md and docs/PRIVACY.md cover the required terms', () => {
   for (const doc of [terms, privacy]) {
     assert.match(doc, /Effective date: 17 December 2026/);
     assert.match(doc, /the Lattice developers/);
-    assert.match(doc, /dual-licensed under Apache-2\.0 or GPL-3\.0, at your option \(see LICENSE\)/);
+    assert.match(doc, /dual-licensed under Apache-2\.0 OR GPL-3\.0-only, at your option \(see LICENSE\)/);
     assert.ok(doc.includes(CONTACT));
     // IPv4 dotted quads (for example 127.0.0.1) are addresses, not versions.
     const noIps = doc.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '<ip>');
@@ -33,8 +33,8 @@ test('docs/TERMS.md and docs/PRIVACY.md cover the required terms', () => {
 
 test('the in-app #terms and #privacy pages are generated from the docs and routed by the landing shell', () => {
   const { apply, render } = require('../tools/build-legal.cjs');
-  const html = read('index.html');
-  assert.equal(apply(html), html, 'index.html legal pages are stale; run node tools/build-legal.cjs');
+  const html = read('lattice.html');
+  assert.equal(apply(html), html, 'lattice.html legal pages are stale; run node tools/build-legal.cjs');
   assert.match(html, /<main id="legal" class="lp" hidden>/);
   assert.match(html, /data-legal-page="terms"/);
   assert.match(html, /data-legal-page="privacy"/);
@@ -57,13 +57,43 @@ test('the in-app #terms and #privacy pages are generated from the docs and route
 });
 
 test('every contact address in the app and docs is the support address', () => {
-  const files = ['index.html', 'README.md', '.github/SECURITY.md', '.github/CONTRIBUTING.md', 'docs/TERMS.md', 'docs/PRIVACY.md', 'frontend/landing/landing.js', 'frontend/workbench/settings.js'];
+  const files = ['lattice.html', 'README.md', '.github/SECURITY.md', '.github/CONTRIBUTING.md', 'docs/TERMS.md', 'docs/PRIVACY.md', 'frontend/landing/landing.js', 'frontend/workbench/settings.js'];
   for (const f of files) assert.doesNotMatch(read(f), /OsintEngine/i, f);
-  const html = read('index.html');
+  const html = read('lattice.html');
   const mails = [...html.matchAll(/href="mailto:([^"?]+)/g)].map((m) => m[1]);
   assert.ok(mails.length >= 5);
   assert.deepEqual([...new Set(mails)], [CONTACT]);
   for (const f of ['README.md', '.github/SECURITY.md', '.github/CONTRIBUTING.md']) assert.ok(read(f).includes(CONTACT), f);
   // Only README.md sits at the root; the legal docs live in docs/.
   assert.deepEqual(fs.readdirSync(root).filter((f) => /\.md$/i.test(f)), ['README.md']);
+});
+
+test('lattice.html never claims Lattice is MIT; MIT appears only as labelled third-party notices', () => {
+  assert.ok(!fs.existsSync(path.join(root, 'index.html')), 'the app page is lattice.html; index.html is gone');
+  const html = read('lattice.html');
+  // The first license statement in the page is Lattice's own.
+  const head = html.slice(0, html.indexOf('-->'));
+  assert.match(head, /^<!doctype html>\s*<html[^>]*><head>\s*<!-- Lattice\. Copyright 2026 the Lattice developers\.\nSPDX-License-Identifier: Apache-2\.0 OR GPL-3\.0-only\n/);
+  assert.ok(head.indexOf('Apache-2.0 OR GPL-3.0-only') < head.indexOf('MIT'), 'Lattice license comes before any third-party MIT text');
+  // Every MIT license text is introduced by a "Third-party component: <name>" label.
+  const mitBlocks = [...html.matchAll(/^(?:MIT License|\(The MIT License\))$/gm)];
+  assert.equal(mitBlocks.length, 2);
+  for (const m of mitBlocks) {
+    const before = html.slice(0, m.index).trimEnd().split('\n').pop();
+    assert.match(before, /^Third-party component: (exifr|libphonenumber-js) \(frontend\/vendor\), used under the MIT License:$/, before);
+  }
+  // No sentence anywhere in the page attributes MIT to Lattice itself.
+  const flat = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.doesNotMatch(flat, /Lattice[^.]{0,80}\b(?:is|are|under|licensed)[^.]{0,40}\bMIT\b/i);
+  assert.doesNotMatch(flat, /\bMIT[- ]licensed\b/i);
+  assert.doesNotMatch(html, /SPDX-License-Identifier: MIT\b/);
+  // The visible license lines name the dual license exactly.
+  assert.match(html, /dual-licensed under Apache-2\.0 OR GPL-3\.0-only, at your option \(see LICENSE\)\. Results/);
+  assert.match(read('frontend/workbench/settings.js'), /\["License", "Apache-2\.0 OR GPL-3\.0-only"\]/);
+  assert.doesNotMatch(read('frontend/workbench/settings.js'), /"MIT"/);
+  // Third-party MIT notices outside the page are worded as third-party.
+  assert.match(read('NOTICE'), /Soxoj, a third-party component used under the MIT License/);
+  assert.match(read('THIRD_PARTY_NOTICES.txt'), /not Lattice's/);
+  for (const f of ['README.md', 'LICENSE', 'NOTICE', 'docs/TERMS.md', 'docs/PRIVACY.md', '.github/CONTRIBUTING.md'])
+    assert.doesNotMatch(read(f), /Lattice[^.\n]{0,60}\bMIT\b/, f);
 });

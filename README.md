@@ -1,10 +1,10 @@
 # Lattice
 
-Version 0.1.0 · Apache-2.0 OR GPL-3.0-only
+Version 0.1.1 · Apache-2.0 OR GPL-3.0-only
 
 ![Lattice demo: a lookup, its entity graph, Add to case, and the case workspace graph](docs/demo.gif)
 
-Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.1.0`; exported results carry `appVersion: 0.1.0`.
+Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.1.1`; exported results carry `appVersion: 0.1.1`.
 
 | Light | Dark | Case graph |
 |---|---|---|
@@ -140,7 +140,7 @@ This release was built and tested on Linux (including `start.sh` and `install-ho
 
 - `start.bat` / `start.sh`, `install-holehe.bat` / `install-holehe.sh`, `launch.cjs` — launchers for Windows and macOS/Linux and the cross-platform Node launcher they call.
 - `docs/` — README demo GIF and screenshots (example data only).
-- `index.html` — entry markup and ordered classic asset references (no build step).
+- `lattice.html` — entry markup and ordered classic asset references (no build step).
 - `frontend/` — styles, lookup modules (`modules/`), engine, workbench, Insights, features, providers, catalog, entity graph (`graph/entity-graph.js`) and browser vendor libraries.
 - `server/frontend-assets.cjs` — exact frontend asset allowlist.
 - `local-proxy.cjs` — loopback server, route guards, `/probe-page`, `/rdap-domain`, `/wmn-*`, `/integrated-*`, `/holehe-check` routes.

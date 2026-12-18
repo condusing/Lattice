@@ -307,7 +307,7 @@
       ["Version", String(window.LatticeEngine?.version || __lattice_env.VERSION)],
       ["Mode", __lattice_env.isLocal ? "Local server (state.json)" : "Browser file mode"],
       ["Keys set", String(__lattice_env.fields.filter(([id]) => __lattice_env.keys[id]).length) + " of " + __lattice_env.fields.length],
-      ["License", "Apache-2.0 or GPL-3.0"],
+      ["License", "Apache-2.0 OR GPL-3.0-only"],
     ];
     for (const [k, v] of rows) dl.append(__lattice_env.node("dt", null, k), __lattice_env.node("dd", null, v));
   };

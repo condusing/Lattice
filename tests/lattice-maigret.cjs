@@ -5,7 +5,7 @@ test('Maigret adapted entries are attributed, present, constrained and do not ma
 test('URL-status candidates use the configurable six-point default, not identity proof',async()=>{
   const {chromium}=require('playwright'),{pathToFileURL}=require('node:url');
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
-  try {const p=await browser.newPage();await p.goto(pathToFileURL(path.join(__dirname,'../index.html')).href+'#workbench');
+  try {const p=await browser.newPage();await p.goto(pathToFileURL(path.join(__dirname,'../lattice.html')).href+'#workbench');
     const score=()=>p.evaluate(()=>window.LatticeInsights.scoreRaw({source:'username',data:{local:{catalogScan:{candidateMatches:[{site:'Synthetic'}]}},sources:[{name:'GitHub',status:'ok',data:{login:'synthetic'}}]}}));
     let r=await score();assert.equal(r.score,6);assert.ok(r.hits.some(x=>x.id==='username-url-catalog-candidate'&&x.points===6));
     await p.evaluate(()=>localStorage.setItem('lattice.riskRules.v1',JSON.stringify({'username-url-catalog-candidate':{enabled:false,points:6}})));await p.reload();r=await score();assert.equal(r.scored,false);assert.ok(!r.hits.some(x=>x.id==='username-url-catalog-candidate'));

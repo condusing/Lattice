@@ -14,7 +14,7 @@ const SHOT_DIR = process.env.TEMP || ROOT;
 
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const p = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  await p.goto(base + '/index.html', { waitUntil: 'domcontentloaded' });
+  await p.goto(base + '/lattice.html', { waitUntil: 'domcontentloaded' });
   for (let i = 0; i < 6; i++) {
     try { await p.getByRole('link', { name: /Open workbench/ }).click({ force: true, timeout: 2500 }); } catch (_) {}
     try { await p.locator('#module-nav').waitFor({ state: 'visible', timeout: 2500 }); break; } catch (_) {}

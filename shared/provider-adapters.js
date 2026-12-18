@@ -161,7 +161,7 @@
   function adapterForName(name) { return byName.get(String(name || '').toLowerCase()) || null; }
   function buildReddit(username) {
     const value = String(username || '');
-    return { id: 'username.reddit', url: 'https://www.reddit.com/user/' + encodeURIComponent(value) + '/about.json', method: 'GET', headers: { Accept: 'application/json', 'User-Agent': 'Lattice-RedditAdapter/0.1.0 (local research workbench)' }, body: null };
+    return { id: 'username.reddit', url: 'https://www.reddit.com/user/' + encodeURIComponent(value) + '/about.json', method: 'GET', headers: { Accept: 'application/json', 'User-Agent': 'Lattice-RedditAdapter/0.1.1 (local research workbench)' }, body: null };
   }
   function buildRoblox(usernames, excludeBannedUsers = true) {
     const values = Array.isArray(usernames) ? usernames : [usernames];

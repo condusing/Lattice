@@ -2,7 +2,7 @@
 
 Effective date: 17 December 2026
 
-This Privacy Policy explains how Lattice, a public-source research workbench provided by the Lattice developers ("we", "us"), handles information. Lattice is dual-licensed under Apache-2.0 or GPL-3.0, at your option (see LICENSE). It runs locally on your own computer.
+This Privacy Policy explains how Lattice, a public-source research workbench provided by the Lattice developers ("we", "us"), handles information. Lattice is dual-licensed under Apache-2.0 OR GPL-3.0-only, at your option (see LICENSE). It runs locally on your own computer.
 
 ## 1. The short version
 

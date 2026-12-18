@@ -96,3 +96,24 @@ test('real /probe-page parses bounded page metadata, hashes bytes and keeps the 
   const bad=await fetch(`http://127.0.0.1:${port}/probe-page`,{method:'POST',headers:{'content-type':'application/json',origin:origin()},body:JSON.stringify({url:'not a url'})});
   assert.equal(bad.status,400);
 });
+
+test('/ and /lattice.html serve the app page; /index.html redirects old bookmarks to /lattice.html', async()=>{
+  for (const p of ['/', '/lattice.html']) {
+    const r = await fetch(origin()+p, {redirect:'manual'});
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers.get('content-type'), /^text\/html/);
+    assert.match(r.headers.get('content-security-policy') || '', /default-src 'none'/);
+    const body = await r.text();
+    assert.match(body, /<title>Lattice/);
+    assert.match(body, /<meta name="lattice-local-backend" content="state-json">/);
+  }
+  for (const [from, to] of [['/index.html', '/lattice.html'], ['/index.html?local=1&reset=1', '/lattice.html?local=1&reset=1']]) {
+    const r = await fetch(origin()+from, {redirect:'manual'});
+    assert.equal(r.status, 301, from);
+    assert.equal(r.headers.get('location'), to);
+    await r.arrayBuffer();
+  }
+  const followed = await fetch(origin()+'/index.html');
+  assert.equal(followed.status, 200);
+  assert.ok(followed.url.endsWith('/lattice.html'));
+});

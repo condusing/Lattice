@@ -54,3 +54,13 @@ for (const [name, cmd, args] of [['start.sh', 'sh', ['start.sh']], ['node launch
     assert.ok(await waitFor(async () => { try { await fetch(base + '/health'); return false; } catch { return true; } }, 5000), 'server stopped');
   });
 }
+
+test('launchers expect the renamed app page lattice.html and open the root URL', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  const r = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  assert.ok(fs.existsSync(path.join(root, 'lattice.html')));
+  assert.match(r('launch.cjs'), /\['lattice\.html','local-proxy\.cjs'\]/);
+  assert.match(r('launch.cjs'), /url = 'http:\/\/127\.0\.0\.1:'\+port\+'\/'/);
+  for (const f of ['launch.cjs', 'start.bat', 'start.sh', 'START HERE.txt', 'tools/sync-build.cjs', 'tools/build-legal.cjs', '.github/workflows/test.yml'])
+    assert.doesNotMatch(r(f), /index\.html/, f);
+});

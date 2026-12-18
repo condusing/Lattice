@@ -60,7 +60,7 @@ test.before(async () => {
       }
       return json(res, 404, { message: 'unknown fixture' });
     }
-    const file = req.url === '/' ? 'index.html' : req.url.slice(1);
+    const file = req.url === '/' ? 'lattice.html' : req.url.slice(1);
     const target = path.join(root, file);
     if (!target.startsWith(root) || !fs.existsSync(target)) return res.writeHead(404).end();
     res.writeHead(200, { 'content-type': file.endsWith('.html') ? 'text/html' : 'application/octet-stream' });

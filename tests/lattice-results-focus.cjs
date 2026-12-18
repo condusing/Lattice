@@ -6,7 +6,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),{createServer}=require('node:http');
 let base,browser;
-const server=createServer((req,res)=>{const u=req.url.split('?')[0],f=path.join(__dirname,'..',u==='/'?'index.html':u);try{if(u.endsWith('.js'))res.setHeader('Content-Type','text/javascript');if(u.endsWith('.css'))res.setHeader('Content-Type','text/css');if(u.endsWith('.svg'))res.setHeader('Content-Type','image/svg+xml');res.end(fs.readFileSync(f));}catch{res.statusCode=404;res.end();}});
+const server=createServer((req,res)=>{const u=req.url.split('?')[0],f=path.join(__dirname,'..',u==='/'?'lattice.html':u);try{if(u.endsWith('.js'))res.setHeader('Content-Type','text/javascript');if(u.endsWith('.css'))res.setHeader('Content-Type','text/css');if(u.endsWith('.svg'))res.setHeader('Content-Type','image/svg+xml');res.end(fs.readFileSync(f));}catch{res.statusCode=404;res.end();}});
 test.before(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});});
 test.after(async()=>{await browser?.close();await new Promise(r=>server.close(r));});
 

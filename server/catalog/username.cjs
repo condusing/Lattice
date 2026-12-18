@@ -1,6 +1,6 @@
 'use strict';
 
-// Generated from the shipped username catalog in index.html. Keep the
+// Generated from the shipped username catalog in lattice.html. Keep the
 // regression comparison in tests/lattice-catalog.cjs when changing either.
 const templates = [
   [

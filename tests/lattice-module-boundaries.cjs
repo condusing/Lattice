@@ -5,7 +5,7 @@ test('all eight modular engine entries preserve pre-cancelled status and offline
   const context=await browser.newContext(),page=await context.newPage(),external=[];
   await page.route('**/*',r=>{if(r.request().url().startsWith('file:'))return r.continue();external.push(r.request().url());return r.abort()});
   try {
-    await page.goto(pathToFileURL(path.join(__dirname,'../index.html')).href+'#workbench');
+    await page.goto(pathToFileURL(path.join(__dirname,'../lattice.html')).href+'#workbench');
     const actual=await page.evaluate(async()=>{
       const file=new File([new Uint8Array([137,80,78,71,13,10,26,10])],'fixture.png',{type:'image/png'});
       const input={username:'synthetic_user',email:'synthetic@example.test',phone:'+12025550123',ip:'192.0.2.1',image:file,crypto:'0x'+'1'.repeat(40),text:'synthetic@example.test',deep:'synthetic@example.test'};

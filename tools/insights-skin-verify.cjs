@@ -13,7 +13,7 @@ if (!fs.existsSync(SHOT_DIR)) fs.mkdirSync(SHOT_DIR, { recursive: true });
 (async () => {
   const server = createServer(require('../tests/helpers/fixture-server.cjs'));
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const url = 'http://127.0.0.1:' + server.address().port + '/index.html';
+  const url = 'http://127.0.0.1:' + server.address().port + '/lattice.html';
 
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
   const report = { pageerrors: [], probes: {}, shots: [] };

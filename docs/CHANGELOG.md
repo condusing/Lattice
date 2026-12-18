@@ -2,6 +2,16 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.1.1] - 2026-12-18
+
+### Fixed
+
+- Stale MIT reference: the license comment at the top of the app page now states Lattice's own license first (`Apache-2.0 OR GPL-3.0-only`) and labels the bundled exifr and libphonenumber-js MIT notices as third-party. The Settings About row, footer note, Terms and Privacy pages, LICENSE, NOTICE and THIRD_PARTY_NOTICES.txt name the license as `Apache-2.0 OR GPL-3.0-only`. A test keeps the page from claiming Lattice is MIT.
+
+### Changed
+
+- The app page is renamed from `index.html` to `lattice.html`. The local server serves it at `/` and `/lattice.html`; `/index.html` redirects to `/lattice.html` (query string kept) so old bookmarks keep working. Launchers, tools, tests, docs and checksums follow the new name.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added
