@@ -102,7 +102,7 @@ html[data-lattice-theme="dark"] .insights-tabs button[aria-selected=true]{box-sh
 html[data-lattice-theme="dark"] .phone-country-control select option{background:#1c1c1e;color:#f5f5f7}
 /* Keep printed / PDF output light regardless of the active theme. */
 @media print{
-  html[data-lattice-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#1d2d29;--muted:#66756e;--soft:#ecf0e9;--line:#dfe6dd;--green:#226a56;--green-dark:#194f41;--mint:#d9ece2;color-scheme:light}
+  html[data-lattice-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#1d2d29;--muted:#66756e;--soft:#ecf0e9;--line:#dfe6dd;--green:#226a56;--green-dark:#194f41;color-scheme:light}
   html[data-lattice-theme="dark"] .content{background-image:none}
   html[data-lattice-theme="dark"] .rail,html[data-lattice-theme="dark"] .topbar{background:#fff}
 }

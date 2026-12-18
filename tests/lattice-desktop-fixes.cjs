@@ -100,7 +100,11 @@ test('Risk Intelligence and Cases come right after Findings in the sidebar Revie
   const order = [...nav.matchAll(/navButton\("([^"]+)",\s*"[a-z]+"\)/g)].map((m) => m[1]);
   assert.deepEqual(order.slice(0, 4), ['History', 'Findings', 'Risk Intelligence', 'Cases']);
   for (const n of ['Leads', 'Changes', 'Analytics', 'Provider health']) assert.ok(order.includes(n), n);
-  assert.match(read('frontend/styles/theme.css'), /max-height: 920px[\s\S]*?\.rail \.nav-item \{ min-height: 28px/);
+  // one rail spec: nav items keep 44px targets and #module-nav scrolls instead of compressing or hiding the footer
+  const theme = read('frontend/styles/theme.css');
+  assert.match(theme, /\.rail \.nav-item \{ min-height: 44px; \}/);
+  assert.match(theme, /\.rail #module-nav \{[^}]*min-height: 0;[^}]*overflow-y: auto/);
+  assert.doesNotMatch(theme, /\.rail \.mode-box, html\[data-lattice-theme\] \.rail \.rail-footer \{ display: none/);
 });
 
 test('landing Guide and FAQ describe Windows, macOS and Linux starts without overclaiming testing', () => {

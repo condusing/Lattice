@@ -66,7 +66,7 @@ html[data-lattice-theme="dark"] .lg {
 .lg-edge.lg-near path { stroke: var(--accent); }
 .lg-arrowhead { fill: var(--border-strong); }
 .lg-edge-label { font: 500 9.5px/1 system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--text-3); text-anchor: middle; pointer-events: none;
-  paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+  paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .lg-edge.lg-near .lg-edge-label { fill: var(--text); }
 
 /* detail panel */
@@ -102,6 +102,8 @@ html[data-lattice-theme="dark"] .lg {
 
 .lg-dense .lg-edge-label { display: none; }
 .lg-dense .lg-edge.lg-near .lg-edge-label { display: inline; }
+.lg-edge-repeat .lg-edge-label { display: none; }
+.lg-edge-repeat.lg-near .lg-edge-label { display: inline; }
 .lg-narrow .lg-body { grid-template-columns: 1fr; }
 .lg-narrow .lg-detail { border-left: 0; border-top: 1px solid var(--border); max-height: none; }
 .lg-narrow .lg-export { margin-left: 0; }

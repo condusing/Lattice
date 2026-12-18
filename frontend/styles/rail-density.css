@@ -1,11 +1,9 @@
 
-/* ══ Rail density pass (sitting 2) ══
-   The module nav (14 entries incl. the INSIGHTS group) overflows its
-   container on short viewports (~48px short at 900px tall). At those
-   heights, tighten rail CHROME only — paddings, margins, footer —
-   never the nav items themselves (min-height 44 and the 5px gap are
-   pinned) and never at full-size windows, which keep the roomy spec.
-   Theme-agnostic layout, so it lives outside the console skin. */
+/* ══ Rail density ══
+   On short desktop windows, tighten rail CHROME only: paddings, margins,
+   footer spacing. Nav items keep their 44px hit targets (theme.css); when
+   they do not all fit, #module-nav scrolls. The mode box and footer stay
+   visible at every height. Theme-agnostic layout. */
 @media (max-height:960px) and (min-width:751px){
   .rail{padding:18px 18px 12px}
   .brand{padding-bottom:14px}

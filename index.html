@@ -44,12 +44,38 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
---><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Lattice — Research, in focus</title><link rel="icon" href="branding/Lattice-icon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256"><meta name="theme-color" content="#f5f5f7"><link rel="stylesheet" href="frontend/styles/base-layout.css"><link rel="stylesheet" id="lattice-key-persistence" href="frontend/styles/key-persistence.css"><link rel="stylesheet" id="lattice-privacy-history-ui" href="frontend/styles/privacy-history.css"><link rel="stylesheet" id="lattice-risk-findings-ui" href="frontend/styles/risk-findings.css">
+--><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Lattice — Research, in focus</title><link rel="icon" href="branding/Lattice-icon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256"><meta name="theme-color" content="#f5f5f7">
+<!-- styles: base -->
+<link rel="stylesheet" href="frontend/styles/base-layout.css">
+<link rel="stylesheet" id="lattice-key-persistence" href="frontend/styles/key-persistence.css">
+<link rel="stylesheet" id="lattice-privacy-history-ui" href="frontend/styles/privacy-history.css">
+<link rel="stylesheet" id="lattice-risk-findings-ui" href="frontend/styles/risk-findings.css">
+<!-- styles: layout and components -->
 <link rel="stylesheet" id="lattice-advanced-theme" href="frontend/styles/advanced-theme.css">
-
 <link rel="stylesheet" id="lattice-rail-density" href="frontend/styles/rail-density.css">
 <link rel="stylesheet" id="case-graph-styles" href="frontend/styles/case-graph.css">
 <link rel="stylesheet" id="lattice-landing-dark-theme" href="frontend/styles/landing-and-controls.css">
+<link rel="stylesheet" id="lattice-insights-style" href="frontend/styles/insights-layout.css">
+<link rel="stylesheet" id="lattice-risk-rules-style" href="frontend/styles/risk-rules.css">
+<link rel="stylesheet" id="lattice-compact-layout" href="frontend/styles/compact-layout.css">
+<link rel="stylesheet" id="lattice-phone-picker" href="frontend/styles/phone-picker.css">
+<link rel="stylesheet" id="lattice-history-module" href="frontend/styles/history-module.css">
+<link rel="stylesheet" id="lattice-product-workspace" href="frontend/styles/product-workspace.css">
+<link rel="stylesheet" id="lattice-workbench" href="frontend/styles/workbench.css">
+<link rel="stylesheet" id="lattice-risk-intelligence" href="frontend/styles/risk-intelligence.css">
+<link rel="stylesheet" id="lattice-graph" href="frontend/styles/graph.css">
+<link rel="stylesheet" id="lattice-landing" href="frontend/styles/landing.css">
+<link rel="stylesheet" id="lattice-investigations" href="frontend/styles/investigations.css">
+<!-- styles: theme tokens (Apple light, graphite dark) -->
+<link rel="stylesheet" id="lattice-theme" href="frontend/styles/theme.css">
+<!-- styles: feature overrides -->
+<link rel="stylesheet" id="lattice-results" href="frontend/styles/results.css">
+<link rel="stylesheet" id="lattice-palette-cleanup" href="frontend/styles/palette-cleanup.css">
+<link rel="stylesheet" id="lattice-settings" href="frontend/styles/settings.css">
+<link rel="stylesheet" id="lattice-history-timeline" href="frontend/styles/history-timeline.css">
+<link rel="stylesheet" id="lattice-landing-showcase" href="frontend/styles/landing-showcase.css">
+<link rel="stylesheet" id="lattice-legal" href="frontend/styles/legal.css">
+<link rel="stylesheet" id="lattice-run-summary" href="frontend/styles/run-summary.css">
 <script src="frontend/features/theme.js"></script>
 </head>
 <body>
@@ -1402,7 +1428,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script src="frontend/workbench/start.js"></script>
 <script src="frontend/workbench/bootstrap.js"></script>
 <!-- LATTICE_INSIGHTS_LAYER -->
-<link rel="stylesheet" id="lattice-insights-style" href="frontend/styles/insights-layout.css"><link rel="stylesheet" id="lattice-risk-rules-style" href="frontend/styles/risk-rules.css">
 <script src="frontend/insights/state-and-sources.js"></script>
 <script src="frontend/insights/history-and-retention.js"></script>
 <script src="frontend/insights/findings-model.js"></script>
@@ -1419,23 +1444,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script src="frontend/insights/bootstrap.js"></script>
 <script src="frontend/investigations/model.js"></script><script src="frontend/investigations/ingest.js"></script><script src="frontend/investigations/compare.js"></script><script src="frontend/investigations/dossier.js"></script><script src="frontend/investigations/store.js"></script><script src="frontend/investigations/workspace.js"></script>
 
-<link rel="stylesheet" id="lattice-compact-layout" href="frontend/styles/compact-layout.css">
-<link rel="stylesheet" id="lattice-phone-picker" href="frontend/styles/phone-picker.css">
-<link rel="stylesheet" id="lattice-history-module" href="frontend/styles/history-module.css">
-<link rel="stylesheet" id="lattice-product-workspace" href="frontend/styles/product-workspace.css">
-<link rel="stylesheet" id="lattice-workbench" href="frontend/styles/workbench.css">
-<link rel="stylesheet" id="lattice-risk-intelligence" href="frontend/styles/risk-intelligence.css">
-<link rel="stylesheet" id="lattice-graph" href="frontend/styles/graph.css">
-<link rel="stylesheet" id="lattice-landing" href="frontend/styles/landing.css">
-<link rel="stylesheet" id="lattice-investigations" href="frontend/styles/investigations.css">
-<link rel="stylesheet" id="lattice-theme" href="frontend/styles/theme.css">
-<link rel="stylesheet" id="lattice-results" href="frontend/styles/results.css">
-<link rel="stylesheet" id="lattice-palette-cleanup" href="frontend/styles/palette-cleanup.css">
-<link rel="stylesheet" id="lattice-settings" href="frontend/styles/settings.css">
-<link rel="stylesheet" id="lattice-history-timeline" href="frontend/styles/history-timeline.css">
-<link rel="stylesheet" id="lattice-landing-showcase" href="frontend/styles/landing-showcase.css">
-<link rel="stylesheet" id="lattice-legal" href="frontend/styles/legal.css">
-<link rel="stylesheet" id="lattice-run-summary" href="frontend/styles/run-summary.css">
 <script src="frontend/features/keyboard.js"></script>
 <script src="frontend/features/clipboard-notifications.js"></script>
 <script src="frontend/features/pivots-and-entities.js"></script>

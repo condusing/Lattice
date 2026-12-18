@@ -705,9 +705,12 @@
     function byIdOf(id) { return byId[id] || null; }
     function radius(n) { return Math.min(26, 13 + Math.sqrt(d[n.id] || 0) * 2.6) + (n.root ? 4 : 0); }
 
+    // A label that repeats on several links ("co-occurs with") says nothing
+    // new each time, so it shows only on hover or selection.
+    var labelCount = Object.create(null); g.edges.forEach(function (e) { labelCount[e.label] = (labelCount[e.label] || 0) + 1; });
     g.edges.forEach(function (e) {
       var fromN = byIdOf(e.from), fromCat = fromN ? typeMeta(fromN.type).category : 'artifact';
-      var grp = svg('g', { class: 'lg-edge lg-edge-' + e.kind + ' lg-from-' + fromCat });
+      var grp = svg('g', { class: 'lg-edge lg-edge-' + e.kind + ' lg-from-' + fromCat + (labelCount[e.label] > 2 ? ' lg-edge-repeat' : '') });
       var line = svg('path', { 'marker-end': 'url(#' + marker.id + ')', fill: 'none' });
       line.setAttribute('stroke-width', String(Math.min(4, 1 + Math.log2(e.weight))));
       var lab = svg('text', { class: 'lg-edge-label' }); lab.textContent = e.label.length > 28 ? e.label.slice(0, 27) + '…' : e.label;
@@ -732,6 +735,9 @@
     });
 
     function place() {
+      // Label nudging is pairwise, so very large graphs (whose edge labels are
+      // hover-only anyway) skip it to keep dragging smooth.
+      var nudge = edgeEls.length <= 300, boxes = [];
       g.nodes.forEach(function (n) { var p = pos[n.id]; if (p) nodeEls[n.id].setAttribute('transform', 'translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')'); });
       edgeEls.forEach(function (x) {
         var a = pos[x.e.from], b = pos[x.e.to]; if (!a || !b) return;
@@ -740,7 +746,19 @@
         var bend = Math.min(40, L * 0.12), cx = (a.x + b.x) / 2 - dy / L * bend, cy = (a.y + b.y) / 2 + dx / L * bend;
         var ex = b.x - cx, ey = b.y - cy, EL = Math.sqrt(ex * ex + ey * ey) || 1, endX = b.x - ex / EL * rb, endY = b.y - ey / EL * rb;
         x.line.setAttribute('d', 'M' + a.x.toFixed(1) + ',' + a.y.toFixed(1) + 'Q' + cx.toFixed(1) + ',' + cy.toFixed(1) + ' ' + endX.toFixed(1) + ',' + endY.toFixed(1));
-        x.lab.setAttribute('x', ((a.x + 2 * cx + b.x) / 4).toFixed(1)); x.lab.setAttribute('y', ((a.y + 2 * cy + b.y) / 4 - 4).toFixed(1));
+        // label anchor: the curve's midpoint, then nudged along the edge's
+        // normal (alternating sides) until its box clears earlier labels
+        var lx = (a.x + 2 * cx + b.x) / 4, ly = (a.y + 2 * cy + b.y) / 4 - 4, nx = -dy / L, ny = dx / L;
+        if (nudge) {
+          var hw = Math.min(28, x.e.label.length) * 2.6 + 3;
+          for (var t = 0; t < 7; t++) {
+            var off = t ? (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 11 : 0, px = lx + nx * off, py = ly + ny * off, hit = false;
+            for (var k = 0; k < boxes.length; k++) { var o = boxes[k]; if (Math.abs(o.x - px) < o.hw + hw && Math.abs(o.y - py) < 11) { hit = true; break; } }
+            if (!hit) { lx = px; ly = py; break; }
+          }
+          boxes.push({ x: lx, y: ly, hw: hw });
+        }
+        x.lab.setAttribute('x', lx.toFixed(1)); x.lab.setAttribute('y', ly.toFixed(1));
       });
     }
     function applyTransform() { view.setAttribute('transform', 'translate(' + tx.x.toFixed(1) + ',' + tx.y.toFixed(1) + ') scale(' + tx.k.toFixed(3) + ')'); }
@@ -883,7 +901,7 @@
       exp.value = '';
     };
 
-    if (g.edges.length > 24) root.classList.add('lg-dense');
+    if (g.edges.length > 12) root.classList.add('lg-dense');
     // Many entities: names show for starting points, the selection and its
     // neighbours, matches and on hover, so labels never pile up.
     if (n0 > 60) root.classList.add('lg-quiet-labels');
