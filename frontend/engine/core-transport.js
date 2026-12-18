@@ -694,7 +694,7 @@
     return function initializeSection() {
 
 
-  __lattice_env.VERSION = "0.1.2";
+  __lattice_env.VERSION = "0.2.0";
 
   // A loopback URL is only a transport location.  The local-proxy marker is
   // the verified capability; static localhost fixtures remain browser-only.

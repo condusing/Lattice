@@ -2,6 +2,19 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.2.0] - 2026-12-18
+
+### Added
+
+- Brand icon focus animation (dark theme): the centre of the Lattice mark extends as a telescoping lens out of the hub, racks focus while the red sensor dot sharpens and the aperture closes, locks with a glint, then retracts. It plays over the Lattice mark wherever it appears (landing header, app sidebar, empty results, Settings About), is masked to the icon's own shape so it never spills past the rounded square, stays out of the light theme, and is static under reduced motion.
+### Changed
+
+- The README demo GIF is re-recorded from this build.
+
+### Fixed
+
+- Header logo centring: the landing-page header mark's images now fill its 22px box, so the mark, its dark face and the focus animation share one centre instead of sitting slightly off.
+
 ## [0.1.2] - 2026-12-18
 
 ### Fixed

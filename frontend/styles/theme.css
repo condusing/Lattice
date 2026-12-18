@@ -197,6 +197,9 @@ html[data-lattice-theme] .ld-top { background: var(--glass); backdrop-filter: sa
 html[data-lattice-theme] .ld-top-in { height: 52px; max-width: 1080px; padding: 0 22px; }
 html[data-lattice-theme] .ld-brand { font: 600 17px var(--sans); letter-spacing: -0.02em; color: var(--text); gap: 8px; }
 html[data-lattice-theme] .ld-brand img { filter: none; width: 20px; height: 20px; }
+/* The brand mark is a 22px .lt-icon: its PNGs fill that box (the 20px rule above is for a bare img), so the
+   mark, its dark face (mirrored by the flip) and the focus canvas all share one centre. */
+html[data-lattice-theme] .ld-brand .lt-icon img { width: 100%; height: 100%; }
 html[data-lattice-theme] .ld-nav { gap: 26px; }
 html[data-lattice-theme] .ld-nav a { font-size: 13px; color: var(--text-2); font-weight: 400; letter-spacing: 0; }
 html[data-lattice-theme] .ld-nav a:hover { color: var(--text); }
