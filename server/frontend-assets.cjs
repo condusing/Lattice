@@ -58,6 +58,7 @@ module.exports = Object.freeze({
   "/frontend/insights/state-and-sources.js": "frontend/insights/state-and-sources.js",
   "/frontend/landing/landing.js": "frontend/landing/landing.js",
   "/frontend/landing/hero-graph.js": "frontend/landing/hero-graph.js",
+  "/frontend/landing/hero-lattice.js": "frontend/landing/hero-lattice.js",
   "/frontend/loader.js": "frontend/loader.js",
   "/frontend/modules/crypto.js": "frontend/modules/crypto.js",
   "/frontend/modules/deep-dive.js": "frontend/modules/deep-dive.js",

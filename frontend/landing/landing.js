@@ -2,28 +2,8 @@
 const land=document.getElementById('landing-page'),workspace=document.getElementById('workbench-layout'),legal=document.getElementById('legal');
 
 // Landing motion: the hero loads in (CSS, frontend/styles/landing-motion.css)
-// and carries a slowly drifting lattice of nodes behind its headline.
-// Nothing below the hero animates on scroll.
-function setupHeroAccent(){
-  const hero=land.querySelector('.ld-hero');
-  if(!hero||hero.querySelector('.ld-hero-accent'))return;
-  const NS='http://www.w3.org/2000/svg';
-  // Two loose layers of nodes around the headline; edges join near neighbours.
-  const layers=[
-    [[70,90],[190,40],[260,170],[120,250],[60,400],[210,360],[330,300],[880,70],[760,140],[940,220],[820,300],[700,250],[930,420],[790,440]],
-    [[150,140],[300,80],[40,300],[260,470],[400,420],[860,170],[700,60],[960,330],[640,380],[860,500]]
-  ];
-  const svg=document.createElementNS(NS,'svg');
-  svg.setAttribute('class','ld-hero-accent');svg.setAttribute('viewBox','0 0 1000 520');svg.setAttribute('preserveAspectRatio','xMidYMid slice');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
-  layers.forEach((pts,li)=>{
-    const g=document.createElementNS(NS,'g');g.setAttribute('class','ld-ha-layer ld-ha-layer-'+(li+1));
-    pts.forEach((p,i)=>pts.forEach((q,j)=>{if(j<=i)return;const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>190)return;const l=document.createElementNS(NS,'line');l.setAttribute('x1',p[0]);l.setAttribute('y1',p[1]);l.setAttribute('x2',q[0]);l.setAttribute('y2',q[1]);l.setAttribute('class','ld-ha-edge');g.append(l);}));
-    pts.forEach((p,i)=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',li?3:4);c.setAttribute('class','ld-ha-node');c.style.setProperty('--ha-delay',((i*0.37+li*0.9)%3).toFixed(2)+'s');g.append(c);});
-    svg.append(g);
-  });
-  hero.prepend(svg);
-}
-setupHeroAccent();
+// and carries a drifting canvas lattice behind its headline
+// (frontend/landing/hero-lattice.js). Nothing below the hero animates on scroll.
 const home=document.getElementById('home'),guide=document.getElementById('guide');
 function isGuide(h){return h==='#guide'||/^#g-[\w-]+$/.test(h);}
 let guideReady=false;

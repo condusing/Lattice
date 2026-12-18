@@ -1,5 +1,5 @@
 /* Lattice landing motion. The hero loads in once with a short stagger and
-   carries a slowly drifting lattice of nodes; buttons and cards get crisp
+   carries a drifting canvas lattice of nodes; buttons and cards get crisp
    hover lifts and a press scale. Nothing below the hero animates on scroll.
    Transforms and opacity only (no layout shift); theme tokens only; all
    motion stops under prefers-reduced-motion. */
@@ -18,22 +18,18 @@ html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > :nth-child(1) {
 html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > :nth-child(2) { animation-delay: 230ms; }
 html[data-lattice-theme] .landing-page.ld .ld-showcase .ld-stage { animation-duration: .42s; animation-timing-function: var(--ld-out); animation-delay: 280ms; }
 
-/* ---------- Hero accent: a drifting lattice of nodes ---------- */
+/* ---------- Hero accent: a drifting canvas lattice (frontend/landing/hero-lattice.js) ----------
+   The canvas sits behind the hero copy and fades out under the headline so
+   the text stays legible. It is absolutely positioned, so it never shifts layout. */
 html[data-lattice-theme] .landing-page.ld .ld-hero { position: relative; isolation: isolate; }
 html[data-lattice-theme] .landing-page.ld .ld-hero > :not(.ld-hero-accent) { position: relative; z-index: 1; }
-html[data-lattice-theme] .ld-hero-accent { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; opacity: 0; animation: ld-accent-in .6s var(--ld-out) .25s forwards;
-  -webkit-mask-image: radial-gradient(ellipse 70% 75% at 50% 50%, transparent 0 30%, #000 58%, transparent 98%); mask-image: radial-gradient(ellipse 70% 75% at 50% 50%, transparent 0 30%, #000 58%, transparent 98%); }
+html[data-lattice-theme] .ld-hero-accent { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; opacity: 0; animation: ld-accent-in .9s var(--ld-out) .2s forwards;
+  -webkit-mask-image: radial-gradient(ellipse 66% 62% at 50% 46%, rgba(0,0,0,.14) 0 24%, #000 60%, rgba(0,0,0,.55) 86%, transparent 100%);
+  mask-image: radial-gradient(ellipse 66% 62% at 50% 46%, rgba(0,0,0,.14) 0 24%, #000 60%, rgba(0,0,0,.55) 86%, transparent 100%); }
 @keyframes ld-accent-in { to { opacity: 1; } }
-.ld-hero-accent .ld-ha-edge { stroke: var(--accent); stroke-opacity: .16; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.ld-hero-accent .ld-ha-node { fill: var(--accent); fill-opacity: .42; transform-box: fill-box; transform-origin: center; animation: ld-twinkle 3.2s ease-in-out var(--ha-delay, 0s) infinite; }
-.ld-hero-accent .ld-ha-layer-2 .ld-ha-node { fill-opacity: .28; }
-.ld-hero-accent .ld-ha-layer-1 { animation: ld-drift-a 18s ease-in-out infinite alternate; }
-.ld-hero-accent .ld-ha-layer-2 { animation: ld-drift-b 24s ease-in-out infinite alternate; }
-@keyframes ld-drift-a { from { transform: translate3d(-10px, -6px, 0); } to { transform: translate3d(12px, 8px, 0); } }
-@keyframes ld-drift-b { from { transform: translate3d(10px, 6px, 0); } to { transform: translate3d(-14px, -8px, 0); } }
-@keyframes ld-twinkle { 0%, 100% { transform: scale(1); fill-opacity: .42; } 50% { transform: scale(1.45); fill-opacity: .75; } }
-html[data-lattice-theme="dark"] .ld-hero-accent .ld-ha-edge { stroke: var(--text-2); stroke-opacity: .18; }
-html[data-lattice-theme="dark"] .ld-hero-accent .ld-ha-node { fill: var(--text); }
+@media (max-width: 640px) {
+  html[data-lattice-theme] .ld-hero-accent { -webkit-mask-image: radial-gradient(ellipse 80% 55% at 50% 45%, rgba(0,0,0,.06) 0 30%, #000 72%, transparent 100%); mask-image: radial-gradient(ellipse 80% 55% at 50% 45%, rgba(0,0,0,.06) 0 30%, #000 72%, transparent 100%); }
+}
 
 /* Primary button: one light sheen after the hero has loaded. */
 html[data-lattice-theme] .landing-page.ld .ld-btn { position: relative; overflow: hidden; }
@@ -66,8 +62,7 @@ html[data-lattice-theme] .landing-page.ld .ld-st:active { transform: scale(.985)
   html[data-lattice-theme] .landing-page.ld .ld-hero > *,
   html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > *,
   html[data-lattice-theme] .landing-page.ld .ld-showcase .ld-stage { animation: none !important; opacity: 1 !important; transform: none !important; }
-  html[data-lattice-theme] .ld-hero-accent { animation: none; opacity: .7; }
-  .ld-hero-accent .ld-ha-layer-1, .ld-hero-accent .ld-ha-layer-2, .ld-hero-accent .ld-ha-node { animation: none; }
+  html[data-lattice-theme] .ld-hero-accent { animation: none; opacity: .8; }
   html[data-lattice-theme] .landing-page.ld .ld-hero .ld-btn::after { display: none; }
   html[data-lattice-theme] .landing-page.ld .ld-btn, html[data-lattice-theme] .landing-page.ld .ld-open, html[data-lattice-theme] .landing-page.ld .ld-stage-replay,
   html[data-lattice-theme] .landing-page.ld .ld-seg button, html[data-lattice-theme] .landing-page.ld .ld-link, html[data-lattice-theme] .landing-page.ld .ld-mod, html[data-lattice-theme] .landing-page.ld .ld-st { transition: none; transform: none !important; }
