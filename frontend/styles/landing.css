@@ -78,9 +78,9 @@
 .ld-g-node circle, .ld-g-node rect, .ld-g-node path { fill: #fbfaf6; stroke-width: 1.6; }
 .ld-g-node text { font: 700 10px var(--mono); text-anchor: middle; }
 .ld-g-node .ld-g-name { font: 500 11px var(--sans); fill: var(--ink); }
-.ld-g-id { stroke: #2f5fb8; fill: #2f5fb8; } .ld-g-contact { stroke: #6b3fa8; fill: #6b3fa8; } .ld-g-url, .ld-g-infra { stroke: #19756b; fill: #19756b; } .ld-g-exp { stroke: var(--pencil); fill: var(--pencil); }
+.ld-g-id { stroke: #2f5fb8; fill: #2f5fb8; } .ld-g-contact { stroke: #6b3fa8; fill: #6b3fa8; } .ld-g-url, .ld-g-infra { stroke: #196175; fill: #196175; } .ld-g-exp { stroke: var(--pencil); fill: var(--pencil); }
 .ld-g-node circle, .ld-g-node rect, .ld-g-node path { stroke: currentColor; }
-.ld-g-id { color: #2f5fb8; } .ld-g-contact { color: #6b3fa8; } .ld-g-url, .ld-g-infra { color: #19756b; } .ld-g-exp { color: var(--pencil); }
+.ld-g-id { color: #2f5fb8; } .ld-g-contact { color: #6b3fa8; } .ld-g-url, .ld-g-infra { color: #196175; } .ld-g-exp { color: var(--pencil); }
 
 .ld-limits { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding-left: 280px; }
 .ld-limits h3 { font-family: var(--serif); font-weight: 500; font-size: 21px; margin: 0 0 10px; }

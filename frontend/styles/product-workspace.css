@@ -8,14 +8,14 @@
   --surface-2: #eef2ee;
   --surface-3: #e5ebe6;
   --raised: #ffffff;
-  --border: #d8e0da;
-  --border-strong: #b9c8bc;
-  --text: #22332b;
-  --text-2: #55665d;
-  --text-3: #74827a;
-  --accent: #2d6f5a;
-  --accent-strong: #205441;
-  --accent-soft: #e1eee7;
+  --border: #dedee1;
+  --border-strong: #c4c4c7;
+  --text: #2f2f32;
+  --text-2: #626265;
+  --text-3: #7f7f82;
+  --accent: #0071e3;
+  --accent-strong: #0066cc;
+  --accent-soft: #ebebee;
   --positive: #347b5b;
   --positive-soft: #e5f2e9;
   --candidate: #a56b25;
@@ -24,11 +24,11 @@
   --warning-soft: #fff4da;
   --error: #a54e45;
   --error-soft: #fbe8e5;
-  --unknown: #64736d;
+  --unknown: #707073;
   --unknown-soft: #e9eeeb;
-  --focus: #2c8066;
-  --shadow-sm: 0 1px 2px rgba(25, 48, 37, .05);
-  --shadow-md: 0 12px 28px rgba(25, 48, 37, .08);
+  --focus: #0071e3;
+  --shadow-sm: 0 1px 2px rgba(43,43,46,.05);
+  --shadow-md: 0 12px 28px rgba(43,43,46,.08);
   --radius-sm: 6px;
   --radius-md: 9px;
   --radius-lg: 12px;
@@ -42,17 +42,17 @@ html[data-lattice-theme="dark"] {
   color-scheme: dark;
   --canvas: #101613;
   --surface: #161d18;
-  --surface-2: #1c2620;
-  --surface-3: #26332b;
-  --raised: #19221c;
-  --border: #2d3b32;
-  --border-strong: #405246;
+  --surface-2: #242427;
+  --surface-3: #303033;
+  --raised: #202023;
+  --border: #38383b;
+  --border-strong: #4e4e51;
   --text: #e7eee9;
-  --text-2: #abb9b0;
-  --text-3: #7e9185;
-  --accent: #70af8d;
-  --accent-strong: #8bc2a4;
-  --accent-soft: #1b3328;
+  --text-2: #b5b5b8;
+  --text-3: #8c8c8f;
+  --accent: #e6e6ea;
+  --accent-strong: #b6b6b9;
+  --accent-soft: #2e2e31;
   --positive: #77bb91;
   --positive-soft: #183225;
   --candidate: #d0a260;
@@ -61,9 +61,9 @@ html[data-lattice-theme="dark"] {
   --warning-soft: #332b1b;
   --error: #e08a7d;
   --error-soft: #351f1b;
-  --unknown: #a3b1aa;
-  --unknown-soft: #26312b;
-  --focus: #8dc8a8;
+  --unknown: #aeaeb1;
+  --unknown-soft: #2e2e31;
+  --focus: #bbbbbe;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .24);
   --shadow-md: 0 12px 28px rgba(0, 0, 0, .22);
 }
@@ -537,7 +537,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Dialogs and command palette */
 dialog { max-width: min(680px, calc(100% - 32px)); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); box-shadow: var(--shadow-md); }
-dialog::backdrop { background: rgba(10, 20, 15, .54); backdrop-filter: blur(3px); }
+dialog::backdrop { background: rgba(18,18,21,.54); backdrop-filter: blur(3px); }
 .dialog-header, .legal-header, .palette-head { display: flex; align-items: start; justify-content: space-between; gap: 16px; padding: 20px 22px 14px; border-bottom: 1px solid var(--border); }
 dialog h2 { margin: 5px 0 0; color: var(--text); font-size: 22px; letter-spacing: -.04em; }
 dialog > form, #legal-dialog > *, .palette-box > * { max-width: 100%; }

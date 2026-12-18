@@ -246,7 +246,7 @@
     ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(150,110,255,' + (0.5 * ext) + ')'; ctx.beginPath(); ctx.arc(0, 0, RG - 7, 3.55, 4.25); ctx.stroke();
     plane(ctx, cam, base, depths[1]);
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(170,176,196,.13)'; ctx.beginPath(); ctx.arc(0, 0, RG - 12, 0, TAU); ctx.stroke();
-    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(80,230,170,' + (0.38 * ext) + ')'; ctx.beginPath(); ctx.arc(0, 0, RG - 13, 0.2, 0.85); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,184,92,' + (0.38 * ext) + ')'; ctx.beginPath(); ctx.arc(0, 0, RG - 13, 0.2, 0.85); ctx.stroke();
     ctx.strokeStyle = 'rgba(90,150,255,' + (0.35 * ext) + ')'; ctx.beginPath(); ctx.arc(0, 0, RG - 15, 2.3, 2.75); ctx.stroke();
 
     // Sensor + red dot, deepest. Out of focus it is a heptagonal bokeh shaped by the iris.
@@ -313,7 +313,7 @@
     ctx.fillStyle = cr; ctx.beginPath(); ctx.arc(0, 0, RG, 0, TAU); ctx.fill();
     ctx.lineWidth = 1.8; ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(170,120,255,' + (0.45 * ext) + ')'; ctx.beginPath(); ctx.arc(0, 0, RG - 2.5, 3.6, 4.5); ctx.stroke();
-    ctx.strokeStyle = 'rgba(90,240,190,' + (0.3 * ext) + ')'; ctx.beginPath(); ctx.arc(0, 0, RG - 2.5, 0.35, 1.05); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,196,110,' + (0.3 * ext) + ')'; ctx.beginPath(); ctx.arc(0, 0, RG - 2.5, 0.35, 1.05); ctx.stroke();
     ctx.fillStyle = 'rgba(190,192,198,' + (0.8 * (1 - ext)) + ')'; ctx.beginPath(); ctx.arc(-21, -23, 6.5, 0, TAU); ctx.fill();
     var cl = ctx.createRadialGradient(-21, -23, 0, -21, -23, 7);
     cl.addColorStop(0, 'rgba(255,255,255,' + (0.85 * ext) + ')'); cl.addColorStop(0.5, 'rgba(235,238,245,' + (0.45 * ext) + ')'); cl.addColorStop(1, 'rgba(235,238,245,0)');

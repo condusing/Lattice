@@ -1,11 +1,11 @@
 /* Lattice — entity graph (frontend/graph/entity-graph.js). */
 .lg {
-  --lg-identity: #5b8def; --lg-contact: #9b6fd6; --lg-infra: #1f9e8f; --lg-financial: #b8892b;
+  --lg-identity: #5b8def; --lg-contact: #9b6fd6; --lg-infra: #1f829e; --lg-financial: #b8892b;
   --lg-artifact: #7c8087; --lg-exposure: #d4543f; --lg-run: #5d6066;
   border: 1px solid var(--border); border-radius: 8px; background: var(--surface); margin: 12px 0 4px; overflow: hidden;
 }
 html[data-lattice-theme="dark"] .lg {
-  --lg-identity: #7ea6f6; --lg-contact: #b896ec; --lg-infra: #46c2b2; --lg-financial: #dcb15a;
+  --lg-identity: #7ea6f6; --lg-contact: #b896ec; --lg-infra: #46a7c2; --lg-financial: #dcb15a;
   --lg-artifact: #9aa0a8; --lg-exposure: #ee7a64; --lg-run: #b9bcc2;
 }
 .lg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 14px 0; }

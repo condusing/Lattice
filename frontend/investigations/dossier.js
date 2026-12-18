@@ -75,7 +75,7 @@
 
   function toJSON(dossier) { return JSON.stringify(dossier, null, 2); }
 
-  var CLASS_STYLE = { observed: '#1d7a52', 'provider-reported': '#2b63b8', 'analyst-confirmed': '#5b3fa6', inferred: '#a3661a', candidate: '#7a7a80', disputed: '#b3261e' };
+  var CLASS_STYLE = { observed: '#248a3d', 'provider-reported': '#2b63b8', 'analyst-confirmed': '#5b3fa6', inferred: '#a3661a', candidate: '#7a7a80', disputed: '#b3261e' };
 
   function graphSvg(d) {
     var nodes = d.graph.nodes.slice(0, 150), idx = {}, W = 760, H = 520, cx = W / 2, cy = H / 2, r = Math.min(W, H) / 2 - 60;

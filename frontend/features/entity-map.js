@@ -120,7 +120,7 @@
       var text = document.createElementNS(NS, 'text');
       text.setAttribute('x', x); text.setAttribute('y', y - 10);
       text.setAttribute('class', 'em-node-label');text.dataset.owner=String(n);
-      text.setAttribute('fill', '#53685a');
+      text.setAttribute('fill', '#636366');
       text.textContent = picked.length>10 ? '' : (value.length > 16 ? value.slice(0, 15) + '…' : value);
       svgEl.appendChild(text);
     }
@@ -180,11 +180,11 @@
 
   /* ---------- Entity map (all modules) ---------- */
   __lattice_env.TYPE_STYLE = {
-    emails: ['#2563eb', 'Emails'], phones: ['#7c3aed', 'Phones'], handles: ['#0d9488', 'Handles'],
+    emails: ['#2563eb', 'Emails'], phones: ['#7c3aed', 'Phones'], handles: ['#0d7794', 'Handles'],
     domains: ['#b45309', 'Domains'], urls: ['#475569', 'URLs'], ipv4: ['#dc2626', 'IPv4'],
     ipv6: ['#dc2626', 'IPv6'], bitcoin: ['#ca8a04', 'Bitcoin'], ethereum: ['#6d28d9', 'Ethereum'],
-    litecoin: ['#0f766e', 'Litecoin'], dogecoin: ['#ca8a04', 'Dogecoin'], coordinates: ['#db2777', 'Coordinates'],
-    ibans: ['#65a30d', 'IBANs'], uuids: ['#64748b', 'UUIDs'], macs: ['#64748b', 'MACs'],
+    litecoin: ['#0f6076', 'Litecoin'], dogecoin: ['#ca8a04', 'Dogecoin'], coordinates: ['#db2777', 'Coordinates'],
+    ibans: ['#960da3', 'IBANs'], uuids: ['#64748b', 'UUIDs'], macs: ['#64748b', 'MACs'],
     md5: ['#9333ea', 'Hashes'], sha1: ['#9333ea', 'Hashes'], sha256: ['#9333ea', 'Hashes'], base64: ['#78716c', 'Base64']
   };
 

@@ -49,18 +49,18 @@
     }
     var localKeys = Object.keys(r.data.local || {}).filter(function (k) { return k !== 'entities'; });
     var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lattice case report — ' + __lattice_env.esc(r.query) + '</title><style>' +
-      'body{font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1d2d29;background:#f7f7f3;margin:0;padding:32px}' +
+      'body{font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1d1d1f;background:#f7f7f3;margin:0;padding:32px}' +
       '.wrap{max-width:880px;margin:auto;background:#fff;border:1px solid #dfe6dd;border-radius:14px;padding:34px 38px}' +
-      'h1{font-size:24px;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#66756e;font-size:12px;margin:0 0 22px}' +
+      'h1{font-size:24px;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#727275;font-size:12px;margin:0 0 22px}' +
       '.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e5ece3;border:1px solid #e5ece3;border-radius:10px;overflow:hidden;margin:0 0 18px}' +
-      '.stat{background:#f8fbf7;padding:12px}.stat b{font-size:19px;display:block}.stat span{font-size:10px;color:#819187;text-transform:uppercase;letter-spacing:.06em}' +
+      '.stat{background:#f8fbf7;padding:12px}.stat b{font-size:19px;display:block}.stat span{font-size:10px;color:#8d8d90;text-transform:uppercase;letter-spacing:.06em}' +
       'h2{font-size:16px;margin:26px 0 10px;border-top:1px solid #e8eee5;padding-top:18px}' +
-      '.note{background:#f2f7ef;border:1px solid #e0ecd9;color:#5b7564;padding:11px 13px;border-radius:9px;font-size:12px}' +
-      'table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#7b8e80;width:34%;font-weight:650;vertical-align:top;padding:7px 8px 7px 0}td{padding:7px 0;vertical-align:top;border-top:1px solid #eef2ec}' +
-      '.src{border:1px solid #e3eae0;border-radius:10px;margin:0 0 10px;overflow:hidden}.src>summary{padding:11px 13px;font-weight:650;cursor:default;display:flex;justify-content:space-between;gap:10px}' +
-      '.src>div{padding:0 13px 13px}.pill{font-size:10px;font-weight:750;border-radius:20px;padding:4px 8px;white-space:nowrap}.pill.ok{color:#20684b;background:#e2f3e6}.pill.empty{color:#67776d;background:#eef1ee}.pill.warn{color:#8c7235;background:#faf2dd}.pill.muted{color:#658875;background:#e9f3e9}' +
-      '.v{overflow-wrap:anywhere}.links a{color:#246e55}' +
-      '.foot{margin-top:26px;color:#8aa094;font-size:11px;border-top:1px solid #e8eee5;padding-top:14px}' +
+      '.note{background:#f2f7ef;border:1px solid #e8e8eb;color:#6f6f72;padding:11px 13px;border-radius:9px;font-size:12px}' +
+      'table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#89898c;width:34%;font-weight:650;vertical-align:top;padding:7px 8px 7px 0}td{padding:7px 0;vertical-align:top;border-top:1px solid #eef2ec}' +
+      '.src{border:1px solid #e8e8eb;border-radius:10px;margin:0 0 10px;overflow:hidden}.src>summary{padding:11px 13px;font-weight:650;cursor:default;display:flex;justify-content:space-between;gap:10px}' +
+      '.src>div{padding:0 13px 13px}.pill{font-size:10px;font-weight:750;border-radius:20px;padding:4px 8px;white-space:nowrap}.pill.ok{color:#248a3d;background:#e6f4ea}.pill.empty{color:#737376;background:#eef1ee}.pill.warn{color:#8c7235;background:#faf2dd}.pill.muted{color:#808083;background:#f0f0f3}' +
+      '.v{overflow-wrap:anywhere}.links a{color:#0071e3}' +
+      '.foot{margin-top:26px;color:#9b9b9e;font-size:11px;border-top:1px solid #e8eee5;padding-top:14px}' +
       '</style></head><body><div class="wrap">' +
       '<h1>Lattice case report</h1><p class="sub">' + __lattice_env.esc(__lattice_env.modLabel(r.source)) + ' · ' + __lattice_env.esc(r.query) + ' · generated ' + new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC · status ' + __lattice_env.esc(r.status) + '</p>' +
       '<div class="stats"><div class="stat"><b>' + counts.ok + '</b><span>Data returned</span></div><div class="stat"><b>' + counts.empty + '</b><span>No result</span></div><div class="stat"><b>' + counts.warn + '</b><span>Unavailable</span></div><div class="stat"><b>' + counts.muted + '</b><span>Not checked</span></div></div>' +

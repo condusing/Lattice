@@ -2,6 +2,15 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.2.1] - 2026-12-18
+
+### Fixed
+
+- The logo reveal video (`branding/Lattice-logo-reveal.mp4`) shows the current Lattice mark. It was still the old green logo; it is now a 5-second reveal on graphite: the lattice's spokes, nodes and edges draw in, the dark mark resolves, its centre lens telescopes out and focuses, and the "Lattice" wordmark fades in beside it.
+- Deep Dive discovery graph: the Infrastructure group used a green (`#1baf7a`, dark `#199e70`) and now uses the infrastructure cyan from the entity palette (`--ent-infra`, darkened in the light theme for contrast). "Provider-reported" uses the theme's `--positive` status colour instead of a bright `#0ca30c`. The dark graph background and round badges are graphite instead of green-tinted, and the selected node and focus outlines use the accent.
+- Leftover green from the original palette is gone from the rest of the interface: green-tinted greys are neutral greys of the same lightness (contrast unchanged), old green accents use the accent token, the lookup graph and landing graph "infrastructure" category is cyan instead of teal, Text entity-map handles and Litecoin are cyan and IBANs purple, Cases graph nodes and arrows are neutral, and exported HTML reports use the current link colour. Success states (checks that returned data, found, observed, low risk) keep the theme's `--positive` green on purpose.
+- The icon focus animation's lens coating reflection is amber instead of green.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
