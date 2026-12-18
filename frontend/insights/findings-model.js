@@ -148,6 +148,34 @@
       arr.push(out);
       return out;
     };
+    // Text extraction: the identifiers found in the pasted text are saved
+    // with the run so Leads can list them. They are pattern candidates from
+    // the user's own text, not provider reports, and not verified.
+    if (raw?.source === "text" && local.entities && typeof local.entities === "object") {
+      const ENTITY_KEYS = ["emails", "phones", "handles", "domains", "ipv4", "ipv6", "bitcoin", "ethereum", "litecoin", "dogecoin", "monero", "solana", "tron", "ripple"];
+      const extracted = {};
+      let count = 0;
+      ENTITY_KEYS.forEach((k) => {
+        const list = Array.isArray(local.entities[k]) ? local.entities[k].filter((v) => typeof v === "string" && v.trim()).slice(0, 20) : [];
+        if (list.length) { extracted[k] = list; count += list.length; }
+      });
+      // Handles are saved as @name so Leads reads them as handles, and the
+      // host of each extracted URL is kept as a domain.
+      if (extracted.handles) extracted.handles = extracted.handles.map((h) => "@" + h.replace(/^@+/, ""));
+      const hosts = (Array.isArray(local.entities.urls) ? local.entities.urls : []).map((u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/^www\./, ""); } catch (_) { return ""; } }).filter(Boolean);
+      const domains = [...new Set((extracted.domains || []).concat(hosts))].slice(0, 20);
+      if (domains.length) { count += domains.length - (extracted.domains || []).length; extracted.domains = domains; }
+      if (count)
+        add(
+          candidates,
+          "Identifiers extracted from the pasted text",
+          "Local entity extractor",
+          "Pattern matches found on this device in the text that was pasted.",
+          Object.entries(extracted).map(([k, v]) => __lattice_env.nice(k) + ": " + v.length).join("; "),
+          "Pattern matches are unverified candidates. A matched value is not proof it belongs to any person.",
+          extracted,
+        );
+    }
     if (raw?.source === "email") {
       if (local.disposableDomain === true)
         add(

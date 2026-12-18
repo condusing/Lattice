@@ -6,35 +6,75 @@
 
   /* ---------- Pivot: load a value into another module ---------- */
   // opts.run submits the lookup once the value is loaded (Leads > Look up).
+  // Returns a promise of { ok, ran, reason }. A lookup that is still running
+  // is waited for (and the wait announced) instead of the value being written
+  // into whatever module that run is using; the newest pivot wins.
+  var pendingPivot = null;
   __lattice_env.pivotTo = function pivotTo(moduleId, value, opts) {
-    var layout = __lattice_env.$('workbench-layout');
-    if (!layout || layout.hidden) return;
-    if (moduleId === 'image' || moduleId === 'history') return;
-    var nav = document.querySelector('#module-nav [data-module-id="' + moduleId + '"]');
-    if (nav) nav.click();
-    setTimeout(function () {
-      var input = __lattice_env.$('target-input');
-      if (moduleId === 'deep' || moduleId === 'text') {
-        // Deep Dive and Text read the multi-line area; fire input so seed
-        // extraction refreshes.
-        var area = __lattice_env.$('target-area');
-        if (area) { area.value = String(value); area.dispatchEvent(new Event('input', { bubbles: true })); area.focus(); }
-      } else if (input) {
-        input.value = String(value);
-        input.focus();
-        try { input.select(); } catch (e) {}
+    opts = opts || {};
+    var token = {};
+    pendingPivot = token;
+    var wb = window.LatticeWorkbench;
+    var busy = function () { return !!(wb && typeof wb.isRunning === 'function' && wb.isRunning()); };
+    var label = __lattice_env.modLabel(moduleId);
+    var text = String(value == null ? '' : value);
+    return new Promise(function (resolve) {
+      var started = Date.now(), announced = false;
+      function finish(ok, ran, reason) { if (pendingPivot === token) pendingPivot = null; if (!ok && reason) __lattice_env.toast(reason, true); resolve({ ok: ok, ran: ran, reason: reason || '', announced: !ok && !!reason }); }
+      function step() {
+        if (pendingPivot !== token) return resolve({ ok: false, ran: false, reason: '' });
+        if (moduleId === 'image' || moduleId === 'history') return finish(false, false, label + ' does not take a typed value.');
+        if (!text.trim()) return finish(false, false, 'There is no value to look up.');
+        var layout = __lattice_env.$('workbench-layout');
+        if (!layout || layout.hidden) {
+          if (Date.now() - started < 4000) return void setTimeout(step, 50);
+          return finish(false, false, 'The workbench did not open.');
+        }
+        if (busy()) {
+          if (!announced) { announced = true; __lattice_env.toast('A lookup is still running. ' + text + ' opens in ' + label + ' when it finishes.'); }
+          if (Date.now() - started < 20 * 60 * 1000) return void setTimeout(step, 250);
+          return finish(false, false, 'The running lookup did not finish, so ' + text + ' was not looked up.');
+        }
+        var nav = document.querySelector('#module-nav [data-module-id="' + moduleId + '"]');
+        if (nav) nav.click(); else if (wb && typeof wb.select === 'function') wb.select(moduleId);
+        if (wb && typeof wb.selected === 'function' && wb.selected() !== moduleId) return finish(false, false, 'Could not open ' + label + '.');
+        setTimeout(load, 40);
       }
-      var panel = __lattice_env.$('search-panel');
-      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      var form = __lattice_env.$('scan-form');
-      var running = window.LatticeWorkbench && typeof window.LatticeWorkbench.isRunning === 'function' && window.LatticeWorkbench.isRunning();
-      if (opts && opts.run && moduleId !== 'deep' && moduleId !== 'text' && input && input.value === String(value) && form && !running) {
-        __lattice_env.toast('Looking up in ' + __lattice_env.modLabel(moduleId) + '.');
-        if (typeof form.requestSubmit === 'function') form.requestSubmit(); else __lattice_env.$('scan-button').click();
-        return;
+      function load() {
+        if (pendingPivot !== token) return resolve({ ok: false, ran: false, reason: '' });
+        var input = __lattice_env.$('target-input');
+        var multi = moduleId === 'deep' || moduleId === 'text';
+        if (multi) {
+          // Deep Dive and Text read the multi-line area; fire input so seed
+          // extraction refreshes.
+          var area = __lattice_env.$('target-area');
+          if (area) { area.value = text; area.dispatchEvent(new Event('input', { bubbles: true })); area.focus(); }
+        } else if (input) {
+          input.value = text;
+          // Phone: refresh the validity hint and country picker for the value.
+          if (moduleId === 'phone') input.dispatchEvent(new Event('blur'));
+          input.focus();
+          try { input.select(); } catch (e) {}
+        }
+        var panel = __lattice_env.$('search-panel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        var form = __lattice_env.$('scan-form');
+        if (opts.run && !multi && input && input.value === text && form && !busy()) {
+          __lattice_env.toast('Looking up ' + text + ' in ' + label + '.');
+          var err = __lattice_env.$('form-error');
+          if (typeof form.requestSubmit === 'function') form.requestSubmit(); else __lattice_env.$('scan-button').click();
+          // The form rejects a value it cannot use with a visible error;
+          // report that instead of claiming the lookup ran.
+          return void setTimeout(function () {
+            if (err && !err.hidden && err.textContent.trim() && !busy()) return finish(false, false, err.textContent.trim());
+            finish(true, true);
+          }, 120);
+        }
+        __lattice_env.toast('Loaded into ' + label + ' — review the source plan, then run.');
+        finish(true, false);
       }
-      __lattice_env.toast('Loaded into ' + __lattice_env.modLabel(moduleId) + ' — review the source plan, then run.');
-    }, 40);
+      step();
+    });
   };
 
   __lattice_env.chip = function chip(kind, value) {

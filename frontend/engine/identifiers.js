@@ -70,6 +70,9 @@
     if (/[\/=]$/.test(pre) || /^[\/=]/.test(post)) return false; // a path or query segment
     const context = PHONE_CONTEXT.test(pre);
     if (!context && NOT_PHONE_CONTEXT.test(pre)) return false;
+    // One run inside a longer row of bare numbers ("2400 604800 1800" in a
+    // DNS SOA record, table columns, timers) is not a dialling pattern.
+    if (!context && (/(?:^|[\s:,;(\[])\d{1,12}\s+$/.test(pre) || /^\s+\d+(?:\s|$)/.test(post))) return false;
     const plus = /^(?:\+|00)/.test(v);
     const grouped = /[\s().-]/.test(v.replace(/^\+/, ""));
     // A bare run of digits is an ID or timestamp unless a phone word sits right before it.
@@ -227,7 +230,7 @@
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9+])((?:\+|00)[1-9]\d{0,2}(?:[\s.-]?\(?\d{1,4}\)?){2,6})(?![A-Za-z0-9])/g)) tryPhone(m[1], m.index + m[0].indexOf(m[1]));
     // North American and other national forms: (202) 555-0143, 202.555.0143, 020 7946 0958.
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9+])((?:1[\s.-]?)?\(\d{3}\)[\s.-]?\d{3}[\s.-]?\d{4})(?![A-Za-z0-9])/g)) tryPhone(m[1], m.index + m[0].indexOf(m[1]));
-    for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])((?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{2,4}[\s.-]?\d{2,4}[\s.-]?\d{3,4})(?![A-Za-z0-9]|[.,]\d)/g)) tryPhone(m[1], m.index + m[0].indexOf(m[1]));
+    for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])((?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{2,4}[\s.-]?\d{2,4}[\s.-]?\d{3,4})(?![A-Za-z0-9]|[.,]\d|-\d)/g)) tryPhone(m[1], m.index + m[0].indexOf(m[1]));
     for (const m of src.matchAll(/\b[0-9a-fA-F]{32}\b/g)) push("md5", m[0], 12);
     for (const m of src.matchAll(/\b[0-9a-fA-F]{40}\b/g)) push("sha1", m[0], 12);
     for (const m of src.matchAll(/\b[0-9a-fA-F]{64}\b/g)) push("sha256", m[0], 12);

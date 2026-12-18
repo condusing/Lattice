@@ -134,32 +134,56 @@
   };
 
   // Phone leads are stored as they appeared in findings ("+1 202-555-0147",
-  // "(312) 555-0188"). The Phone module needs one E.164 number, so read it
-  // with the offline numbering plan: as written, then with the browser's
-  // region, then as a North American number. Returns "" when none parse.
-  __lattice_env.leadPhoneE164 = function leadPhoneE164(raw) {
+  // "(312) 555-0188"). The Phone module needs one valid E.164 number, so read
+  // it with the offline numbering plan: as written, then with the browser's
+  // region, then as a North American number. A number written without a
+  // country code that only reads under an assumed region keeps that
+  // assumption (assumed: "US") so the row can label it. A value that is not a
+  // valid number anywhere returns e164 "" and a reason; it is never sent to
+  // the Phone module as if it were a number.
+  const regionName = (r) => { try { return new Intl.DisplayNames([navigator.language || "en"], { type: "region" }).of(r) || r; } catch (_) { return r; } };
+  __lattice_env.leadPhone = function leadPhone(raw) {
     const s = String(raw || "").trim();
-    if (!s) return "";
-    const bridge = window.LatticePhoneInput;
+    if (!s) return { e164: "", assumed: null, reason: "The lead has no value." };
+    const bridge = window.LatticePhoneInput, lib = window.libphonenumber;
+    if (!bridge && !lib?.parsePhoneNumberFromString) return { e164: "", assumed: null, reason: "The offline numbering plan did not load, so this number cannot be read." };
+    const intl = /^\s*(?:\+|00)/.test(s);
     let locale = "";
     try { locale = new Intl.Locale(navigator.language).region?.toUpperCase() || ""; } catch (_) {}
-    const regions = /^\s*(?:\+|00)/.test(s) ? [undefined] : [undefined, locale || undefined, "US"];
-    for (const region of regions) {
+    const read = (region) => {
       try {
         let v = "";
-        if (bridge) v = String(bridge.forLookup(s, region) || "").split(", ")[0];
-        else {
-          const p = window.libphonenumber?.parsePhoneNumberFromString(s, region ? { defaultCountry: region } : undefined);
-          v = p && p.isValid() ? p.number : "";
+        if (bridge) {
+          // Only a number the numbering plan calls valid; an unknown calling
+          // code (valid: null) is not looked up as if it were a number.
+          const it = (bridge.parse(s, region)?.items || []).find((x) => x && x.valid === true);
+          v = it ? it.e164 + (it.ext ? " ext. " + it.ext : "") : "";
         }
-        if (/^\+[1-9]\d{6,14}(?: ext\. \d{1,10})?$/.test(v)) return v;
-      } catch (_) {}
+        else {
+          const p = lib.parsePhoneNumberFromString(s, region ? { defaultCountry: region } : undefined);
+          v = p && p.isValid() ? p.number + (p.ext ? " ext. " + p.ext : "") : "";
+        }
+        return /^\+[1-9]\d{6,14}(?: ext\. \d{1,10})?$/.test(v) ? v : "";
+      } catch (_) { return ""; }
+    };
+    if (intl) {
+      const v = read(undefined);
+      return v ? { e164: v, assumed: null, reason: "" } : { e164: "", assumed: null, reason: "Not a valid number for its country calling code in the offline numbering plan." };
     }
-    const digits = s.replace(/^\s*00/, "+").replace(/[^\d+]/g, "");
-    return /^\+[1-9]\d{6,14}$/.test(digits) ? digits : "";
+    // Written without a country code: whatever country it reads as is an
+    // assumption, labelled on the row.
+    const countryOf = (v) => { try { return lib?.parsePhoneNumberFromString?.(v.split(" ext. ")[0])?.country || ""; } catch (_) { return ""; } };
+    const tried = [...new Set([locale, "US"].filter((r) => /^[A-Z]{2}$/.test(r)))];
+    for (const region of [undefined].concat(tried)) {
+      const v = read(region);
+      if (v) return { e164: v, assumed: countryOf(v) || region || "US", reason: "" };
+    }
+    return { e164: "", assumed: null, reason: "No country code, and not a valid number in " + tried.map(regionName).join(" or ") + ". Open Phone and enter it with its +country code." };
   };
+  __lattice_env.leadPhoneE164 = (raw) => __lattice_env.leadPhone(raw).e164;
 
-  // The module and normalised value a lead's Look up button runs.
+  // The module and normalised value a lead's Look up button runs. A phone
+  // lead that is not a valid number is returned blocked, with the reason.
   const LEAD_MODULE = { email: "email", phone: "phone", username: "username", domain: "ip", ip: "ip", crypto: "crypto" };
   __lattice_env.leadTarget = function leadTarget(x) {
     if (!x || !LEAD_MODULE[x.type]) return null;
@@ -167,8 +191,8 @@
     if (!raw) return null;
     const module = LEAD_MODULE[x.type];
     if (x.type === "phone") {
-      const e164 = __lattice_env.leadPhoneE164(raw);
-      return e164 ? { module, value: e164 } : { module, value: raw, review: true };
+      const ph = __lattice_env.leadPhone(raw);
+      return ph.e164 ? { module, value: ph.e164, assumed: ph.assumed } : { module, value: raw, blocked: true, reason: ph.reason };
     }
     if (x.type === "username") return { module, value: raw.replace(/^@+/, "") };
     if (x.type === "email" || x.type === "domain") return { module, value: raw.toLowerCase().replace(/\.$/, "") };
@@ -176,69 +200,108 @@
     return { module, value: raw };
   };
 
+  // Look up: open the lead's module with its value and run it. Resolves to
+  // { ok, reason }. Waits for a lookup still running instead of writing the
+  // value into the wrong module, and says so.
+  __lattice_env.openLead = function openLead(x) {
+    const t = __lattice_env.leadTarget(x);
+    if (!t) return Promise.resolve({ ok: false, reason: "This lead has no module to look it up in." });
+    if (t.blocked) {
+      window.LatticeUI?.toast?.("Can't look up " + String(x.value) + ": " + t.reason, true);
+      return Promise.resolve({ ok: false, reason: t.reason, announced: true });
+    }
+    __lattice_env.setView("workbench");
+    const pivot = window.LatticeUI?.pivotTo;
+    if (typeof pivot !== "function") return Promise.resolve({ ok: false, reason: "The workbench is not ready." });
+    return Promise.resolve(pivot(t.module, t.value, { run: true }));
+  };
+
   const chip = (type) => '<span class="lx-type lx-ent-' + (TYPE_ENT[type] || "unknown") + '">' + esc(TYPE_LABEL[type] || type) + "</span>";
 
   __lattice_env.leadsView = function leadsView() {
     const m = __lattice_env.leadsModel();
-    const filter = __lattice_env.leadsFilter || "all";
+    let filter = __lattice_env.leadsFilter || "all";
+    if (filter !== "all" && !m.byType[filter]) filter = __lattice_env.leadsFilter = "all";
     const head = __lattice_env.header("Leads", "Identifiers your saved findings mention that you haven't looked up yet, ranked by how often they recur across subjects.");
     if (!m.runs.length) return head + __lattice_env.empty("No saved runs yet.", "Leads come from your saved History. Complete a few lookups with History saving on, and identifiers they mention appear here.");
     const total = m.all.length || 1, pct = Math.round((m.explored / total) * 100);
     const types = Object.keys(m.byType).sort((a, b) => m.byType[b] - m.byType[a]);
-    const seg = types.map((t) => '<span class="lx-ent-' + (TYPE_ENT[t] || "unknown") + '" style="flex:' + m.byType[t] + '" title="' + esc(TYPE_LABEL[t] + ": " + m.byType[t]) + '"></span>').join("");
-    const list = m.leads.filter((x) => filter === "all" || x.type === filter).slice(0, 40);
+    // Each coloured segment of the frontier bar is a button that filters the
+    // list to that type, so the numbers behind it can be opened.
+    const seg = types.map((t) => '<button type="button" class="lx-seg lx-ent-' + (TYPE_ENT[t] || "unknown") + '" style="flex:' + m.byType[t] + '" data-lead-filter="' + t + '" title="' + esc(TYPE_LABEL[t] + ": " + m.byType[t] + " unexplored") + '" aria-label="' + esc("Show " + m.byType[t] + " " + TYPE_LABEL[t] + " lead" + (m.byType[t] === 1 ? "" : "s")) + '"></button>').join("");
+    const matching = m.leads.filter((x) => filter === "all" || x.type === filter);
+    const limit = Math.max(40, Number(__lattice_env.leadsLimit) || 40);
+    const list = matching.slice(0, limit);
     const maxW = Math.max(1, ...m.leads.map((x) => x.weight));
-    const rows = list.map((x, i) =>
-      '<li class="lx-row">' +
+    const rows = list.map((x, i) => {
+      const t = __lattice_env.leadTarget(x) || { blocked: true, reason: "No module looks up this type." };
+      const shown = x.type === "phone" && !t.blocked && t.value !== x.value ? '<small class="lx-norm">Looks up as <code>' + esc(t.value) + "</code></small>" : "";
+      const assumed = t.assumed ? '<span class="lx-flag lx-assumed" title="Written without a country code. Lattice read it as a ' + esc(regionName(t.assumed)) + ' number; that is an assumption, not a finding.">Country assumed: ' + esc(t.assumed) + "</span>" : "";
+      const runsLabel = x.runs.length + " run" + (x.runs.length === 1 ? "" : "s") + " · " + x.subjects.size + " subject" + (x.subjects.size === 1 ? "" : "s");
+      return '<li class="lx-row' + (t.blocked ? " is-blocked" : "") + '" data-lead-type="' + esc(x.type) + '">' +
         '<div class="lx-strength" aria-hidden="true"><span style="--h:' + Math.max(12, Math.round((x.weight / maxW) * 100)) + '%"></span></div>' +
         '<div class="lx-main">' + chip(x.type) + '<b class="lx-value" title="' + esc(x.value) + '">' + esc(x.value) + "</b>" +
           (x.guess ? '<span class="lx-flag lx-guess" title="Generated by Lattice (variant, permutation, catalog candidate or guessed pivot). No provider reported it.">Guess</span>' : "") +
+          assumed +
           (x.exposure ? '<span class="lx-flag">In exposure context</span>' : "") +
-          '<small>' + x.runs.length + " run" + (x.runs.length === 1 ? "" : "s") + " · " + x.subjects.size + " subject" + (x.subjects.size === 1 ? "" : "s") + " · last seen " + esc(day(x.last)) + "</small></div>" +
-        '<div class="lx-actions"><button type="button" class="lx-btn" data-lead-runs="' + i + '">Where</button>' +
-        '<button type="button" class="lx-btn lx-primary" data-lead-pivot="' + i + '">Look up</button></div>' +
+          '<small><button type="button" class="lx-count" data-lead-runs="' + i + '" aria-expanded="false" title="Show the saved runs that mention it">' + esc(runsLabel) + "</button> · last seen " + esc(day(x.last)) + "</small>" + shown +
+          (t.blocked ? '<small class="lx-blocked-reason" data-lead-reason="' + i + '">Can\u2019t look up: ' + esc(t.reason) + "</small>" : "") + "</div>" +
+        '<div class="lx-actions"><button type="button" class="lx-btn" data-lead-runs="' + i + '" aria-expanded="false">Where</button>' +
+        (t.blocked ? '<button type="button" class="lx-btn lx-primary" data-lead-pivot="' + i + '" aria-disabled="true" title="' + esc(t.reason) + '">Look up</button>'
+          : '<button type="button" class="lx-btn lx-primary" data-lead-pivot="' + i + '" title="' + esc("Run " + moduleLabel(t.module) + " for " + t.value) + '">Look up</button>') + "</div>" +
         '<div class="lx-where" data-lead-where="' + i + '" hidden>' + x.runs.slice(-6).reverse().map((r) =>
-          '<button type="button" class="lx-run" data-select-run="' + esc(r.id) + '"><span>' + esc(moduleLabel(r.module)) + '</span>' + esc(String(r.query || "Lookup").slice(0, 60)) + '<small>' + esc(stamp(r.at)) + "</small></button>").join("") + "</div>" +
-      "</li>").join("");
+          '<button type="button" class="lx-run" data-select-run="' + esc(r.id) + '"><span>' + esc(moduleLabel(r.module)) + '</span>' + esc(String(r.query || "Lookup").slice(0, 60)) + '<small>' + esc(stamp(r.at)) + "</small></button>").join("") +
+          (x.runs.length > 6 ? '<p class="lx-where-more">Showing the 6 most recent of ' + x.runs.length + " runs.</p>" : "") + "</div>" +
+      "</li>";
+    }).join("");
+    const more = matching.length > list.length ? '<button type="button" class="lx-btn lx-more" data-lead-more>Show ' + Math.min(40, matching.length - list.length) + " more · " + list.length + " of " + matching.length + " shown</button>" : "";
+    // Bridge subjects open the most recent saved run of that subject.
+    const latestRun = (key) => m.runs.filter((r) => subjectKey(r) === key).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))[0];
     const bridges = m.bridges.slice(0, 6).map((x) => {
-      const subs = [...x.subjects].slice(0, 4).map((s) => { const i = s.indexOf("|"), mod = s.slice(0, i), q = s.slice(i + 1); return '<span class="lx-sub"><i>' + esc(moduleLabel(mod)) + '</i><span class="lx-sub-q" title="' + esc(q) + '">' + esc(q.slice(0, 80)) + "</span></span>"; }).join('<span class="lx-link" aria-hidden="true"></span>') + (x.subjects.size > 4 ? '<span class="lx-sub lx-sub-more">+' + (x.subjects.size - 4) + " more</span>" : "");
+      const subs = [...x.subjects].slice(0, 4).map((s) => { const i = s.indexOf("|"), mod = s.slice(0, i), q = s.slice(i + 1), r = latestRun(s); const inner = "<i>" + esc(moduleLabel(mod)) + '</i><span class="lx-sub-q" title="' + esc(q) + '">' + esc(q.slice(0, 80)) + "</span>"; return r ? '<button type="button" class="lx-sub" data-select-run="' + esc(r.id) + '" title="Open this saved run">' + inner + "</button>" : '<span class="lx-sub">' + inner + "</span>"; }).join('<span class="lx-link" aria-hidden="true"></span>') + (x.subjects.size > 4 ? '<span class="lx-sub lx-sub-more">+' + (x.subjects.size - 4) + " more</span>" : "");
       return '<li class="lx-bridge' + (x.guess ? " is-guess" : "") + '"><div>' + chip(x.type) + '<b title="' + esc(x.value) + '">' + esc(x.value) + "</b>" + (x.guess ? '<span class="lx-flag lx-guess" title="Generated by Lattice. No provider reported it.">Guess</span>' : "") + '</div><div class="lx-subs">' + subs + "</div></li>";
     }).join("");
     __lattice_env._leadRows = list;
     return head +
       '<section class="lx-hero insight-panel">' +
-        '<div class="lx-stat"><strong>' + __lattice_env.fmt(m.leads.length) + '</strong><span>Unexplored leads</span></div>' +
-        '<div class="lx-stat"><strong>' + __lattice_env.fmt(m.bridges.length) + '</strong><span>Bridges between subjects</span></div>' +
+        '<button type="button" class="lx-stat" data-lead-jump="list" title="Show every unexplored lead"><strong>' + __lattice_env.fmt(m.leads.length) + '</strong><span>Unexplored leads</span></button>' +
+        '<button type="button" class="lx-stat" data-lead-jump="bridges" title="Go to Bridges"><strong>' + __lattice_env.fmt(m.bridges.length) + '</strong><span>Bridges between subjects</span></button>' +
         '<div class="lx-stat lx-frontier"><div class="lx-frontier-top"><strong>' + pct + '%</strong><span>of mentioned identifiers explored</span></div>' +
-          '<div class="lx-frontier-bar" role="img" aria-label="' + esc(m.explored + " explored of " + m.all.length) + '"><span class="lx-explored" style="flex:' + m.explored + '"></span>' + seg + "</div></div>" +
+          '<div class="lx-frontier-bar" role="group" aria-label="' + esc(m.explored + " explored of " + m.all.length + "; select a colour to filter by type") + '"><span class="lx-explored" style="flex:' + m.explored + '" title="' + esc(m.explored + " already looked up") + '"></span>' + seg + "</div></div>" +
       "</section>" +
       '<div class="lx-guess-bar"><label class="lx-guess-toggle"><input type="checkbox" data-lead-guesses' + (m.showGuesses ? " checked" : "") + '> Show generated guesses</label>' +
         '<small>' + (m.guessCount ? m.guessCount + " generated guess" + (m.guessCount === 1 ? "" : "es") + (m.showGuesses ? " shown with a Guess badge" : " hidden") : "No generated guesses in saved findings") + ' · variants, permutations, catalog candidates and guessed pivots that no provider reported</small></div>' +
-      '<div class="lx-layout"><section class="insight-panel"><div class="insight-panel-head"><h2>Next to look up</h2>' +
-        '<div class="lx-filters" role="group" aria-label="Filter leads">' + ["all"].concat(types).map((t) => '<button type="button" data-lead-filter="' + t + '" aria-pressed="' + (filter === t) + '">' + (t === "all" ? "All" : esc(TYPE_LABEL[t])) + (t === "all" ? "" : " " + m.byType[t]) + "</button>").join("") + "</div></div>" +
-        '<div class="insight-panel-body">' + (rows ? '<ol class="lx-list">' + rows + "</ol>" : '<p class="insight-footnote">Every identifier your saved findings mention has been looked up.</p>') +
-        '<p class="insight-footnote">A lead is an identifier that appeared in saved findings. It is unverified and may belong to someone else. Look up only identifiers you are authorised to research.</p></div></section>' +
-      '<section class="insight-panel"><div class="insight-panel-head"><h2>Bridges</h2><span>One identifier, several subjects</span></div><div class="insight-panel-body">' +
+      '<div class="lx-layout"><section class="insight-panel" id="lx-next"><div class="insight-panel-head"><h2>Next to look up</h2>' +
+        '<div class="lx-filters" role="group" aria-label="Filter leads">' + ["all"].concat(types).map((t) => '<button type="button" data-lead-filter="' + t + '" aria-pressed="' + (filter === t) + '">' + (t === "all" ? "All " + m.leads.length : esc(TYPE_LABEL[t]) + " " + m.byType[t]) + "</button>").join("") + "</div></div>" +
+        '<div class="insight-panel-body">' + (rows ? '<ol class="lx-list">' + rows + "</ol>" + more : '<p class="insight-footnote">Every identifier your saved findings mention has been looked up.</p>') +
+        '<p class="insight-footnote">A lead is an identifier that appeared in saved findings. It is unverified and may belong to someone else. Phone lookups read the numbering-plan area and original carrier only, never a live location. Look up only identifiers you are authorised to research.</p></div></section>' +
+      '<section class="insight-panel" id="lx-bridges"><div class="insight-panel-head"><h2>Bridges</h2><span>One identifier, several subjects</span></div><div class="insight-panel-body">' +
         (bridges ? '<ul class="lx-bridges">' + bridges + "</ul>" : '<p class="insight-footnote">No identifier appears under more than one subject yet.</p>') +
         '<p class="insight-footnote">A bridge means two subjects\u2019 findings mentioned the same value. It is not proof that they are related.</p></div></section></div>';
   };
 
   __lattice_env.bindLeads = function bindLeads() {
-    __lattice_env.$$("[data-lead-filter]").forEach((b) => b.addEventListener("click", () => { __lattice_env.leadsFilter = b.dataset.leadFilter; __lattice_env.render(); }));
+    const focusSection = (id) => { const el = __lattice_env.$("#" + id); if (!el) return; el.scrollIntoView({ block: "start" }); const h = el.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
+    __lattice_env.$$("[data-lead-filter]").forEach((b) => b.addEventListener("click", () => {
+      __lattice_env.leadsFilter = b.dataset.leadFilter; __lattice_env.leadsLimit = 40; __lattice_env.render();
+      if (b.classList.contains("lx-seg")) focusSection("lx-next");
+    }));
+    __lattice_env.$$("[data-lead-jump]").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.leadJump === "list") { __lattice_env.leadsFilter = "all"; __lattice_env.render(); focusSection("lx-next"); }
+      else focusSection("lx-bridges");
+    }));
+    __lattice_env.$$("[data-lead-more]").forEach((b) => b.addEventListener("click", () => { __lattice_env.leadsLimit = (Math.max(40, Number(__lattice_env.leadsLimit) || 40)) + 40; __lattice_env.render(); }));
     __lattice_env.$$("[data-lead-guesses]").forEach((b) => b.addEventListener("change", () => { __lattice_env.leadsShowGuesses = b.checked === true; __lattice_env.render(); }));
     __lattice_env.$$("[data-lead-runs]").forEach((b) => b.addEventListener("click", () => {
-      const box = __lattice_env.$('[data-lead-where="' + b.dataset.leadRuns + '"]');
-      if (box) { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); }
+      const i = b.dataset.leadRuns, box = __lattice_env.$('[data-lead-where="' + i + '"]');
+      if (!box) return;
+      box.hidden = !box.hidden;
+      __lattice_env.$$('[data-lead-runs="' + i + '"]').forEach((x) => x.setAttribute("aria-expanded", String(!box.hidden)));
     }));
     __lattice_env.$$("[data-lead-pivot]").forEach((b) => b.addEventListener("click", () => {
+      // A blocked lead's button stays focusable; pressing it says why.
       const x = (__lattice_env._leadRows || [])[Number(b.dataset.leadPivot)];
-      const t = __lattice_env.leadTarget(x);
-      if (!t) return;
-      __lattice_env.setView("workbench");
-      // Load the normalised value into its module and run it. A value that
-      // cannot be normalised (a phone number with no readable country code)
-      // is loaded for review instead of being submitted.
-      setTimeout(() => window.LatticeUI?.pivotTo?.(t.module, t.value, { run: !t.review }), 60);
+      __lattice_env.openLead(x).then((r) => { if (r && r.ok === false && r.reason && !r.announced) window.LatticeUI?.toast?.(r.reason, true); });
     }));
   };
 

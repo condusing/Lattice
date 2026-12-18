@@ -2,6 +2,16 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.1.2] - 2026-12-18
+
+### Fixed
+
+- Leads > Look up on a phone number works every time. Pressing it while another lookup was still running used to write the number into that lookup's form (for example Email) and announce "Loaded into Phone" without opening Phone or running anything. It now waits for the running lookup to finish, says so, then opens Phone with the number and runs it. A form that refuses the value says why instead of failing silently.
+- Phone leads are always one valid E.164 number. A number written without a country code is read with your browser's region, then as a North American number, and the row says "Country assumed" with the code it used. A value that is not a valid number (an unknown calling code, too few digits) is listed with "Can't look up" and the reason, and its Look up button explains instead of sending it to Phone.
+- DNS and table number rows are no longer phone leads. The extractor read SOA record timers such as "604800 1800" in Deep Dive and IP / Domain findings as a phone number; a run of digits that sits in a row of bare numbers is now skipped unless a phone word labels it. A space-separated list of national numbers is read as separate numbers.
+- Text runs now feed Leads. Saved Text runs kept only the counts of what the extractor found, so Leads showed nothing for them; the extracted emails, phone numbers, handles, domains (including the host of each URL), IP addresses and wallets are now saved with the run as unverified candidates.
+- Every number on Leads opens what it counts: the Unexplored leads and Bridges totals, each coloured segment of the explored bar (filters to that type), each type badge, a row's "N runs · N subjects" (lists the runs) and each Bridges subject (opens its latest saved run). When more than 40 leads match, Show more lists the rest instead of the total silently disagreeing with the list.
+
 ## [0.1.1] - 2026-12-18
 
 ### Fixed

@@ -5,7 +5,7 @@
 
     return function initializeSection() {
 
-  window.LatticeWorkbench = { renderResult: __lattice_env.renderResult, select: __lattice_env.select, mods: __lattice_env.mods, isRunning: () => !!__lattice_env.controller };
+  window.LatticeWorkbench = { renderResult: __lattice_env.renderResult, select: __lattice_env.select, mods: __lattice_env.mods, isRunning: () => !!__lattice_env.controller, selected: () => __lattice_env.selected };
 
   __lattice_env.buildNavigation();
 
