@@ -27,4 +27,4 @@ function profileUrl(id,handle) {
   const raw=typeof s.uri_pretty==='string'&&s.uri_pretty.includes('{account}')?s.uri_pretty:s.uri_check;
   try { const u=new URL(raw.replace('{account}',encodeURIComponent(handle))); return u.protocol==='https:'?u.href:null; } catch { return null; }
 }
-module.exports={sites,buildUrl,classify,profileUrl};
+module.exports={sites,buildUrl,classify,profileUrl,totalDefinitions:data.sites.length};

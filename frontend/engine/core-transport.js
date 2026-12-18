@@ -534,10 +534,11 @@
           // Breach indexes commonly use 404 for an address with no indexed
           // record. That is an empty provider response, not a missing
           // endpoint and never proof that the address was not exposed.
-          if (["XposedOrNot email exposure check", "Have I Been Pwned breach search"].includes(name)) {
+          if (["XposedOrNot email exposure check", "Have I Been Pwned breach search", "keys.openpgp.org verified key", "Ubuntu keyserver OpenPGP key"].includes(name)) {
             record.status = "empty";
-            record.message =
-              "No indexed breach record returned by this provider; this does not establish absence elsewhere or current safety.";
+            record.message = /keys\.openpgp|keyserver/i.test(name)
+              ? "This key directory lists no key for the address; keys can live on other servers or carry other addresses."
+              : "No indexed breach record returned by this provider; this does not establish absence elsewhere or current safety.";
             return null;
           }
           record.status = ctx.module === "phone" ? "unavailable" : "not_found";
@@ -599,8 +600,8 @@
             return null;
           }
           if (
-            data?.Error === "Not found" &&
-            name === "XposedOrNot email exposure check"
+            (data?.Error === "Not found" && name === "XposedOrNot email exposure check") ||
+            (data?.success === false && /^not found$/i.test(String(data?.error || "")) && name === "LeakCheck public breach index")
           ) {
             record.status = "empty";
             record.message =
@@ -743,12 +744,16 @@
     "twitter.com": null, "x.com": null, "instagram.com": null, "github.com": null,
     "gitlab.com": null, "tiktok.com": null, "t.me": null, "telegram.me": null,
     "reddit.com": "u", "youtube.com": "c", "facebook.com": null, "twitch.tv": null,
-    "mastodon.social": null, "bsky.app": null, "vk.com": null, "ok.ru": null,
+    "mastodon.social": null, "bsky.app": "profile", "vk.com": null, "ok.ru": null,
     "soundcloud.com": null, "steamcommunity.com": "id", "patreon.com": null,
     "medium.com": "@", "keybase.io": null, "behance.net": null, "dribbble.com": null,
+    "threads.net": "@", "threads.com": "@", "linkedin.com": "in", "pinterest.com": null, "snapchat.com": "add",
+    "kick.com": null, "linktr.ee": null, "about.me": null, "gitlab.io": null, "codeberg.org": null,
+    "hackerone.com": null, "bugcrowd.com": null, "news.ycombinator.com": null, "lichess.org": "@", "chess.com": "member",
+    "flickr.com": "people", "vimeo.com": null, "spotify.com": "user", "discord.gg": null, "tumblr.com": null,
   };
 
-  __lattice_env.RESERVED_PATH_WORDS = new Set(["u", "user", "users", "c", "id", "p", "profile", "share", "shares", "search", "explore", "home", "settings", "login", "signup", "about", "help", "terms", "privacy", "watch", "video", "videos", "tag", "tags", "post", "posts", "status", "statuses", "intl"]);
+  __lattice_env.RESERVED_PATH_WORDS = new Set(["u", "user", "users", "c", "id", "p", "profile", "share", "shares", "search", "explore", "home", "settings", "login", "signup", "about", "help", "terms", "privacy", "watch", "video", "videos", "tag", "tags", "post", "posts", "status", "statuses", "intl", "i", "intent", "hashtag", "sharer", "channel", "results", "feed", "notifications", "messages", "compose", "groups", "pages", "events", "marketplace", "stories", "reel", "reels", "trending", "topics", "lists", "account", "accounts", "oauth", "api", "blog", "jobs", "careers", "download", "apps", "orgs", "organizations", "sponsors", "features", "pricing", "enterprise", "collections", "contact", "legal", "policies", "embed", "plugins", "dialog", "photo", "photos", "people", "public", "joinchat", "addstickers", "proxy", "web", "s", "r", "in", "company", "school", "watch", "playlist", "shorts", "live", "discover", "new", "submit", "item", "wiki", "issues", "pulls", "trending", "index.php", "profile.php", "story.php"]);
     };
   });
 })(window.__LatticeFrontend);

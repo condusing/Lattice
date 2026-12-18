@@ -64,6 +64,26 @@
     return {status: d.status, exposureStatus: "positive", breachCategories: unique, records: unique.map(n => __lattice_env.breachRecord("XposedOrNot", q, n)), note: "Provider-reported breach names; not independently verified."};
   };
 
+  // LeakCheck public index: breach names and dates only. The response also
+  // lists which field *names* the matching leaks contained; those labels are
+  // kept as data categories for the address, never any field value.
+  __lattice_env.parseLeakCheckPublic = function parseLeakCheckPublic(d, q) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) throw Error("Unexpected breach schema");
+    if (d.success === false && /not found/i.test(String(d.error || ""))) return null;
+    if (d.success !== true || !Array.isArray(d.sources)) throw Error("Unexpected breach schema");
+    const sources = d.sources.filter((x) => x && typeof x.name === "string" && x.name.trim()).slice(0, 200)
+      .map((x) => ({ name: __lattice_env.breachString(x.name), date: __lattice_env.breachString(x.date) }));
+    if (!sources.length) return null;
+    const fieldNames = (Array.isArray(d.fields) ? d.fields : []).filter((x) => typeof x === "string" && /^[A-Za-z0-9_ -]{1,40}$/.test(x)).slice(0, 40);
+    return {
+      exposureStatus: "positive",
+      found: __lattice_env.breachNumber(d.found),
+      exposedFieldNames: fieldNames,
+      records: sources.map((x) => __lattice_env.breachRecord("LeakCheck", q, x.name, x.date)),
+      note: "Provider-reported breach names and months from LeakCheck's public index. Field names describe what the leaks contained in general; no value of any field is requested or shown.",
+    };
+  };
+
   __lattice_env.parseHibp = function parseHibp(d, q) {
     if (!Array.isArray(d) || !d.every(x => x && typeof x.Name === "string" && x.Name.trim())) throw Error("Unexpected breach schema");
     if (!d.length) return null;

@@ -131,6 +131,22 @@
     if (settings.saveHistory && __lattice_env.canChangeHistory()) { __lattice_env.runs.push(__lattice_env.sanitizeRun(r, settings)); __lattice_env.save(); }
     if (__lattice_env.activeView !== "workbench") __lattice_env.render();
   };
+  // A lookup whose username deep scan finished after it was recorded:
+  // replace its saved run, and its view when it is the one on screen.
+  __lattice_env.updateCompleted = function updateCompleted(raw) {
+    if (!raw || typeof raw !== "object") return;
+    const resultId = String(raw.id || "");
+    if (!resultId) return;
+    const viewing = String(__lattice_env.currentRun?.id || "") === resultId;
+    const keep = { run: __lattice_env.currentRun, raw: __lattice_env.currentRawResult, viewOnly: __lattice_env.viewOnlyResult };
+    const r = __lattice_env.setViewedResult(raw);
+    __lattice_env.viewOnlyResult = keep.viewOnly;
+    if (!viewing) { __lattice_env.currentRun = keep.run; __lattice_env.currentRawResult = keep.raw; }
+    const i = __lattice_env.runs.findIndex(x => String(x.id) === resultId);
+    const settings = __lattice_env.prefs();
+    if (r && i >= 0 && settings.saveHistory && __lattice_env.canChangeHistory()) { __lattice_env.runs[i] = __lattice_env.sanitizeRun(r, settings); __lattice_env.save(); }
+    if (__lattice_env.activeView !== "workbench") __lattice_env.render();
+  };
     return function initializeSection() {
 
   __lattice_env.viewOnlyResult = false;
@@ -139,6 +155,7 @@
     getPrefs: __lattice_env.prefs,
     getStoreKey: __lattice_env.activeStore,
     recordCompleted: __lattice_env.recordCompleted,
+    updateCompleted: __lattice_env.updateCompleted,
     setViewedResult: __lattice_env.setViewedResult,
     selectSavedRun: __lattice_env.selectSavedRun,
     deleteHistoryEntry: __lattice_env.deleteHistoryEntry,

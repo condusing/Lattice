@@ -130,7 +130,7 @@
     };
   }
 
-  const BREACH_SOURCES = ["XposedOrNot email exposure check", "Have I Been Pwned breach search", "IntelBase.is email intelligence"];
+  const BREACH_SOURCES = ["XposedOrNot email exposure check", "Have I Been Pwned breach search", "IntelBase.is email intelligence", "LeakCheck public breach index"];
   // Metadata only. Field names are an allowlist; nothing else from the
   // provider payloads is copied.
   function summarizeBreaches(sources) {
@@ -238,6 +238,21 @@
     if (grav && grav.status === "ok" && grav.data && (grav.data.profile || grav.data.displayName))
       add(get("Gravatar", { domain: "gravatar.com", url: typeof grav.data.profile === "string" && /^https:\/\//i.test(grav.data.profile) ? grav.data.profile : null, category: "social" }), { source: "Gravatar API", state: "reported", confidence: "high", method: "Public profile returned for the address hash", attempted: true });
     else if (grav && grav.status === "ok") add(get("Gravatar", { domain: "gravatar.com", category: "social" }), { source: "Gravatar API", state: "unknown", reason: "ambiguous", method: "No public profile (hidden profiles are possible)", attempted: true });
+    // Public directories that list an address only after its owner
+    // published it: a verified OpenPGP key, a key on the Ubuntu keyserver, a
+    // public ORCID researcher record. A 404 or empty answer is a negative for
+    // that directory only; errors stay unknown.
+    for (const [name, site, domain, category, confidence, method] of [
+      ["keys.openpgp.org verified key", "keys.openpgp.org", "keys.openpgp.org", "security", "high", "Directory lists a key for this address; the address was verified by its owner"],
+      ["Ubuntu keyserver OpenPGP key", "Ubuntu keyserver", "keyserver.ubuntu.com", "security", "medium", "Keyserver lists a key whose user ID carries this address; keyserver user IDs are not verified"],
+      ["ORCID public researcher record", "ORCID", "orcid.org", "education", "high", "Public ORCID record lists this address"],
+    ]) {
+      const s = find((n) => n === name);
+      if (!s || s.status === "pending") continue;
+      const hit = s.status === "ok" && s.data && Number(s.data.matches || 0) > 0;
+      const state = hit ? "reported" : s.status === "empty" || s.status === "not_found" ? "negative" : s.status === "not_checked" ? "not_checked" : "unknown";
+      add(get(site, { domain, url: hit && typeof s.data.url === "string" && /^https:\/\//i.test(s.data.url) ? s.data.url : null, category }), { source: name, state, confidence: hit ? confidence : null, method: hit ? method : state === "negative" ? "Directory returned no entry for this address" : "Check could not be interpreted", reason: state === "unknown" ? "failed" : undefined, attempted: state !== "not_checked" });
+    }
     const ghSearch = find((n) => n === "GitHub public email search");
     const ghUsers = ghSearch?.status === "ok" && Array.isArray(ghSearch.data?.users) ? ghSearch.data.users : [];
     if (ghUsers.length) {
@@ -476,6 +491,33 @@
     }
   };
 
+  // OpenPGP HKP machine-readable index ("pub:" and "uid:" lines). Only keys
+  // with a user ID carrying exactly this address count; fingerprints,
+  // creation dates and user-ID names are public directory metadata.
+  __lattice_env.parseHkpIndex = function parseHkpIndex(text, email, url) {
+    const want = String(email || "").toLowerCase();
+    const keys = [];
+    let cur = null;
+    for (const line of String(text || "").split(/\r?\n/).slice(0, 4000)) {
+      const f = line.split(":");
+      if (f[0] === "pub") { cur = { fingerprint: /^[0-9A-Fa-f]{16,64}$/.test(f[1] || "") ? f[1].toUpperCase() : null, algorithm: f[2] || null, bits: Number(f[3]) || null, created: /^\d{6,12}$/.test(f[4] || "") ? new Date(Number(f[4]) * 1000).toISOString().slice(0, 10) : null, revoked: /r/.test(f[6] || ""), uids: [] }; keys.push(cur); continue; }
+      if (f[0] === "uid" && cur) {
+        let uid = f[1] || ""; try { uid = decodeURIComponent(uid); } catch (_) {}
+        if (uid.toLowerCase().includes("<" + want + ">") || uid.toLowerCase() === want) cur.uids.push(uid.slice(0, 160));
+      }
+    }
+    const matching = keys.filter((k) => k.uids.length).slice(0, 10);
+    if (!matching.length) return null;
+    return { matches: matching.length, keys: matching, url: url || null, note: "Public key-directory metadata (fingerprint, creation date, user ID). A key shows someone published this address in a key, not that they still control it." };
+  };
+  __lattice_env.parseOrcidSearch = function parseOrcidSearch(d) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) throw Error("Unexpected ORCID schema");
+    const rows = Array.isArray(d["expanded-result"]) ? d["expanded-result"] : [];
+    const records = rows.slice(0, 10).map((x) => ({ orcid: typeof x?.["orcid-id"] === "string" && /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(x["orcid-id"]) ? x["orcid-id"] : null, name: [x?.["given-names"], x?.["family-names"]].filter((v) => typeof v === "string").join(" ").slice(0, 120) || null, institutions: Array.isArray(x?.["institution-name"]) ? x["institution-name"].filter((v) => typeof v === "string").slice(0, 5) : [] })).filter((x) => x.orcid);
+    if (!records.length) return null;
+    return { matches: records.length, records, url: "https://orcid.org/" + records[0].orcid, note: "Public ORCID records whose owner made this address public. A record is a lead, not proof of identity." };
+  };
+
   // Recomputes the merged "Registered on" view, the graph links and the
   // entity list from every source collected so far. Called at the end of the
   // email module and again after the Holehe pass (catalog-integrations.js).
@@ -640,7 +682,7 @@
       syntax:
         "Basic syntax accepted; mailbox existence and deliverability are unverified.",
       privacy:
-        "The email is sent to XposedOrNot, EmailRep, GitHub and any optional keyed provider you enable, including IntelBase.is; a SHA-256 hash is sent to Gravatar. DNS providers receive the domain.",
+        "The email is sent to XposedOrNot, LeakCheck, EmailRep, GitHub, keys.openpgp.org, the Ubuntu keyserver, ORCID and any optional keyed provider you enable, including IntelBase.is; a SHA-256 hash is sent to Gravatar. DNS providers receive the domain.",
     };
     const githubKey = __lattice_env.isLocalPage && ctx.options.useKeyed ? await ctx.key("github") : null;
     const githubOptions = githubKey
@@ -657,6 +699,34 @@
         { cache: false },
         (d) => __lattice_env.parseXon(d, q),
       )]),
+      ...(ctx.options.suppressBreachProviders ? [] : [__lattice_env.source(
+        ctx,
+        "LeakCheck public breach index",
+        "https://leakcheck.io/api/public?check=" + encodeURIComponent(q),
+        { cache: false },
+        (d) => __lattice_env.parseLeakCheckPublic(d, q),
+      )]),
+      __lattice_env.source(
+        ctx,
+        "keys.openpgp.org verified key",
+        "https://keys.openpgp.org/pks/lookup?op=index&options=mr&search=" + encodeURIComponent(q),
+        { cache: false, text: true },
+        (t) => __lattice_env.parseHkpIndex(t, q, "https://keys.openpgp.org/search?q=" + encodeURIComponent(q)),
+      ),
+      __lattice_env.source(
+        ctx,
+        "Ubuntu keyserver OpenPGP key",
+        "https://keyserver.ubuntu.com/pks/lookup?op=index&options=mr&exact=on&search=" + encodeURIComponent(q),
+        { cache: false, text: true },
+        (t) => __lattice_env.parseHkpIndex(t, q, "https://keyserver.ubuntu.com/pks/lookup?op=index&search=" + encodeURIComponent(q)),
+      ),
+      __lattice_env.source(
+        ctx,
+        "ORCID public researcher record",
+        "https://pub.orcid.org/v3.0/expanded-search/?rows=10&q=" + encodeURIComponent('email:"' + q + '"'),
+        { cache: false },
+        (d) => __lattice_env.parseOrcidSearch(d),
+      ),
       __lattice_env.source(
         ctx,
         "EmailRep reputation context",
@@ -779,7 +849,7 @@
       "https://hunter.io/email-verifier/" + encodeURIComponent(q),
     );
     ctx.notes.push(
-      "DNS records describe the email domain, not mailbox ownership. Gravatar receives a SHA-256 hash of the normalized email; EmailRep, XposedOrNot and GitHub receive the email. IntelBase.is is optional, requires your own local-server API key, and is summarized without credential fields. HIBP is opt-in and local-server-only because its API key must not be exposed in browser mode. Empty or unavailable responses are not proof of absence or safety.",
+      "DNS records describe the email domain, not mailbox ownership. Gravatar receives a SHA-256 hash of the normalized email; EmailRep, XposedOrNot, LeakCheck, GitHub, keys.openpgp.org, the Ubuntu keyserver and ORCID receive the email; LeakCheck is used for breach names and dates only. IntelBase.is is optional, requires your own local-server API key, and is summarized without credential fields. HIBP is opt-in and local-server-only because its API key must not be exposed in browser mode. Empty or unavailable responses are not proof of absence or safety.",
     );
   };
     return function initializeSection() {

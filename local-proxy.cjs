@@ -17,6 +17,7 @@ const { URL } = require('node:url');
 const { request } = require('./server/request.cjs');
 const wmn = require('./server/wmn.cjs');
 const integratedCatalogs = require('./server/integrated-catalogs.cjs');
+const usernameScan = require('./server/username-scan.cjs');
 const { holeheCheck } = require('./server/holehe.cjs');
 const { catalog, getCatalog, isAllowedHost, isAllowedProbeHost, probeHosts, usernameCatalog } = require('./server/catalog/registry.cjs');
 const { serviceForTld, snapshot: rdapSnapshot } = require('./server/catalog/rdap-services.cjs');
@@ -128,6 +129,18 @@ async function guardedRequest(provider, host, method, fn, signal) {
   throw lastError || fail(502, 'Provider request failed.');
 }
 
+// Fallback per-site catalog passes ask for the deduplicated site list with an
+// X-Lattice-Dedupe header ("url", "api"): sites another catalog already checks
+// in the same lookup are left out and counted, so no site is checked twice.
+let activeUsernameScan=null;
+function dedupedSummary(source,summary,req){
+  const h=String(req.headers['x-lattice-dedupe']||''); if(!h||!summary||!Array.isArray(summary.sites)) return summary;
+  const flags=new Set(h.split(',').map(x=>x.trim()));
+  const p=usernameScan.plan({sources:usernameScan.SOURCES,withUrlCatalog:flags.has('url'),withApi:flags.has('api')});
+  const keep=new Set(p.jobs.filter(j=>j.source===source).map(j=>j.id));
+  const sites=summary.sites.filter(x=>keep.has(x.id));
+  return {...summary,sites,deduplicated:summary.sites.length-sites.length,duplicateOf:p.stats[source]?.duplicateOf||{}};
+}
 const server = http.createServer(async (req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('X-Frame-Options','DENY'); res.setHeader('Referrer-Policy','no-referrer'); res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   try {
@@ -171,17 +184,33 @@ const server = http.createServer(async (req,res)=>{
         return json(res,200,{rdapService:service,tld,status:upstream.status,data:parsed});
       } catch(e) { return json(res,e.status||502,errorBody(e)); }
     }
-    if(req.method==='GET' && pathname==='/integrated-catalog') { const source=new URL(req.url,`http://127.0.0.1:${PORT}`).searchParams.get('source'); return json(res,200,integratedCatalogs.summary(source)); }
+    if(req.method==='GET' && pathname==='/integrated-catalog') { const source=new URL(req.url,`http://127.0.0.1:${PORT}`).searchParams.get('source'); return json(res,200,dedupedSummary(source,integratedCatalogs.summary(source),req)); }
+    if(req.method==='POST' && pathname==='/username-scan') {
+      // One streamed scan over every username catalog, one check per site
+      // (server/username-scan.cjs). A new scan cancels the one before it; a
+      // closed connection cancels this one. Lines are newline-delimited JSON.
+      assertSameOrigin(req); const signal=clientSignal(req,res); const d=await jsonBody(req,signal);
+      if(typeof d.username!=='string'||!/^[A-Za-z0-9_.-]{1,64}$/.test(d.username)) throw fail(400,'A valid username is required');
+      if(activeUsernameScan) activeUsernameScan.abort();
+      const ac=new AbortController(); activeUsernameScan=ac; signal.addEventListener('abort',()=>ac.abort(),{once:true});
+      res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      const emit=(line)=>{ if(!res.writableEnded&&!res.destroyed) res.write(JSON.stringify(line)+'\n'); };
+      const send=(url,opts)=>tracked('Username catalogs (scan)',null,()=>request(url,opts));
+      try { await usernameScan.scan({ username:d.username, sources:d.sources, withUrlCatalog:d.withUrlCatalog===true, withApi:d.withApi===true, variants:d.variants, signal:ac.signal, send, emit }); }
+      catch(e){ if(!ac.signal.aborted) emit({type:'error',message:'Scan failed; unfinished sites stay unknown.'}); }
+      finally { if(activeUsernameScan===ac) activeUsernameScan=null; if(ac.signal.aborted) emit({type:'cancelled'}); if(!res.writableEnded) res.end(); }
+      return;
+    }
     if(req.method==='POST' && pathname==='/integrated-probe') {
       assertSameOrigin(req); const signal=clientSignal(req,res),d=await jsonBody(req,signal),plan=integratedCatalogs.build(d.source,d.id,d.username);
       if (plan.skipped) return json(res,200,{id:plan.entry.id,name:plan.entry.name,status:'not_checked',reason:plan.reason});
       try {
         const up=await tracked('Username catalogs ('+String(d.source||'integrated').replace(/[^a-z]/gi,'').slice(0,20)+')',null,()=>request(plan.url,{method:plan.method,headers:plan.headers,body:plan.body,probe:true,timeoutMs:9000,maxRedirects:3,maxResponseBytes:512*1024,signal}));
-        return json(res,200,{id:plan.entry.id,name:plan.entry.name,status:integratedCatalogs.classify(plan.entry,up.status,up.body.toString('utf8'),up.finalUrl),url:plan.url,method:plan.method});
+        return json(res,200,{id:plan.entry.id,name:plan.entry.name,status:integratedCatalogs.classify(plan.entry,up.status,up.body.toString('utf8'),up.finalUrl,{plain404:usernameScan.PLAIN_404_RESULT}),url:plan.url,method:plan.method});
       }
       catch(e){if(signal.aborted)throw e;return json(res,200,{id:plan.entry.id,name:plan.entry.name,status:'unavailable',url:plan.url,method:plan.method});}
     }
-    if(req.method==='GET' && pathname==='/wmn-catalog') return json(res,200,{totalDefinitions:require('./server/catalog/whatsmyname.json').sites.length,sites:wmn.sites.map(s=>({id:s.id,name:s.name,category:s.cat}))});
+    if(req.method==='GET' && pathname==='/wmn-catalog') return json(res,200,dedupedSummary('wmn',{totalDefinitions:require('./server/catalog/whatsmyname.json').sites.length,sites:wmn.sites.map(s=>({id:s.id,name:s.name,category:s.cat}))},req));
     if(req.method==='POST' && pathname==='/wmn-probe') {
       assertSameOrigin(req); const signal=clientSignal(req,res);const d=await jsonBody(req,signal); const {site,url}=wmn.buildUrl(d.id,d.username);
       try {const up=await tracked('WhatsMyName catalog',null,()=>request(url,{method:'GET',probe:true,timeoutMs:9000,maxRedirects:0,maxResponseBytes:512*1024,signal}));return json(res,200,{id:site.id,name:site.name,category:site.cat,status:wmn.classify(site,up.status,up.body.toString('utf8')),httpStatus:up.status,url,profileUrl:wmn.profileUrl(site.id,d.username)});}
@@ -227,5 +256,7 @@ const server = http.createServer(async (req,res)=>{
   } catch(e) { return json(res,e.status||500,errorBody(e)); }
 });
 server.requestTimeout=45000; server.headersTimeout=50000; server.timeout=0;
-if(require.main===module) server.listen(PORT,'127.0.0.1',()=>console.log(`Lattice ${RELEASE_VERSION} local backend on http://127.0.0.1:${PORT}/ — catalog ${catalog.length} sources, ${probeHosts.length} URL-status hosts`));
+if(require.main===module) server.listen(PORT,'127.0.0.1',()=>{console.log(`Lattice ${RELEASE_VERSION} local backend on http://127.0.0.1:${PORT}/ — catalog ${catalog.length} sources, ${probeHosts.length} URL-status hosts`);
+  // Prepare the large username catalogs shortly after start, off the first lookup's path.
+  setTimeout(()=>{try{usernameScan.catalogIndex();isAllowedProbeHost('warm.invalid');}catch{}},300).unref();});
 module.exports={server,catalog,probeHosts,usernameCatalog,RELEASE_VERSION};

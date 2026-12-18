@@ -18,6 +18,74 @@
   __lattice_env.CRYPTO_ENTITY_KEYS = ["bitcoin", "ethereum", "litecoin", "dogecoin", "monero", "solana", "tron", "ripple"];
   __lattice_env.CRYPTO_KEY_CHAIN = { bitcoin: "bitcoin", ethereum: "ethereum", litecoin: "litecoin", dogecoin: "dogecoin", monero: "monero", solana: "solana", tron: "tron", ripple: "ripple" };
 
+  // ASCII top-level domains from the IANA root zone list (snapshot taken
+  // December 2026), plus the reserved testing and documentation names
+  // .test and .example (RFC 2606), which samples and fixtures use. A dotted word only counts as a domain when its last
+  // label is a real TLD, so "jquery.min" or "config.local" never qualify.
+  __lattice_env.KNOWN_TLDS = new Set("aaa aarp abb abbott abbvie abc able abogado abudhabi ac academy accenture accountant accountants aco actor ad ads adult ae aeg aero aetna af afl africa ag agakhan agency ai aig airbus airforce airtel akdn al alibaba alipay allfinanz allstate ally alsace alstom am amazon americanexpress americanfamily amex amfam amica amsterdam analytics android anquan anz ao aol apartments app apple aq aquarelle ar arab aramco archi army arpa art arte as asda asia associates at athleta attorney au auction audi audible audio auspost author auto autos aw aws ax axa az azure ba baby baidu banamex band bank bar barcelona barclaycard barclays barefoot bargains baseball basketball bauhaus bayern bb bbc bbt bbva bcg bcn bd be beats beauty beer berlin best bestbuy bet bf bg bh bharti bi bible bid bike bing bingo bio biz bj black blackfriday blockbuster blog bloomberg blue bm bms bmw bn bnpparibas bo boats boehringer bofa bom bond boo book booking bosch bostik boston bot boutique box br bradesco bridgestone broadway broker brother brussels bs bt build builders business buy buzz bv bw by bz bzh ca cab cafe cal call calvinklein cam camera camp canon capetown capital capitalone car caravan cards care career careers cars casa case cash casino cat catering catholic cba cbn cbre cc cd center ceo cern cf cfa cfd cg ch chanel channel charity chase chat cheap chintai christmas chrome church ci cipriani circle cisco citadel citi citic city ck cl claims cleaning click clinic clinique clothing cloud club clubmed cm cn co coach codes coffee college cologne com commbank community company compare computer comsec condos construction consulting contact contractors cooking cool coop corsica country coupon coupons courses cpa cr credit creditcard creditunion cricket crown crs cruise cruises cu cuisinella cv cw cx cy cymru cyou cz dad dance data date dating datsun day dclk dds de deal dealer deals degree delivery dell deloitte delta democrat dental dentist desi design dev dhl diamonds diet digital direct directory discount discover dish diy dj dk dm dnp do docs doctor dog domains dot download drive dtv dubai dupont durban dvag dvr dz earth eat ec eco edeka edu education ee eg email emerck energy engineer engineering enterprises epson equipment er ericsson erni es esq estate et eu eurovision eus events exchange expert exposed express extraspace fage fail fairwinds faith family fan fans farm farmers fashion fast fedex feedback ferrari ferrero fi fidelity fido film final finance financial fire firestone firmdale fish fishing fit fitness fj fk flickr flights flir florist flowers fly fm fo foo food football ford forex forsale forum foundation fox fr free fresenius frl frogans frontier ftr fujitsu fun fund furniture futbol fyi ga gal gallery gallo gallup game games gap garden gay gb gbiz gd gdn ge gea gent genting george gf gg ggee gh gi gift gifts gives giving gl glass gle global globo gm gmail gmbh gmo gmx gn godaddy gold goldpoint golf goodyear goog google gop got gov gp gq gr grainger graphics gratis green gripe grocery group gs gt gu gucci guge guide guitars guru gw gy hair hamburg hangout haus hbo hdfc hdfcbank health healthcare help here hermes hiphop hisamitsu hitachi hiv hk hkt hm hn hockey holdings holiday homedepot homegoods homes homesense honda horse hospital host hosting hot hotels hotmail house how hr hsbc ht hu hughes hyatt hyundai ibm icbc ice icu id ie ieee ifm ikano il im imamat imdb immo immobilien in inc industries infiniti info ing ink institute insurance insure int international intuit investments io ipiranga iq ir irish is ismaili ist istanbul it itau itv jaguar java jcb je jeep jetzt jewelry jio jll jm jmp jnj jo jobs joburg jot joy jp jpmorgan jprs juegos kaufen kddi ke kerryhotels kerryproperties kfh kg kh ki kia kids kim kindle kitchen kiwi km kn koeln komatsu kosher kp kpmg kpn kr krd kred kuokgroup kw ky kyoto kz la lacaixa lamborghini lamer land landrover lanxess lasalle lat latino latrobe law lawyer lb lc lds lease leclerc lefrak legal lego lexus lgbt li lidl life lifeinsurance lifestyle lighting like lilly limited limo lincoln link live living lk llc llp loan loans locker locus lol london lotte lotto love lpl lplfinancial lr ls lt ltd ltda lu lundbeck luxe luxury lv ly ma madrid maif maison makeup man management mango map market marketing markets marriott marshalls mattel mba mc mckinsey md me med media meet melbourne meme memorial men menu merck merckmsd mg mh miami microsoft mil mini mint mit mitsubishi mk ml mlb mls mm mma mn mo mobi mobile moda moe moi mom monash money monster mormon mortgage moscow moto motorcycles mov movie mp mq mr ms msd mt mtn mtr mu museum music mv mw mx my mz na nab nagoya name navy nba nc ne nec net netbank netflix network neustar new news next nextdirect nexus nf nfl ng ngo nhk ni nico nike nikon ninja nissan nissay nl no nokia norton now nowruz nowtv np nr nra nrw ntt nu nyc nz obi observer office okinawa olayan olayangroup ollo om omega one ong onl online ooo open oracle orange org organic origins osaka otsuka ott ovh pa page panasonic paris pars partners parts party pay pccw pe pet pf pfizer pg ph pharmacy phd philips phone photo photography photos physio pics pictet pictures pid pin ping pink pioneer pizza pk pl place play playstation plumbing plus pm pn pnc pohl poker politie porn post pr praxi press prime pro prod productions prof progressive promo properties property protection pru prudential ps pt pub pw pwc py qa qpon quebec quest racing radio re read realestate realtor realty recipes red redumbrella rehab reise reisen reit reliance ren rent rentals repair report republican rest restaurant review reviews rexroth rich richardli ricoh ril rio rip ro rocks rodeo rogers room rs rsvp ru rugby ruhr run rw rwe ryukyu sa saarland safe safety sakura sale salon samsclub samsung sandvik sandvikcoromant sanofi sap sarl sas save saxo sb sbi sbs sc scb schaeffler schmidt scholarships school schule schwarz science scot sd se search seat secure security seek select sener services seven sew sex sexy sfr sg sh shangrila sharp shell shia shiksha shoes shop shopping shouji show si silk sina singles site sj sk ski skin sky skype sl sling sm smart smile sn sncf so soccer social softbank software sohu solar solutions song sony soy spa space sport spot sr srl ss st stada staples star statebank statefarm stc stcgroup stockholm storage store stream studio study style su sucks supplies supply support surf surgery suzuki sv swatch swiss sx sy sydney systems sz tab taipei talk taobao target tatamotors tatar tattoo tax taxi tc tci td tdk team tech technology tel temasek tennis teva tf tg th thd theater theatre tiaa tickets tienda tips tires tirol tj tjmaxx tjx tk tkmaxx tl tm tmall tn to today tokyo tools top toray toshiba total tours town toyota toys tr trade trading training travel travelers travelersinsurance trust trv tt tube tui tunes tushu tv tvs tw tz ua ubank ubs ug uk unicom university uno uol ups us uy uz va vacations vana vanguard vc ve vegas ventures verisign versicherung vet vg vi viajes video vig viking villas vin vip virgin visa vision viva vivo vlaanderen vn vodka volvo vote voting voto voyage vu wales walmart walter wang wanggou watch watches weather weatherchannel web webcam weber website wed wedding weibo weir wf whoswho wien wiki williamhill win windows wine winners wme woodside work works world wow ws wtc wtf xbox xerox xin xxx xyz yachts yahoo yamaxun yandex ye yodobashi yoga yokohama you youtube yt yun za zappos zara zero zip zm zone zuerich zw test example".split(" "));
+  // File extensions that are also TLDs (.zip, .mov, .md, .sh, .py ...) or
+  // common artifact suffixes: a dotted name ending in one is a file name.
+  const FILE_EXT = /\.(?:html?|js|mjs|cjs|ts|tsx|jsx|css|scss|json|txt|png|jpe?g|gif|svg|webp|ico|php|aspx?|jsp|exe|dll|so|pdf|docx?|xlsx?|pptx?|csv|log|ini|cfg|conf|bak|tmp|zip|rar|7z|tar|gz|tgz|py|rb|go|rs|java|kt|swift|sh|bat|ps1|md|xml|ya?ml|toml|lock|mp4|mp3|mov|avi|mkv|wav|flac|heic|dmg|apk|iso|img|bin)$/i;
+  // Words that look like handles but are field labels, placeholders, code
+  // annotations, chat mentions or JSON-LD keys ("u/name" in help text,
+  // "@param", "@everyone", "@type"). Never reported as a username.
+  __lattice_env.HANDLE_STOPWORDS = new Set([
+    "name", "names", "username", "usernames", "user", "users", "user_name", "handle", "handles", "nick", "nickname", "email", "mail", "e-mail",
+    "account", "accounts", "admin", "administrator", "root", "example", "examples", "test", "tests", "demo", "sample", "placeholder", "your_username",
+    "yourname", "your_name", "yourhandle", "someone", "somebody", "anyone", "anonymous", "unknown", "null", "undefined", "none", "nil", "true", "false",
+    "value", "values", "label", "type", "id", "ids", "key", "field", "here", "everyone", "channel", "all", "me", "you", "him", "her", "them", "us",
+    "home", "login", "logout", "signin", "signup", "register", "support", "info", "contact", "help", "team", "staff", "mod", "mods", "bot", "bots",
+    "param", "params", "return", "returns", "throws", "author", "since", "see", "link", "deprecated", "override", "todo", "fixme", "note",
+    "media", "import", "include", "keyframes", "font-face", "charset", "supports", "page", "apply", "layer", "extend", "mixin", "use", "forward",
+    "context", "graph", "language", "vocab", "base", "list", "set", "reverse", "nest", "version", "container", "index", "json",
+  ]);
+  __lattice_env.isPlausibleHandle = function isPlausibleHandle(raw, opts) {
+    const h = String(raw || "").replace(/^@/, "").replace(/[.]+$/, "");
+    if (!/^[A-Za-z0-9_.-]{2,40}$/.test(h)) return false;
+    const l = h.toLowerCase();
+    if (__lattice_env.RESERVED_PATH_WORDS?.has(l) || __lattice_env.HANDLE_STOPWORDS.has(l)) return false;
+    if (/^\d+$/.test(h)) return false; // "@2", "u/12345": references, not handles
+    if (/^[._-]|[._-]{2}/.test(h)) return false;
+    if (FILE_EXT.test(h)) return false;
+    // "@example.org" is a domain written after an @, not a handle. A profile
+    // URL path may still carry a domain-shaped handle (Bluesky).
+    const dot = l.lastIndexOf(".");
+    if (!opts?.domainOk && dot > 0 && __lattice_env.KNOWN_TLDS.has(l.slice(dot + 1))) return false;
+    return true;
+  };
+  // Phone words that make a bare digit run a phone number ("tel 2025550143").
+  const PHONE_CONTEXT = /(?:\b(?:tel|tele(?:phone)?|phone|ph|mobile|mob|cell|call|text|sms|fax|whatsapp|signal|viber|telegram|contact|hotline|number)\b|☎|📞)[\s.:#-]*(?:\(?\w{0,8}\)?[\s.:#-]*)?$/i;
+  // Labels that make a digit run something else (an order, invoice, account
+  // or tracking number, an ISBN or a price).
+  const NOT_PHONE_CONTEXT = /(?:\b(?:order|invoice|inv|ticket|ref|reference|id|uid|pid|no|nr|serial|sku|isbn|issn|ssn|ein|tin|vat|iban|account|acct|routing|tracking|case|claim|policy|patent|build|version|ver|rev|block|tx|height|timestamp|epoch|zip|postcode|price|total|amount|balance|usd|eur|gbp)\b|[#№$€£¥₹])[\s.:#=-]*$/i;
+  // A phone candidate must look like a phone number in its context: dates,
+  // dotted IPs and versions, prices, timestamps and long IDs are rejected.
+  __lattice_env.phoneCandidateOk = function phoneCandidateOk(value, before, after) {
+    const v = String(value || "").trim(), digits = v.replace(/\D/g, "");
+    if (digits.length < 8 || digits.length > 15) return false;
+    const pre = String(before || "").slice(-28), post = String(after || "").slice(0, 6);
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(v) || (v.match(/\./g) || []).length >= 3) return false;
+    if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}\b/.test(v) || /^\d{1,2}[-./]\d{1,2}[-./]\d{2,4}$/.test(v)) return false;
+    if (/^[.,]\d|^\s*%|^[:]\d/.test(post) || /[$€£¥₹]\s*$/.test(pre) || /\d[.,]$/.test(pre)) return false;
+    if (/[\/=]$/.test(pre) || /^[\/=]/.test(post)) return false; // a path or query segment
+    const context = PHONE_CONTEXT.test(pre);
+    if (!context && NOT_PHONE_CONTEXT.test(pre)) return false;
+    const plus = /^(?:\+|00)/.test(v);
+    const grouped = /[\s().-]/.test(v.replace(/^\+/, ""));
+    // A bare run of digits is an ID or timestamp unless a phone word sits right before it.
+    if (!plus && !grouped) return context && digits.length <= 13;
+    if (plus) return digits.length >= 8;
+    // National formats: 10–13 digits with separators. Groups of a single
+    // digit only (1-2-3-4) are not a dialling pattern.
+    if (digits.length < 10 && !context) return false;
+    const groups = v.split(/[\s().-]+/).filter(Boolean);
+    if (groups.length > 1 && groups.every((g) => g.length <= 1)) return false;
+    return true;
+  };
+  // "jane [at] example [dot] com", "jane(at)example(dot)com", "jane AT example
+  // DOT com" and plain "jane at example dot com" ending in a real TLD.
+  const OBFUSCATED_EMAIL = /(?:^|[^A-Za-z0-9._%+-])([A-Za-z0-9][A-Za-z0-9._%+-]{0,63})\s*(?:[\[({<]\s*(?:at|@)\s*[\])}>]|\s(?:at|AT)\s|\s@\s)\s*((?:[A-Za-z0-9-]{1,63}\s*(?:[\[({<]\s*(?:dot|\.)\s*[\])}>]|\s(?:dot|DOT)\s|\s\.\s|\.)\s*)+[A-Za-z]{2,24})(?![A-Za-z0-9])/g;
+
   __lattice_env.extractEntities = function extractEntities(text) {
     const src = String(text || "");
     const out = {
@@ -35,6 +103,11 @@
       seen.add(key + "\u0000" + v);
       out[key].push(v);
     };
+    // Character ranges already claimed by an email or a URL; a domain or a
+    // handle inside one of them is part of that identifier, not a second one.
+    const claimed = [];
+    const claim = (from, to) => claimed.push([from, to]);
+    const inClaimed = (i, len) => claimed.some(([a, b]) => i >= a && i + len <= b);
     // every crypto candidate must pass its chain's local checksum
     // (Base58Check, Bech32/Bech32m, EIP-55 for mixed-case hex, 32-byte
     // decode for Solana). Monero is format-only. One address lands in one
@@ -49,7 +122,46 @@
       cryptoSeen.add(v);
       push(key, v, 12);
     };
-    for (const m of src.matchAll(/[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\.[A-Za-z]{2,24}/g)) push("emails", m[0], 40);
+    const handleSet = new Set();
+    const addHandle = (h, opts) => {
+      h = String(h || "").replace(/^@/, "").replace(/[.]+$/, "");
+      if (__lattice_env.isPlausibleHandle(h, opts) && !handleSet.has(h.toLowerCase()) && out.handles.length < 24) {
+        handleSet.add(h.toLowerCase());
+        out.handles.push(h);
+      }
+    };
+    for (const m of src.matchAll(/https?:\/\/[^\s<>"'`\\)\]}]+/g)) {
+      const u = m[0].replace(/[.,;:!?…]+$/, "");
+      claim(m.index, m.index + u.length);
+      push("urls", u, 30);
+    }
+    for (const m of src.matchAll(/[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\.[A-Za-z]{2,24}/g)) {
+      const v = m[0], at = v.indexOf("@"), local = v.slice(0, at), domain = v.slice(at + 1).toLowerCase();
+      const before = src.charAt(m.index - 1), after = src.slice(m.index + v.length, m.index + v.length + 2);
+      claim(m.index, m.index + v.length);
+      // "@alice@mastodon.social" is a fediverse account, not a mailbox.
+      if (before === "@") { addHandle(local); continue; }
+      // "logo@2x.png" is an asset name; "git@github.com:org/repo" is an SSH remote.
+      if (FILE_EXT.test(domain) || (/^:[\w~]/.test(after) && local.toLowerCase() === "git")) continue;
+      if (/^\.|\.\.|\.$/.test(local) || /\.\./.test(domain)) continue;
+      if (!__lattice_env.KNOWN_TLDS.has(domain.slice(domain.lastIndexOf(".") + 1))) continue;
+      push("emails", v, 40);
+    }
+    // Obfuscated addresses are normalised to their plain form.
+    for (const m of src.matchAll(OBFUSCATED_EMAIL)) {
+      const local = m[1], rawDomain = m[2];
+      const plainWords = !/[\[({<]/.test(m[0]);
+      const domain = rawDomain.replace(/\s*(?:[\[({<]\s*(?:dot|\.)\s*[\])}>]|\s(?:dot|DOT)\s|\s\.\s|\.)\s*/g, ".").toLowerCase();
+      const tld = domain.slice(domain.lastIndexOf(".") + 1);
+      if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,24}$/.test(domain) || !__lattice_env.KNOWN_TLDS.has(tld)) continue;
+      // Bare " at ... dot ..." prose needs a common mail TLD to count.
+      if (plainWords && !/\b(?:dot|DOT)\b/.test(rawDomain)) continue;
+      if (plainWords && !/^(?:com|net|org|edu|gov|io|co|me|info|biz|us|uk|de|fr|nl|ca|au|ru|in|jp|br|it|es|ch|se|no|pl)$/.test(tld)) continue;
+      if (/^\.|\.\.|\.$/.test(local)) continue;
+      const idx = m.index + m[0].indexOf(local);
+      claim(idx, m.index + m[0].length);
+      push("emails", local + "@" + domain, 40);
+    }
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9.])((?:bc1[a-z0-9]{20,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,61}))(?![A-Za-z0-9])/g)) pushCrypto("bitcoin", "bitcoin", m[1]);
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])(0x[a-fA-F0-9]{40})(?![A-Za-z0-9])/g)) pushCrypto("ethereum", "ethereum", m[1]);
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])((?:ltc1[a-z0-9]{20,87}|[LM][a-km-zA-HJ-NP-Z1-9]{26,33}))(?![A-Za-z0-9])/g)) pushCrypto("litecoin", "litecoin", m[1]);
@@ -62,38 +174,60 @@
       // mixed case and digits so plain words and handles never qualify.
       if (/[a-z]/.test(m[1]) && /[A-Z]/.test(m[1]) && /\d/.test(m[1])) pushCrypto("solana", "solana", m[1]);
     }
-    for (const m of src.matchAll(/https?:\/\/[^\s<>"'`\\)\]}]+/g)) push("urls", m[0].replace(/[.,;:!?…]+$/, ""), 30);
-    for (const m of src.matchAll(/(?:^|[^0-9A-Za-z.])((?:\d{1,3}\.){3}\d{1,3})(?![0-9A-Za-z.])/g)) {
-      if (!m[1].split(".").some((n) => Number(n) > 255)) push("ipv4", m[1], 24);
+    for (const m of src.matchAll(/(?:^|[^0-9A-Za-z.])((?:\d{1,3}\.){3}\d{1,3})(?![0-9A-Za-z.]|\.\d)/g)) {
+      const octets = m[1].split(".");
+      if (octets.some((n) => Number(n) > 255)) continue;
+      // "010.002.003.004" style zero-padded groups are versions or dates.
+      if (octets.some((n) => n.length > 1 && n[0] === "0")) continue;
+      // Version numbers and user-agent tokens: "v1.2.3.4", "version 10.0.0.1",
+      // "Chrome/131.0.0.0", "build 4.1.0.12".
+      const start = m.index + m[0].indexOf(m[1]);
+      const pre = src.slice(Math.max(0, start - 16), start);
+      if (/(?:\bv|\bver\.?|\bversion|\bbuild|\brelease|\brev(?:ision)?|\bupdate|\bpatch|\bfirmware|\bfw|\bsdk|\bapi)\s*:?\s*$/i.test(pre) || /[A-Za-z][\w-]*\/$/.test(pre)) continue;
+      push("ipv4", m[1], 24);
     }
     // URL's IPv6 parser validates the entire candidate, including compression
     // and an optional embedded IPv4 suffix. Never accept a partial address.
     for (const m of src.matchAll(/(?:^|[^0-9A-Za-z:.])([0-9A-Fa-f:.]*:[0-9A-Fa-f:.]+)(?![0-9A-Za-z:.])/g)) {
       const candidate = m[1];
       if ((candidate.match(/:/g) || []).length < 2) continue;
+      // Clock times ("12:30:45") and MAC addresses are not IPv6.
+      if (/^\d{1,2}:\d{2}(?::\d{2})?$/.test(candidate) || /^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}$/.test(candidate)) continue;
       try { new URL("http://[" + candidate + "]/"); push("ipv6", candidate, 12); } catch (_) {}
     }
     const hostLike = /\b((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24})\b/g;
     for (const m of src.matchAll(hostLike)) {
-      // "jane.doe" in "jane.doe@example.org" is an email local part, not a host.
+      // "jane.doe" in "jane.doe@example.org" is an email local part, not a
+      // host; the host inside an email or URL belongs to that identifier.
       if (src.charAt(m.index + m[0].length) === "@") continue;
+      if (inClaimed(m.index, m[0].length)) continue;
+      // "@example.org" written as a mention and "name.php?" style paths.
+      if (src.charAt(m.index - 1) === "@" && !/\s/.test(src.charAt(m.index - 2) || " ")) continue;
       const d = m[1].toLowerCase().replace(/^www\./, "");
       // File names such as report.pdf or app.js are not hosts.
-      if (/\.(?:html?|js|mjs|cjs|css|json|txt|png|jpe?g|gif|svg|webp|php|exe|dll|pdf|docx?|xlsx?|csv|log|ini|cfg|bak|tmp|zip|rar|7z|tar|gz|py|sh|bat|ps1|md|xml|ya?ml|mp4|mp3|mov|wav|heic)$/.test(d)) continue;
+      if (FILE_EXT.test(d)) continue;
+      if (!__lattice_env.KNOWN_TLDS.has(d.slice(d.lastIndexOf(".") + 1))) continue;
+      // Version-like labels ("v1.2.app") and single-letter abbreviations ("e.g").
+      if (/^v?\d+(?:\.\d+)+\./.test(d)) continue;
       push("domains", d, 40);
     }
-    for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])((?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{3}[\s.-]?\d{2,4}[\s.-]?\d{3,4})(?![A-Za-z0-9])/g)) {
-      const digits = m[1].replace(/\D/g, "");
-      if (digits.length >= 10 && digits.length <= 15) push("phones", m[1].trim(), 20);
-    }
-    // international numbers in grouped national formats (+44 20 7946
-    // 0958, +49 30 123456, +33 1 23 45 67 89) that the fixed pattern misses.
-    for (const m of src.matchAll(/(?:^|[^A-Za-z0-9+])(\+[1-9]\d{0,2}(?:[\s.-]?\(?\d{1,4}\)?){2,6})(?![A-Za-z0-9])/g)) {
-      const v = m[1].trim(), digits = v.replace(/\D/g, "");
-      if (digits.length < 8 || digits.length > 15) continue;
-      if (out.phones.some((p) => p.replace(/\D/g, "") === digits || p.replace(/\D/g, "").endsWith(digits) || digits.endsWith(p.replace(/\D/g, "")))) continue;
+    const phoneDigits = new Set();
+    const tryPhone = (value, index) => {
+      const v = String(value || "").trim();
+      const digits = v.replace(/\D/g, "");
+      if (inClaimed(index, v.length)) return;
+      if (!__lattice_env.phoneCandidateOk(v, src.slice(Math.max(0, index - 28), index), src.slice(index + v.length, index + v.length + 6))) return;
+      for (const d of phoneDigits) if (d === digits || d.endsWith(digits) || digits.endsWith(d)) return;
+      if (out.phones.length >= 20) return;
+      phoneDigits.add(digits);
       push("phones", v, 20);
-    }
+    };
+    // International numbers in grouped national formats (+44 20 7946 0958,
+    // +49 30 123456, +33 1 23 45 67 89, 0044 20 7946 0958).
+    for (const m of src.matchAll(/(?:^|[^A-Za-z0-9+])((?:\+|00)[1-9]\d{0,2}(?:[\s.-]?\(?\d{1,4}\)?){2,6})(?![A-Za-z0-9])/g)) tryPhone(m[1], m.index + m[0].indexOf(m[1]));
+    // North American and other national forms: (202) 555-0143, 202.555.0143, 020 7946 0958.
+    for (const m of src.matchAll(/(?:^|[^A-Za-z0-9+])((?:1[\s.-]?)?\(\d{3}\)[\s.-]?\d{3}[\s.-]?\d{4})(?![A-Za-z0-9])/g)) tryPhone(m[1], m.index + m[0].indexOf(m[1]));
+    for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])((?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{2,4}[\s.-]?\d{2,4}[\s.-]?\d{3,4})(?![A-Za-z0-9]|[.,]\d)/g)) tryPhone(m[1], m.index + m[0].indexOf(m[1]));
     for (const m of src.matchAll(/\b[0-9a-fA-F]{32}\b/g)) push("md5", m[0], 12);
     for (const m of src.matchAll(/\b[0-9a-fA-F]{40}\b/g)) push("sha1", m[0], 12);
     for (const m of src.matchAll(/\b[0-9a-fA-F]{64}\b/g)) push("sha256", m[0], 12);
@@ -110,32 +244,30 @@
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9+/=])([A-Za-z0-9+/]{80,}={0,2})(?![A-Za-z0-9+/=])/g)) push("base64", m[1], 6);
     for (const d of __lattice_env.extractDates(src, 24)) push("dates", d, 24);
     for (const [label, re] of __lattice_env.PLATFORM_NAMES) if (re.test(src)) push("platforms", label, 40);
-    const handleSet = new Set(out.handles);
-    const addHandle = (h) => {
-      h = String(h || "").replace(/^@/, "");
-      if (/^[A-Za-z0-9_.-]{2,40}$/.test(h) && !__lattice_env.RESERVED_PATH_WORDS.has(h.toLowerCase()) && !handleSet.has(h) && out.handles.length < 24) {
-        handleSet.add(h);
-        out.handles.push(h);
-      }
-    };
     for (const raw of out.urls) {
       let u; try { u = new URL(raw); } catch { continue; }
-      const host = u.hostname.replace(/^www\./, "").toLowerCase();
-      if (!(host in __lattice_env.SOCIAL_HOSTS)) continue;
-      const parts = u.pathname.split("/").filter(Boolean);
+      const host = u.hostname.replace(/^www\.|^m\.|^mobile\./, "").toLowerCase();
+      if (!__lattice_env.SOCIAL_HOSTS || !(host in __lattice_env.SOCIAL_HOSTS)) continue;
+      const parts = u.pathname.split("/").filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch (_) { return x; } });
       if (!parts.length) continue;
       const prefix = __lattice_env.SOCIAL_HOSTS[host];
-      if (prefix === "@") addHandle(parts[0].replace(/^@/, ""));
+      // "/@name" is the handle form on YouTube, TikTok, Medium, Threads and Mastodon.
+      if (parts[0].length > 1 && parts[0].startsWith("@")) addHandle(parts[0].slice(1));
+      else if (prefix === "@") addHandle(parts[0] === "@" ? parts[1] : parts[0]);
       else if (prefix === null) addHandle(parts[0]);
       else {
         const i = parts.indexOf(prefix);
-        if (i !== -1 && parts[i + 1]) addHandle(parts[i + 1]);
+        if (i !== -1 && parts[i + 1]) addHandle(parts[i + 1], { domainOk: host === "bsky.app" });
       }
     }
     // Scheme-less profile paths (twitter.com/name) and Reddit-style u/name.
-    for (const m of src.matchAll(/(?:^|[\s(])(?:www\.)?((?:twitter|x|instagram|github|gitlab|tiktok|twitch|t|telegram)\.(?:com|me|tv))\/(@?[A-Za-z0-9_.-]{2,40})(?![A-Za-z0-9_.\/-])/g)) addHandle(m[2]);
-    for (const m of src.matchAll(/(?:^|\s)\/?u\/([A-Za-z0-9_-]{3,20})\b/g)) addHandle(m[1]);
-    for (const m of src.matchAll(/(?:^|\s)@([A-Za-z0-9_.]{2,40})\b/g)) addHandle(m[1]);
+    for (const m of src.matchAll(/(?:^|[\s("'])(?:www\.)?((?:twitter|x|instagram|github|gitlab|tiktok|twitch|t|telegram|threads|youtube|medium|keybase|bsky)\.(?:com|me|tv|net|io|app))\/(?:profile\/)?(@?[A-Za-z0-9_.-]{2,40})(?![A-Za-z0-9_.\/-])/g)) addHandle(m[2]);
+    for (const m of src.matchAll(/(?:^|[\s("'])\/?u\/([A-Za-z0-9_-]{3,20})(?![A-Za-z0-9_\/-])/g)) addHandle(m[1]);
+    for (const m of src.matchAll(/(?:^|[\s("'\[,;>])@([A-Za-z0-9_.]{2,40})(?![A-Za-z0-9_@\/-])/g)) {
+      // "@example.org" after a space is a domain, "@babel/core" a package,
+      // "@alice@host" a fediverse account (handled with the emails above).
+      addHandle(m[1]);
+    }
     return out;
   };
 
@@ -709,6 +841,9 @@
     for (const v of ents.handles) push("handle", v);
     for (const v of ents.phones) push("phone", v);
     for (const v of ents.domains) if (!freemail(v)) push("domain", v);
+    // The mail domain of a work address is still a useful seed even though
+    // the extractor no longer lists it as a separate domain mention.
+    for (const v of ents.emails) { const d = String(v).split("@")[1]?.toLowerCase(); if (d && !freemail(d)) push("domain", d); }
     for (const u of ents.urls) {
       try {
         const host = new URL(/^https?:\/\//i.test(u) ? u : "https://" + u + "/").hostname.toLowerCase().replace(/^www\./, "");

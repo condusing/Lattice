@@ -487,6 +487,51 @@
       };
     };
 
+    /* ---------------- Live username hits ---------------- */
+    // Candidates from the streamed catalog scan appear here as they arrive,
+    // before the run returns. They are unverified leads, labelled as such;
+    // the full merged view replaces this list when the run finishes.
+    E.createLiveHits = function createLiveHits(box) {
+      let wrap = box.querySelector(".run-live");
+      if (!wrap) {
+        wrap = N("div", "run-live");
+        wrap.setAttribute("aria-live", "off");
+        const head = N("p", "run-live-head");
+        const list = N("ul", "run-live-list");
+        wrap.append(head, list);
+        (box.querySelector("div") || box).append(wrap);
+      }
+      const head = wrap.querySelector(".run-live-head"), list = wrap.querySelector(".run-live-list");
+      let hits = 0, shown = 0, raf = 0, pending = [];
+      const MAX = 24;
+      function paint() {
+        raf = 0;
+        for (const ev of pending.splice(0)) {
+          hits++;
+          if (shown >= MAX) continue;
+          shown++;
+          const li = N("li", "run-live-item");
+          let href = null;
+          try { const u = new URL(ev.url); if (u.protocol === "https:" && !u.username && !u.password) href = u.href; } catch (_) {}
+          const a = N(href ? "a" : "span", "run-live-site", String(ev.site || "Site").slice(0, 60) + (ev.username ? " · " + String(ev.username).slice(0, 40) : ""));
+          if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+          li.append(a);
+          list.append(li);
+        }
+        wrap.hidden = hits === 0;
+        head.textContent = hits + " unverified candidate" + (hits === 1 ? "" : "s") + " so far" + (hits > shown ? " (first " + shown + " shown)" : "") + " · open each to verify";
+      }
+      return {
+        event(ev) {
+          if (!ev || ev.type !== "hit") return;
+          pending.push(ev);
+          if (!raf) raf = (window.requestAnimationFrame || ((f) => setTimeout(f, 16)))(paint);
+        },
+        reset() { hits = 0; shown = 0; pending = []; list.textContent = ""; head.textContent = ""; wrap.hidden = true; },
+        count() { return hits + pending.length; },
+      };
+    };
+
     return function initializeSection() {};
   });
 })(window.__LatticeFrontend);

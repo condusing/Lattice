@@ -4,8 +4,10 @@
 // This is not a reimplementation of either CLI: it executes each definition's
 // declarative request plan through Lattice's bounded probe transport and keeps
 // unsupported transports/rules explicitly not checked.
-const maigret = require('./catalog/upstream/maigret.json');
-const sherlock = require('./catalog/upstream/sherlock.json');
+// The snapshots are loaded and prepared on first use so the server starts
+// quickly; the full Maigret list is large.
+let maigret = null, sherlock = null;
+function load() { if (!maigret) { maigret = require('./catalog/upstream/maigret.json'); sherlock = require('./catalog/upstream/sherlock.json'); } }
 
 const USERNAME = /^[A-Za-z0-9_.-]{1,64}$/;
 const PLACEHOLDER = /\{username\}|\{u\}|\{\}/;
@@ -17,6 +19,7 @@ function mergedMaigret(entry) {
   return base ? { ...base, ...entry } : entry;
 }
 function rawEntries(source) {
+  load();
   if (source === 'maigret') return Object.entries(maigret.sites).map(([name, entry]) => [name, mergedMaigret(entry)]);
   if (source === 'sherlock') return Object.entries(sherlock).filter(([name]) => name !== '$schema');
   fail('Unknown catalog', 400);
@@ -83,13 +86,19 @@ function prepare(source, name, original) {
     absenceOnly: !present.length && absent.length > 0,
   };
 }
-const catalogs = { maigret: [], sherlock: [] };
-for (const source of Object.keys(catalogs)) {
-  rawEntries(source).forEach(([name, entry], id) => {
-    const prepared = prepare(source, name, entry);
-    prepared.id = id;
-    catalogs[source].push(prepared);
-  });
+let prepared = null;
+function getCatalogs() {
+  if (prepared) return prepared;
+  const out = { maigret: [], sherlock: [] };
+  for (const source of Object.keys(out)) {
+    rawEntries(source).forEach(([name, entry], id) => {
+      const p = prepare(source, name, entry);
+      p.id = id;
+      out[source].push(p);
+    });
+  }
+  prepared = out;
+  return out;
 }
 
 // how strong a candidate from this rule can be. Content-marker rules
@@ -106,7 +115,7 @@ function siteTags(original) {
   return tags.filter((t) => typeof t === 'string' && /^[A-Za-z0-9 _-]{1,24}$/.test(t)).slice(0, 4);
 }
 function summary(source) {
-  const all = catalogs[source];
+  const all = getCatalogs()[source];
   if (!all) fail('Unknown catalog', 400);
   const runnable = all.filter((x) => !x.reason);
   return {
@@ -119,7 +128,7 @@ function summary(source) {
   };
 }
 function build(source, id, username) {
-  const entry = catalogs[source]?.[id];
+  const entry = getCatalogs()[source]?.[id];
   if (!entry || entry.reason || typeof username !== 'string' || !USERNAME.test(username)) fail('Unsupported source or invalid username', 400);
   if (entry.regex && !entry.regex.test(username)) return { entry, skipped: true, reason: 'username does not satisfy the source-specific rule' };
   const template = replaceValue(entry.urlTemplate, username, entry.original, source);
@@ -134,7 +143,11 @@ function build(source, id, username) {
   const runtimeEntry = entry.errorUrl ? { ...entry, errorUrl: replaceValue(entry.errorUrl, username, entry.original, source) } : entry;
   return { entry: runtimeEntry, url, method: entry.method, headers: requestHeaders, body: payload, skipped: false };
 }
-function classify(e, status, body, finalUrl = '') {
+// `opts.plain404` decides what an HTTP 404 means for a status-code rule:
+// 'not_found' (as upstream Maigret reads it) or, when not given,
+// 'inconclusive'.
+// The username scan sets it from one constant (server/username-scan.cjs).
+function classify(e, status, body, finalUrl = '', opts = {}) {
   const errors = Array.isArray(e.errs) ? e.errs : [];
   const present = Array.isArray(e.present) ? e.present : [];
   const absent = Array.isArray(e.absent) ? e.absent : [];
@@ -151,6 +164,7 @@ function classify(e, status, body, finalUrl = '') {
   }
   if (e.typ === 'status_code') {
     if (typeof e.errCode === 'number' && status === e.errCode) return 'not_found';
+    if (status === 404 && opts.plain404 === 'not_found') return 'not_found';
     return status >= 200 && status < 300 ? 'candidate' : 'inconclusive';
   }
   const yes = present.some((x) => text.includes(x));
@@ -159,4 +173,4 @@ function classify(e, status, body, finalUrl = '') {
   if (yes && !no && status >= 200 && status < 300) return 'candidate';
   return 'inconclusive';
 }
-module.exports = { catalogs, summary, build, classify, rawEntries, evidenceKind };
+module.exports = { get catalogs() { return getCatalogs(); }, summary, build, classify, rawEntries, evidenceKind };

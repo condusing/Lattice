@@ -122,14 +122,33 @@ test('landing Guide and FAQ describe Windows, macOS and Linux starts without ove
   assert.doesNotMatch(html, /Open source/);
 });
 
-test('graphite dark status dot uses the muted green token, not the red reserved for exposure', () => {
-  const css = read('frontend/styles/theme.css');
-  const rule = css.match(/html\[data-lattice-theme="dark"\] \.live-dot, html\[data-lattice-theme="dark"\] \.mode-dot \{([^}]*)\}/);
-  assert.ok(rule, 'dark status-dot rule present');
-  assert.match(rule[1], /background: var\(--positive\)/);
-  assert.doesNotMatch(rule[1], /--live|255,\s*69,\s*58|#ff453a/i);
-  const kf = css.match(/@keyframes lt-live \{[^\n]*\n?/)[0];
-  assert.doesNotMatch(kf, /255,\s*69,\s*58/);
+test('the status dot is gone from markup, styles and scripts; the mode text labels stay', () => {
+  const html = read('index.html');
+  assert.doesNotMatch(html, /class="(?:live|mode|status)-dot"/);
+  assert.match(html, /<b id="mode-title">Browser mode<\/b>/);
+  assert.match(html, /<span id="mode-top">Browser mode<\/span>/);
+  const fs = require('node:fs'), path = require('node:path');
+  const dir = path.join(__dirname, '..', 'frontend');
+  const files = [];
+  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'vendor') walk(f); } else if (/\.(css|js)$/.test(e.name)) files.push(f); } })(dir);
+  for (const f of files) {
+    const text = fs.readFileSync(f, 'utf8');
+    assert.doesNotMatch(text, /\.(?:live|mode|status)-dot\b|["'](?:live|mode|status)-dot["']|@keyframes lt-live/, path.relative(dir, f));
+  }
+});
+
+test('loading uses a pulsing indicator, never a spinning circle, and stops for reduced motion', () => {
+  const html = read('index.html');
+  assert.doesNotMatch(html, /class="spinner"/);
+  assert.match(html, /<span class="pulse-indicator" aria-hidden="true"><i><\/i><i><\/i><i><\/i><\/span>/);
+  const css = ['base-layout', 'product-workspace', 'workbench', 'theme', 'results'].map((n) => read('frontend/styles/' + n + '.css')).join('\n');
+  assert.doesNotMatch(css, /\.spinner\b|@keyframes spin\b|rotate\(360deg\)/);
+  const results = read('frontend/styles/results.css');
+  assert.match(results, /\.pulse-indicator i \{[^}]*background: var\(--accent/);
+  assert.match(results, /@keyframes lt-pulse/);
+  const reduced = results.slice(results.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /\.pulse-indicator i, \.is-pulsing \{ animation: none;/);
+  assert.match(reduced, /\.run-progress\.is-indeterminate \.run-progress-bar \{ animation: none;/);
 });
 
 test('coverage bar shows checked sources only, so its fill matches the percentage', () => {

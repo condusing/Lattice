@@ -10,9 +10,20 @@
     if (typeof submitted === "string" && typeof query === "string" && submitted.trim() !== query)
       ctx.notes.push("Input normalized from \u201c" + submitted.trim().slice(0, 160) + "\u201d to \u201c" + query.slice(0, 160) + "\u201d before checking.");
     try {
-      await __lattice_env.impl[module](ctx);
+      // Username: the streamed catalog scan starts with the module's own API
+      // and URL-status checks instead of after them, and is told which sites
+      // those cover so nothing is checked twice.
+      const scan = module === "username" && __lattice_env.usernameCatalogScan
+        ? __lattice_env.usernameCatalogScan(ctx, { withUrlCatalog: options.usernameCatalog === true, withApi: true, tiered: true }).catch(() => "fallback")
+        : null;
+      try { await __lattice_env.impl[module](ctx); }
+      catch (e) { if (scan) await scan; throw e; }
       if (module === "email") await __lattice_env.holeheLookup(ctx);
-      if (module === "username") { await __lattice_env.wmnLookup(ctx); await __lattice_env.integratedCatalogLookup(ctx,"maigret"); await __lattice_env.integratedCatalogLookup(ctx,"sherlock"); }
+      if (module === "username") {
+        const mode = scan ? await scan : "fallback";
+        if (mode === "fallback") { await __lattice_env.wmnLookup(ctx); await __lattice_env.integratedCatalogLookup(ctx,"maigret"); await __lattice_env.integratedCatalogLookup(ctx,"sherlock"); }
+        else __lattice_env.finalizeUsernameIntel?.(ctx);
+      }
       if (
         !options.signal?.aborted &&
         ["username", "email", "phone"].includes(module) &&
@@ -50,71 +61,92 @@
         (source) => source.crossModule === true || source.name === "Automatic cross-module breach checks",
       ).length;
     }
-    const ok = ctx.sources.filter((x) => x.status === "ok").length,
-      failed = ctx.sources.filter((x) => window.LatticeSourceGroup(x) === "unavailable").length;
-    const local = Object.keys(ctx.local).length > 0;
-    const catalogScan = module === "username" ? ctx.local?.catalogScan : null;
-    const catalogCompleted = Number(catalogScan?.sitesChecked || 0);
-    const catalogFailed = [catalogScan?.blockedOrBotProtected, catalogScan?.rateLimited, catalogScan?.errorOrUnreachable].reduce((n, x) => n + (Array.isArray(x) ? x.length : 0), 0);
-    const catalogIncomplete = catalogFailed > 0 || Number(catalogScan?.notAttempted || 0) > 0;
-    const unconfigured = ctx.sources.some((x) => x.status === "not_configured");
-    const status = options.signal?.aborted
-      ? "cancelled"
-      : ctx.fatal
-        ? "invalid"
-        : options.localOnly === true && local
-          ? "local_only"
-          : failed && (ok || catalogCompleted || local)
-            ? "partial"
-            : failed
-              ? "unavailable"
-              : (ok || catalogCompleted) && (unconfigured || catalogIncomplete)
-                ? "partial"
-                : ok || catalogCompleted
-                  ? "complete"
-                  : local
-                    ? "local_data"
-                    : "links_only";
-    const result = {
-      schemaVersion: 1,
-      appVersion: __lattice_env.VERSION,
-      id: ctx.id,
-      source: module,
-      query: typeof ctx.query === "string" ? ctx.query : "",
-      startedAt: ctx.startedAt,
-      completedAt: __lattice_env.stamp(),
-      status,
-      localOnly: options.localOnly === true,
-      success: !ctx.fatal && !options.signal?.aborted && (ok > 0 || local),
-      error: ctx.fatal || null,
-      data: {
-        summary: {
-          query: typeof ctx.query === "string" ? ctx.query : "",
-          status,
-          retrievedSources: ok,
-          failedSources: failed,
-          usernameCatalogAttempted: Number(catalogScan?.sitesAttempted || 0),
-          usernameCatalogCompleted: catalogCompleted,
-          usernameCatalogFailedSites: catalogFailed,
+    // The result is built from ctx; a username deep scan that continues after
+    // the quick tier rebuilds it once it ends.
+    const build = () => {
+      const ok = ctx.sources.filter((x) => x.status === "ok").length,
+        failed = ctx.sources.filter((x) => window.LatticeSourceGroup(x) === "unavailable").length;
+      const local = Object.keys(ctx.local).length > 0;
+      const catalogScan = module === "username" ? ctx.local?.catalogScan : null;
+      const catalogCompleted = Number(catalogScan?.sitesChecked || 0);
+      const catalogFailed = [catalogScan?.blockedOrBotProtected, catalogScan?.rateLimited, catalogScan?.errorOrUnreachable].reduce((n, x) => n + (Array.isArray(x) ? x.length : 0), 0);
+      const catalogIncomplete = catalogFailed > 0 || Number(catalogScan?.notAttempted || 0) > 0;
+      const unconfigured = ctx.sources.some((x) => x.status === "not_configured");
+      const status = options.signal?.aborted
+        ? "cancelled"
+        : ctx.fatal
+          ? "invalid"
+          : options.localOnly === true && local
+            ? "local_only"
+            : failed && (ok || catalogCompleted || local)
+              ? "partial"
+              : failed
+                ? "unavailable"
+                : (ok || catalogCompleted) && (unconfigured || catalogIncomplete)
+                  ? "partial"
+                  : ok || catalogCompleted
+                    ? "complete"
+                    : local
+                      ? "local_data"
+                      : "links_only";
+      const result = {
+        schemaVersion: 1,
+        appVersion: __lattice_env.VERSION,
+        id: ctx.id,
+        source: module,
+        query: typeof ctx.query === "string" ? ctx.query : "",
+        startedAt: ctx.startedAt,
+        completedAt: __lattice_env.stamp(),
+        status,
+        localOnly: options.localOnly === true,
+        success: !ctx.fatal && !options.signal?.aborted && (ok > 0 || local),
+        error: ctx.fatal || null,
+        data: {
+          summary: {
+            query: typeof ctx.query === "string" ? ctx.query : "",
+            status,
+            retrievedSources: ok,
+            failedSources: failed,
+            usernameCatalogAttempted: Number(catalogScan?.sitesAttempted || 0),
+            usernameCatalogCompleted: catalogCompleted,
+            usernameCatalogFailedSites: catalogFailed,
+          },
+          local: __lattice_env.scrub(ctx.local),
+          breachRecords: (() => {
+            // Name-based groupings are possible overlaps, not verified identity of incidents.
+            const groups = new Map();
+            for (const source of ctx.sources) for (const row of source.data?.records || []) {
+              if (!row?.breachName || !row.queriedIdentifier || !row.provider) continue;
+              const key = row.queriedIdentifier.toLowerCase() + "\0" + row.breachName.toLowerCase();
+              if (!groups.has(key)) groups.set(key, {queriedIdentifier: row.queriedIdentifier, breachName: row.breachName, grouping: "Possible overlap by exact case-insensitive name; not verified as the same incident.", reports: []});
+              const reports = groups.get(key).reports;
+              if (!reports.some(r => r.provider === row.provider && r.breachDate === row.breachDate && r.addedDate === row.addedDate)) reports.push(row);
+            }
+            return [...groups.values()];
+          })(),
+          sources: ctx.sources,
+          notes: ctx.notes,
+          links: ctx.links,
         },
-        local: __lattice_env.scrub(ctx.local),
-        breachRecords: (() => {
-          // Name-based groupings are possible overlaps, not verified identity of incidents.
-          const groups = new Map();
-          for (const source of ctx.sources) for (const row of source.data?.records || []) {
-            if (!row?.breachName || !row.queriedIdentifier || !row.provider) continue;
-            const key = row.queriedIdentifier.toLowerCase() + "\0" + row.breachName.toLowerCase();
-            if (!groups.has(key)) groups.set(key, {queriedIdentifier: row.queriedIdentifier, breachName: row.breachName, grouping: "Possible overlap by exact case-insensitive name; not verified as the same incident.", reports: []});
-            const reports = groups.get(key).reports;
-            if (!reports.some(r => r.provider === row.provider && r.breachDate === row.breachDate && r.addedDate === row.addedDate)) reports.push(row);
-          }
-          return [...groups.values()];
-        })(),
-        sources: ctx.sources,
-        notes: ctx.notes,
-        links: ctx.links,
-      },
+      };
+    return result;
     };
+    const result = build();
+    if (ctx.deepScan && !options.signal?.aborted) {
+      result.data.summary.usernameDeepScan = { state: "running", total: ctx.deepScan.total };
+      const deep = ctx.deepScan;
+      // A macrotask later, so the caller has shown the quick result first.
+      deep.done.then(() => new Promise((r) => setTimeout(r, 0))).then(() => {
+        __lattice_env.finalizeUsernameIntel?.(ctx);
+        const next = build();
+        next.id = result.id;
+        const rec = ctx.sources.find((x) => x.data?.deepScan);
+        if (rec) next.data.summary.usernameDeepScan = { ...rec.data.deepScan };
+        try { options.onDeepDone?.(next); } catch (_) {}
+      });
+      result.deepScan = { stop: () => deep.stop(), total: deep.total };
+      Object.defineProperty(result, "deepScan", { enumerable: false });
+    }
     return result;
   };
     return function initializeSection() {

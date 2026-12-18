@@ -6,7 +6,7 @@ Lattice's own code is dual-licensed under the Apache License 2.0 or the GNU GPL 
 | --- | --- | --- |
 | Holehe | `vendor/holehe` (installed and run as a separate program) | GPL-3.0 |
 | WhatsMyName data | bundled site snapshot | CC BY-SA 4.0 |
-| Maigret data | bundled site snapshot | MIT |
+| Maigret data | `server/catalog/upstream/maigret.json`: the full `maigret/resources/data.json` site list (28,490 definitions) from github.com/soxoj/maigret at commit 3349c6cd2270d44d70e959f388cb2fca84d97e0d, re-serialized without whitespace, content unchanged | MIT, Copyright (c) 2020-2026 Soxoj (`licenses/Maigret-MIT-LICENSE.txt`) |
 | Sherlock data | bundled site snapshot | MIT |
 | exifr | `frontend/vendor` | MIT |
 | libphonenumber-js | `frontend/vendor` | MIT |
@@ -14,3 +14,5 @@ Lattice's own code is dual-licensed under the Apache License 2.0 or the GNU GPL 
 | apple-design-skill | design reference | MIT |
 
 Holehe (GPL-3.0) is distributed unmodified and runs as its own separate process, started by Lattice's local server and spoken to over standard input/output. It is not bundled as linked code and is not linked into Lattice; Lattice's own code does not incorporate Holehe's code. The CC BY-SA 4.0 data snapshots stay under CC BY-SA 4.0.
+
+The Maigret site list is used under the MIT License. Its copyright notice and permission notice are reproduced in full in `licenses/Maigret-MIT-LICENSE.txt` and must accompany every copy of `server/catalog/upstream/maigret.json`.

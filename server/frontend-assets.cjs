@@ -91,6 +91,7 @@ module.exports = Object.freeze({
   "/frontend/styles/settings.css": "frontend/styles/settings.css",
   "/frontend/styles/history-timeline.css": "frontend/styles/history-timeline.css",
   "/frontend/styles/landing-showcase.css": "frontend/styles/landing-showcase.css",
+  "/frontend/styles/landing-motion.css": "frontend/styles/landing-motion.css",
   "/frontend/styles/legal.css": "frontend/styles/legal.css",
   "/frontend/styles/run-summary.css": "frontend/styles/run-summary.css",
   "/frontend/styles/workbench.css": "frontend/styles/workbench.css",

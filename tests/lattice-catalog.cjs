@@ -47,7 +47,7 @@ test('integrated adapters are disclosed without expanding the general proxy allo
   assert.equal(registry.getEntry('username.wmn').optIn,false,'WMN is automatic in the standalone Username module');
   assert.equal(registry.getEntry('email.holehe').optIn,false);
   assert.deepEqual(registry.getEntry('username.wmn').hosts,[]);assert.deepEqual(registry.getEntry('email.holehe').hosts,[]);
-  for(const [id,defs,absence] of [['username.maigret','9,345 bundled definitions; 7,814 runnable',202],['username.sherlock','481 bundled definitions; 474 runnable',125]]){
+  for(const [id,defs,absence] of [['username.maigret','28,490 bundled definitions; 26,486 runnable',261],['username.sherlock','481 bundled definitions; 474 runnable',125]]){
     const e=registry.getEntry(id);
     assert.equal(e.optIn,false,`${id} is automatic in the standalone Username module`);
     assert.deepEqual(e.hosts,[],`${id} does not expand the proxy allowlist`);

@@ -1,0 +1,74 @@
+/* Lattice landing motion. The hero loads in once with a short stagger and
+   carries a slowly drifting lattice of nodes; buttons and cards get crisp
+   hover lifts and a press scale. Nothing below the hero animates on scroll.
+   Transforms and opacity only (no layout shift); theme tokens only; all
+   motion stops under prefers-reduced-motion. */
+:root { --ld-spring: cubic-bezier(.34, 1.36, .64, 1); --ld-out: cubic-bezier(.22, 1, .36, 1); }
+
+/* ---------- Hero load-in ---------- */
+@keyframes ld-rise { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.985); } to { opacity: 1; transform: none; } }
+html[data-lattice-theme] .landing-page.ld .ld-hero > :not(.ld-hero-accent),
+html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > *,
+html[data-lattice-theme] .landing-page.ld .ld-showcase .ld-stage { animation: ld-rise .38s var(--ld-spring) backwards; }
+html[data-lattice-theme] .landing-page.ld .ld-hero > .ld-eyebrow { animation-delay: 0ms; }
+html[data-lattice-theme] .landing-page.ld .ld-hero > h1 { animation-delay: 60ms; }
+html[data-lattice-theme] .landing-page.ld .ld-hero > .ld-lede { animation-delay: 120ms; }
+html[data-lattice-theme] .landing-page.ld .ld-hero > .ld-actions { animation: none; }
+html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > :nth-child(1) { animation-delay: 180ms; }
+html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > :nth-child(2) { animation-delay: 230ms; }
+html[data-lattice-theme] .landing-page.ld .ld-showcase .ld-stage { animation-duration: .42s; animation-timing-function: var(--ld-out); animation-delay: 280ms; }
+
+/* ---------- Hero accent: a drifting lattice of nodes ---------- */
+html[data-lattice-theme] .landing-page.ld .ld-hero { position: relative; isolation: isolate; }
+html[data-lattice-theme] .landing-page.ld .ld-hero > :not(.ld-hero-accent) { position: relative; z-index: 1; }
+html[data-lattice-theme] .ld-hero-accent { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; opacity: 0; animation: ld-accent-in .6s var(--ld-out) .25s forwards;
+  -webkit-mask-image: radial-gradient(ellipse 70% 75% at 50% 50%, transparent 0 30%, #000 58%, transparent 98%); mask-image: radial-gradient(ellipse 70% 75% at 50% 50%, transparent 0 30%, #000 58%, transparent 98%); }
+@keyframes ld-accent-in { to { opacity: 1; } }
+.ld-hero-accent .ld-ha-edge { stroke: var(--accent); stroke-opacity: .16; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ld-hero-accent .ld-ha-node { fill: var(--accent); fill-opacity: .42; transform-box: fill-box; transform-origin: center; animation: ld-twinkle 3.2s ease-in-out var(--ha-delay, 0s) infinite; }
+.ld-hero-accent .ld-ha-layer-2 .ld-ha-node { fill-opacity: .28; }
+.ld-hero-accent .ld-ha-layer-1 { animation: ld-drift-a 18s ease-in-out infinite alternate; }
+.ld-hero-accent .ld-ha-layer-2 { animation: ld-drift-b 24s ease-in-out infinite alternate; }
+@keyframes ld-drift-a { from { transform: translate3d(-10px, -6px, 0); } to { transform: translate3d(12px, 8px, 0); } }
+@keyframes ld-drift-b { from { transform: translate3d(10px, 6px, 0); } to { transform: translate3d(-14px, -8px, 0); } }
+@keyframes ld-twinkle { 0%, 100% { transform: scale(1); fill-opacity: .42; } 50% { transform: scale(1.45); fill-opacity: .75; } }
+html[data-lattice-theme="dark"] .ld-hero-accent .ld-ha-edge { stroke: var(--text-2); stroke-opacity: .18; }
+html[data-lattice-theme="dark"] .ld-hero-accent .ld-ha-node { fill: var(--text); }
+
+/* Primary button: one light sheen after the hero has loaded. */
+html[data-lattice-theme] .landing-page.ld .ld-btn { position: relative; overflow: hidden; }
+html[data-lattice-theme] .landing-page.ld .ld-hero .ld-btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .38) 50%, transparent 70%); transform: translateX(-120%); animation: ld-sheen .9s var(--ld-out) .7s 1 forwards; pointer-events: none; }
+@keyframes ld-sheen { to { transform: translateX(120%); } }
+
+/* ---------- Micro-interactions: hover lift, press scale ---------- */
+html[data-lattice-theme] .landing-page.ld .ld-btn,
+html[data-lattice-theme] .landing-page.ld .ld-open,
+html[data-lattice-theme] .landing-page.ld .ld-stage-replay,
+html[data-lattice-theme] .landing-page.ld .ld-seg button,
+html[data-lattice-theme] .landing-page.ld .ld-link { transition: transform .18s var(--ld-spring), box-shadow .18s var(--ld-out), background-color .18s ease, color .18s ease; }
+html[data-lattice-theme] .landing-page.ld .ld-mod,
+html[data-lattice-theme] .landing-page.ld .ld-st { transition: transform .22s var(--ld-out), box-shadow .22s var(--ld-out); }
+@media (hover: hover) {
+  html[data-lattice-theme] .landing-page.ld .ld-btn:hover,
+  html[data-lattice-theme] .landing-page.ld .ld-open:hover { transform: translate3d(0, -2px, 0); box-shadow: 0 6px 18px var(--accent-soft), 0 2px 6px rgba(0, 0, 0, .08); }
+  html[data-lattice-theme] .landing-page.ld .ld-link:hover { transform: translate3d(2px, 0, 0); }
+  html[data-lattice-theme] .landing-page.ld .ld-mod:hover,
+  html[data-lattice-theme] .landing-page.ld .ld-st:hover { transform: translate3d(0, -3px, 0); box-shadow: var(--sh-card); }
+}
+html[data-lattice-theme] .landing-page.ld .ld-btn:active,
+html[data-lattice-theme] .landing-page.ld .ld-open:active,
+html[data-lattice-theme] .landing-page.ld .ld-stage-replay:active,
+html[data-lattice-theme] .landing-page.ld .ld-seg button:active { transform: scale(.96); transition-duration: .08s; }
+html[data-lattice-theme] .landing-page.ld .ld-mod:active,
+html[data-lattice-theme] .landing-page.ld .ld-st:active { transform: scale(.985); transition-duration: .08s; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lattice-theme] .landing-page.ld .ld-hero > *,
+  html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > *,
+  html[data-lattice-theme] .landing-page.ld .ld-showcase .ld-stage { animation: none !important; opacity: 1 !important; transform: none !important; }
+  html[data-lattice-theme] .ld-hero-accent { animation: none; opacity: .7; }
+  .ld-hero-accent .ld-ha-layer-1, .ld-hero-accent .ld-ha-layer-2, .ld-hero-accent .ld-ha-node { animation: none; }
+  html[data-lattice-theme] .landing-page.ld .ld-hero .ld-btn::after { display: none; }
+  html[data-lattice-theme] .landing-page.ld .ld-btn, html[data-lattice-theme] .landing-page.ld .ld-open, html[data-lattice-theme] .landing-page.ld .ld-stage-replay,
+  html[data-lattice-theme] .landing-page.ld .ld-seg button, html[data-lattice-theme] .landing-page.ld .ld-link, html[data-lattice-theme] .landing-page.ld .ld-mod, html[data-lattice-theme] .landing-page.ld .ld-st { transition: none; transform: none !important; }
+}

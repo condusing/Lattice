@@ -41,7 +41,7 @@
 
   __lattice_env.healthView = function healthView() {
     return __lattice_env.header("Provider health", "How each source has behaved since Lattice started: availability, speed, errors, rate limits and how often it returned data.") +
-      '<div class="insight-panel"><div class="insight-panel-head"><h2>Sources</h2><span data-health-updated>Loading…</span></div><div class="insight-panel-body" data-health-body><p class="case-note">Loading provider health…</p></div>' +
+      '<div class="insight-panel"><div class="insight-panel-head"><h2>Sources</h2><span data-health-updated class="is-pulsing">Loading…</span></div><div class="insight-panel-body" data-health-body><p class="case-note">Loading provider health…</p></div>' +
       '<div class="insight-panel-body ph-foot"><button type="button" class="secondary" data-health-refresh>Refresh</button><p class="case-note">A source that is down or rate-limited makes its results unknown, never negative. Lattice retries temporary failures with backoff and briefly skips a source after repeated failures so one provider cannot stall a run.</p></div></div>';
   };
 
@@ -52,7 +52,7 @@
       if (!__lattice_env.$("[data-health-body]")) return;
       if (!window.LatticeRuntime?.hasLocalBackend?.(document, location)) {
         body.innerHTML = '<p class="case-note" data-health-empty>Provider health is measured by the local Lattice server. This page is running without it, so requests go straight from the browser and are not measured. Start Lattice with start.bat or start.sh to see it.</p>';
-        stamp.textContent = "Not available";
+        stamp.classList.remove("is-pulsing"); stamp.textContent = "Not available";
         return;
       }
       try {
@@ -60,10 +60,10 @@
         if (!r.ok) throw new Error("HTTP " + r.status);
         const data = await r.json();
         body.innerHTML = __lattice_env.healthRows(data);
-        stamp.textContent = data.providers.length + " sources · updated " + new Date(data.generatedAt).toLocaleTimeString();
+        stamp.classList.remove("is-pulsing"); stamp.textContent = data.providers.length + " sources · updated " + new Date(data.generatedAt).toLocaleTimeString();
       } catch (_) {
         body.innerHTML = '<p class="case-note" data-health-error>Provider health could not be read from the local server. Lookups are not affected.</p>';
-        stamp.textContent = "Unavailable";
+        stamp.classList.remove("is-pulsing"); stamp.textContent = "Unavailable";
       }
     };
     __lattice_env.$("[data-health-refresh]")?.addEventListener("click", load);

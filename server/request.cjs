@@ -9,6 +9,11 @@ const { isAllowedHost, isAllowedProbeHost } = require('./catalog/registry.cjs');
 const { isRdapServiceHost } = require('./catalog/rdap-services.cjs');
 const MAX_RESPONSE = 6 * 1024 * 1024;
 const pool = new ProviderPool(8, 2);
+// Username catalog scans get their own lane: many hosts, one or two short
+// requests each. A bounded global pool with the same two-per-host ceiling
+// keeps any single site from seeing more than two requests at a time.
+const SCAN_CONCURRENCY = Math.max(8, Math.min(256, Number(process.env.LATTICE_SCAN_CONCURRENCY) || 96));
+const scanPool = new ProviderPool(SCAN_CONCURRENCY, 2, 100000);
 const SAFE_HEADERS = new Set(['accept','accept-encoding','content-length','content-type','user-agent']);
 // Credential headers are deliberately host-scoped.  A caller can still use
 // query-string credentials for providers whose documented contract requires
@@ -67,6 +72,29 @@ async function publicLookup(host, signal, timeoutMs=10000) {
   });
   if (!records.length || records.some((r) => isPrivate(r.address))) throw new Error('Private or unresolved upstream denied');
   return records[0].address;
+}
+// Scan-lane resolver: c-ares queries (no libuv thread pool, so a hundred
+// concurrent lookups do not queue behind four threads) with a short cache.
+// Every returned address is still checked against the private ranges.
+const resolver = new (require('node:dns').promises.Resolver)({ timeout: 3000, tries: 1 });
+const dnsCache = new Map();
+async function scanLookup(host, signal, timeoutMs=6000) {
+  if (blockedNames.test(host)) throw new Error('Private hostname denied');
+  if (net.isIP(host)) { if (isPrivate(host)) throw new Error('Private address denied'); return host; }
+  const hit = dnsCache.get(host);
+  if (hit && hit.expires > Date.now()) { if (hit.error) throw new Error(hit.error); return hit.address; }
+  let addresses = [];
+  try { addresses = await resolver.resolve4(host); } catch (_) { addresses = []; }
+  if (!addresses.length) { try { addresses = await resolver.resolve6(host); } catch (_) { addresses = []; } }
+  if (!addresses.length) {
+    // Fall back to the system resolver (hosts file, split DNS, search domains).
+    try { const a = await publicLookup(host, signal, timeoutMs); dnsCache.set(host, { address: a, expires: Date.now() + 300000 }); return a; }
+    catch (e) { if (dnsCache.size > 20000) dnsCache.clear(); dnsCache.set(host, { error: 'Private or unresolved upstream denied', expires: Date.now() + 60000 }); throw e; }
+  }
+  if (addresses.some(isPrivate)) { dnsCache.set(host, { error: 'Private or unresolved upstream denied', expires: Date.now() + 300000 }); throw new Error('Private or unresolved upstream denied'); }
+  if (dnsCache.size > 20000) dnsCache.clear();
+  dnsCache.set(host, { address: addresses[0], expires: Date.now() + 300000 });
+  return addresses[0];
 }
 function safeUrl(raw, { probe = false, rdap = false } = {}) {
   const u = new URL(String(raw));
@@ -142,25 +170,36 @@ function headersFor(input = {}, hostname = '') {
   }
   return out;
 }
-async function requestOnce(u, method, headers, body, timeoutMs, signal, { readBody=true, maxResponseBytes=MAX_RESPONSE }={}) {
-  const address = await publicLookup(u.hostname, signal, timeoutMs);
+async function requestOnce(u, method, headers, body, timeoutMs, signal, { readBody=true, maxResponseBytes=MAX_RESPONSE, headersOnly=false, lane='default', deadline=0 }={}) {
+  const started = Date.now();
+  const address = lane === 'scan' ? await scanLookup(u.hostname, signal, timeoutMs) : await publicLookup(u.hostname, signal, timeoutMs);
+  // One time budget for DNS, connect and response on the scan lane.
+  if (deadline) timeoutMs = Math.max(1, Math.min(timeoutMs, deadline - Date.now()));
+  else if (lane === 'scan') timeoutMs = Math.max(1, timeoutMs - (Date.now() - started));
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { code: 'ABORT_ERR' }));
     let settled = false, timer;
     const finish = (err, value) => { if (settled) return; settled = true; clearTimeout(timer); signal?.removeEventListener('abort', onAbort); err ? reject(err) : resolve(value); };
     const onAbort = () => { req?.destroy(); finish(Object.assign(new Error('Cancelled'), { code: 'ABORT_ERR' })); };
     const req = https.request(u, { method, headers, servername: u.hostname, lookup: (_h, opts, cb) => opts?.all ? cb(null, [{ address, family: net.isIP(address) }]) : cb(null, address, net.isIP(address)), timeout: timeoutMs }, (res) => {
+      // Early abort: a status-only check needs the status line and headers,
+      // never the page, so the socket is closed as soon as they arrive.
+      if (headersOnly) { finish(null,{status:res.statusCode||0,headers:res.headers,body:Buffer.alloc(0)}); res.destroy(); return; }
       const chunks=[]; let size=0; res.on('data',(chunk)=>{ if(!readBody){ return; } size+=chunk.length; if(size>maxResponseBytes){res.destroy(new Error('Upstream response exceeds the configured limit')); return;} chunks.push(chunk); }); res.on('end',async()=>{ try { const body=await decodeBodyAsync(Buffer.concat(chunks),res.headers['content-encoding'],maxResponseBytes); finish(null,{status:res.statusCode||0,headers:res.headers,body}); } catch(e) { finish(e); } }); res.on('error',finish);
     });
     timer=setTimeout(()=>{req.destroy();finish(new Error('Upstream timeout'));},timeoutMs); req.on('timeout',()=>{req.destroy();finish(new Error('Upstream timeout'));}); req.on('error',finish); signal?.addEventListener('abort',onAbort,{once:true}); if(body) req.write(body); req.end();
   });
 }
-async function request(url, { method='GET', headers={}, body=null, timeoutMs=30000, signal, maxRedirects=3, probe=false, rdap=false, readBody=true, maxResponseBytes=MAX_RESPONSE }={}) {
+async function request(url, { method='GET', headers={}, body=null, timeoutMs=30000, signal, maxRedirects=3, probe=false, rdap=false, readBody=true, maxResponseBytes=MAX_RESPONSE, headersOnly=false, lane='default' }={}) {
   const u = safeUrl(url, { probe, rdap });
-  return pool.run(u.hostname, async () => {
+  const lanePool = lane === 'scan' ? scanPool : pool;
+  return lanePool.run(u.hostname, async () => {
     let current=u, currentMethod=String(method).toUpperCase(), currentBody=body, currentHeaders={...headers};
+    // The scan lane's timeout covers the whole exchange, redirects included.
+    const deadline = lane === 'scan' ? Date.now() + timeoutMs : 0;
     for (let i=0;i<=maxRedirects;i++) {
-      const result=await requestOnce(current, currentMethod, headersFor(currentHeaders, current.hostname), currentBody, timeoutMs, signal, {readBody, maxResponseBytes});
+      if (deadline && Date.now() >= deadline) throw new Error('Upstream timeout');
+      const result=await requestOnce(current, currentMethod, headersFor(currentHeaders, current.hostname), currentBody, timeoutMs, signal, {readBody, maxResponseBytes, headersOnly, lane, deadline});
       if (![301,302,303,307,308].includes(result.status) || !result.headers.location) return {...result, finalUrl:current.href};
       const next=new URL(result.headers.location,current);
       if(next.protocol!=='https:') throw new Error('Only HTTPS upstreams are allowed');
@@ -178,4 +217,4 @@ async function request(url, { method='GET', headers={}, body=null, timeoutMs=300
   }, signal);
 }
 async function json(url, opts={}) { const r=await request(url,opts); let data; try{data=JSON.parse(r.body.toString('utf8'));}catch{data=null;} return {...r,data}; }
-module.exports={isPrivate,blockedNames,request,json,safeUrl,publicLookup,headersFor,pool,MAX_RESPONSE,decodeBody,decodeBodyAsync,approxSameSite,hostAllowed};
+module.exports={isPrivate,blockedNames,request,json,safeUrl,publicLookup,scanLookup,headersFor,pool,scanPool,SCAN_CONCURRENCY,MAX_RESPONSE,decodeBody,decodeBodyAsync,approxSameSite,hostAllowed};

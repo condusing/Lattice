@@ -46,8 +46,6 @@ html[data-lattice-theme] .nav-item[aria-current="page"] svg, html[data-lattice-t
 html[data-lattice-theme] .nav-number { font-family: var(--mono); color: var(--text-3); font-size: 10.5px; }
 html[data-lattice-theme] .lattice-nav-separator { background: transparent; border: 0; border-top: 1px solid var(--border); color: var(--text-3); font-family: var(--mono); letter-spacing: .08em; }
 html[data-lattice-theme] .mode-box { background: transparent; border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: none; }
-html[data-lattice-theme] .mode-dot, html[data-lattice-theme] .live-dot { background: var(--positive); box-shadow: none; animation: none; }
-html[data-lattice-network="local"] .mode-dot, html[data-lattice-network="local"] .live-dot { background: var(--accent); }
 html[data-lattice-theme] .settings-link { border: 1px solid var(--border); border-radius: var(--radius-md); background: transparent; color: var(--text); box-shadow: none; }
 html[data-lattice-theme] .settings-link:hover { border-color: var(--border-strong); background: var(--surface-2); }
 html[data-lattice-theme] .settings-arrow { font-size: 11px; color: var(--text-3); font-weight: 500; }
@@ -239,7 +237,6 @@ html[data-lattice-theme] .welcome-note p { white-space: normal; }
 html[data-lattice-theme] .entity-card h4 { color: var(--text-3); font-family: var(--mono); letter-spacing: .06em; }
 html[data-lattice-theme] .result-note, html[data-lattice-theme] .ai-panel, html[data-lattice-theme] .history-summary, html[data-lattice-theme] .risk-hero, html[data-lattice-theme] .item-scalar { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
 html[data-lattice-theme] .history-row, html[data-lattice-theme] .context-finding, html[data-lattice-theme] .risk-rule-group { background: var(--surface); border-color: var(--border); }
-html[data-lattice-theme] .status-box .spinner { border-color: var(--border-strong); border-top-color: var(--accent); }
 html[data-lattice-theme] .st-ok, html[data-lattice-theme] .footprint-status.found { color: var(--positive); }
 html[data-lattice-theme] .upload { background: var(--canvas); border-color: var(--border-strong); }
 html[data-lattice-theme] .upload-mark { background: var(--surface-2); color: var(--text-2); }

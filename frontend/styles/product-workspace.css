@@ -204,7 +204,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .lattice-nav-separator { margin: 17px 10px 5px; padding-top: 15px; border-top: 1px solid var(--border); color: var(--text-3); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
 .rail-bottom { margin-top: 14px; }
 .mode-box { display: flex; gap: 9px; align-items: start; padding: 11px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
-.mode-dot, .live-dot { flex: none; width: 7px; height: 7px; margin-top: 4px; border-radius: 50%; background: var(--accent); }
 .mode-box b { display: block; color: var(--text); font-size: 11px; }
 .mode-box small { display: block; margin-top: 3px; color: var(--text-3); font-size: 10px; line-height: 1.35; }
 .settings-link { display: flex; align-items: center; width: 100%; gap: 7px; margin-top: 8px; padding: 10px 8px; border: 0; background: transparent; color: var(--text-2); font-size: 13px; text-align: left; }
@@ -283,7 +282,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .empty-state p { margin: 0; color: var(--text-3); font-size: 12px; }
 .empty-tag { margin-top: 11px; color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
 .status-box { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 13px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
-.status-box .spinner { flex: none; border-color: var(--border-strong); border-top-color: var(--accent); }
 .status-box strong { display: block; color: var(--text); font-size: 12px; }
 .status-box #status-message { display: block; margin-top: 2px; color: var(--text-2); font-size: 11px; }
 .status-box .text-button { margin-left: auto; min-height: 36px; border: 0; background: transparent; color: var(--accent); font-size: 12px; font-weight: 750; }
@@ -724,8 +722,6 @@ dialog .close:hover { border-color: var(--accent); color: var(--accent); }
 .primary,
 .landing-primary,
 .landing-nav-cta,
-.mode-dot,
-.live-dot,
 .eyebrow-dash,
 .hero-dot,
 .stat b {
@@ -737,8 +733,6 @@ html[data-lattice-theme="dark"] .cap-icon,
 html[data-lattice-theme="dark"] .primary,
 html[data-lattice-theme="dark"] .landing-primary,
 html[data-lattice-theme="dark"] .landing-nav-cta,
-html[data-lattice-theme="dark"] .mode-dot,
-html[data-lattice-theme="dark"] .live-dot,
 html[data-lattice-theme="dark"] .eyebrow-dash,
 html[data-lattice-theme="dark"] .hero-dot,
 html[data-lattice-theme="dark"] .stat b {

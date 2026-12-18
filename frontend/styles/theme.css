@@ -81,7 +81,6 @@ html[data-lattice-theme] .nav-item svg { color: var(--text-3); stroke: var(--tex
 html[data-lattice-theme] .nav-item[aria-current="page"] { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
 html[data-lattice-theme] .nav-item[aria-current="page"] svg { color: var(--accent); stroke: var(--accent); }
 html[data-lattice-theme] .topbar { background: var(--glass); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--hairline); }
-html[data-lattice-network="local"] .mode-dot, html[data-lattice-network="local"] .live-dot { background: var(--live); }
 
 html[data-lattice-theme] .section-heading h2, html[data-lattice-theme] .panel-heading h2 { font-size: 28px; letter-spacing: -0.025em; font-weight: 700; }
 html[data-lattice-theme] .panel-heading p, html[data-lattice-theme] .section-heading p { color: var(--text-2); }
@@ -532,10 +531,6 @@ html[data-lattice-theme="dark"] .ld-cta .ld-install li { background: rgba(255,25
 html[data-lattice-theme="dark"] .ld-cta-btn { background: linear-gradient(180deg, #f4f4f6, #c9cad0); color: #0a0a0b !important; }
 /* graph: silver seed */
 html[data-lattice-theme="dark"] .hg-seed .hg-glyph { fill: #0a0a0b; }
-/* status dot: the server/mode indicator reads as healthy, so it uses the muted graphite green, not the red reserved for exposure */
-html[data-lattice-theme="dark"] .live-dot, html[data-lattice-theme="dark"] .mode-dot { background: var(--positive); box-shadow: 0 0 0 0 var(--positive-soft); animation: lt-live 2.4s ease-out infinite; }
-@keyframes lt-live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--positive) 45%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-@media (prefers-reduced-motion: reduce) { html[data-lattice-theme="dark"] .live-dot, html[data-lattice-theme="dark"] .mode-dot { animation: none; } }
 html[data-lattice-theme="dark"] ::selection { background: rgba(255,255,255,0.18); color: #fff; }
 html[data-lattice-theme="dark"] .ld-top, html[data-lattice-theme="dark"] .topbar { border-bottom-color: rgba(255,255,255,0.06); }
 html[data-lattice-theme="dark"] .ld-faq-item summary:hover { background: rgba(255,255,255,0.025); }

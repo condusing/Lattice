@@ -13,8 +13,8 @@ class Limiter {
   pump(){while(this.active<this.limit && this.queue.length){const item=this.queue.shift();if(item.signal?.aborted){item.signal.removeEventListener('abort',item.onAbort);continue;}item.started=true;this.active++;Promise.resolve().then(item.task).then(item.resolve,item.reject).finally(()=>{item.signal?.removeEventListener('abort',item.onAbort);this.active--;this.pump();});}}
 }
 class ProviderPool {
-  constructor(globalLimit=8,perProviderLimit=2){this.global=new Limiter(globalLimit,'global');this.perProviderLimit=perProviderLimit;this.providers=new Map();}
-  limiter(host){if(!this.providers.has(host))this.providers.set(host,new Limiter(this.perProviderLimit,host));return this.providers.get(host);}
+  constructor(globalLimit=8,perProviderLimit=2,maxQueue=512){this.global=new Limiter(globalLimit,'global',maxQueue);this.maxQueue=maxQueue;this.perProviderLimit=perProviderLimit;this.providers=new Map();}
+  limiter(host){if(!this.providers.has(host))this.providers.set(host,new Limiter(this.perProviderLimit,host,this.maxQueue));return this.providers.get(host);}
   // Waiting for one host never occupies a global execution slot.
   run(host,task,signal){return this.limiter(host).run(()=>this.global.run(task,signal),signal);}
 }

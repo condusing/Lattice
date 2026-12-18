@@ -6,6 +6,8 @@
     const s = String(value || "").trim();
     if (!s || s.length > 254) return null;
     if (/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\.[A-Za-z]{2,24}$/.test(s)) return "email";
+    // "@name" typed as a seed is a handle; "@name@host" a fediverse handle.
+    if (/^@[A-Za-z0-9_.-]{2,64}(?:@[A-Za-z0-9.-]+\.[A-Za-z]{2,24})?$/.test(s)) return "handle";
     if (/^[+]?[\d\s().-]{7,20}$/.test(s)) {
       const d = s.replace(/\D/g, "");
       if (d.length >= 10 && d.length <= 15) return "phone";
@@ -106,6 +108,9 @@
     // their infrastructure says nothing about the target. Use the IP/Domain
     // module directly if you genuinely want the provider's records.
     seedPush("domain", (ents.domains || []).filter((d) => !__lattice_env.DEEP_FREEMAIL.has(String(d).toLowerCase())));
+    // Mail domains of non-freemail addresses (the extractor lists only
+    // standalone domain mentions, so an email's host is added here once).
+    seedPush("domain", (ents.emails || []).map((e) => String(e).split("@")[1]?.toLowerCase()).filter((d) => d && !__lattice_env.DEEP_FREEMAIL.has(d)));
     seedPush("ip", [...ents.ipv4, ...ents.ipv6]);
     seedPush("crypto", (__lattice_env.CRYPTO_ENTITY_KEYS || ["bitcoin", "ethereum", "litecoin", "dogecoin"]).flatMap((k) => ents[k] || []));
     // Hashes are recorded as typed seeds for the graph and timeline; no
@@ -629,9 +634,12 @@
           // run, the source plan, the run log) describes the sweep as
           // WhatsMyName + Maigret + Sherlock on handles (Holehe on emails).
           try {
-            await __lattice_env.wmnLookup(sctx);
-            await __lattice_env.integratedCatalogLookup(sctx, "maigret");
-            await __lattice_env.integratedCatalogLookup(sctx, "sherlock");
+            const mode = __lattice_env.usernameCatalogScan ? await __lattice_env.usernameCatalogScan(sctx, { withUrlCatalog: false, withApi: false }) : "fallback";
+            if (mode === "fallback") {
+              await __lattice_env.wmnLookup(sctx);
+              await __lattice_env.integratedCatalogLookup(sctx, "maigret");
+              await __lattice_env.integratedCatalogLookup(sctx, "sherlock");
+            }
           } catch (e) { sctx.fatal = e && e.message; }
           sweep.handles.push(f.value);
           for (const s of sctx.sources) {

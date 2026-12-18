@@ -158,7 +158,10 @@ test('text extraction no longer turns email local parts or file names into domai
   same(e.emails, ['jane.doe@example.org']);
   assert.ok(!e.domains.includes('jane.doe'));
   assert.ok(!e.domains.includes('report.pdf') && !e.domains.includes('app.js'));
-  assert.ok(e.domains.includes('example.org') && e.domains.includes('example.net'));
+  // The mail host belongs to the email (no double count); a standalone
+  // mention is still a domain.
+  assert.ok(!e.domains.includes('example.org') && e.domains.includes('example.net'));
+  same(env.extractEntities('Write to jane.doe@example.org or visit example.org').domains, ['example.org']);
 });
 
 test('case annotations accept typed entities and reject unknown types', () => {
