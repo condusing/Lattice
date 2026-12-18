@@ -37,7 +37,7 @@ On any system you can also run `node launch.cjs` directly. The address is `http:
 
 The app opens directly into the Workbench; no account or password is required. The source package is not a signed installer. If the port is busy, stop Lattice, change `PORT.txt`, and start again.
 
-Local data (`state.json`: history, pins, cases, investigations, remembered keys) lives in `%LOCALAPPDATA%\Lattice` on Windows and `~/.local/share/Lattice` on macOS and Linux; set `LATTICE_DATA_DIR` to use another folder.
+Local data (`state.json`: history, pins, cases, investigations) lives in `%LOCALAPPDATA%\Lattice` on Windows and `~/.local/share/Lattice` on macOS and Linux; set `LATTICE_DATA_DIR` to use another folder. Remembered API keys go to the system key store (Windows DPAPI, macOS Keychain, Linux Secret Service), or an encrypted file in the data folder when none is available.
 
 ## Lookup modules
 
@@ -119,9 +119,9 @@ Lattice is built for authorized research: checking your own exposure, investigat
 
 ## Privacy and safety
 
-- Starting a lookup sends identifiers to the providers listed for that module. The large catalogs send usernames to many third-party sites, including niche and adult sites, and can take several minutes.
+- Starting a lookup sends identifiers to the providers listed for that module. The large catalogs send usernames to many third-party sites, including niche and adult sites. Username results come from a quick tier of the highest-signal sites first; a deep scan of the full catalog (about 26,600 sites) continues in the background until it finishes or you stop it. Email lookups with Holehe can take several minutes.
 - The server binds to loopback, applies loopback, Origin and Fetch-Metadata checks, keeps credentials out of logs, and enforces allowlisting, public-address validation, same-origin-only redirects, TLS hostname verification, response limits, timeouts and concurrency limits.
-- History, pins, cases, investigations and remembered keys live in `state.json` under `%LOCALAPPDATA%\Lattice` (Windows) or `~/.local/share/Lattice` (macOS, Linux). Pins can contain raw GPS even if History excludes coordinates; use Unpin all. Free-text coordinate redaction is best-effort.
+- History, pins, cases and investigations live in `state.json` under `%LOCALAPPDATA%\Lattice` (Windows) or `~/.local/share/Lattice` (macOS, Linux). Pins can contain raw GPS even if History excludes coordinates; use Unpin all. Free-text coordinate redaction is best-effort.
 - A provider match is a lead, not identity or ownership proof. Unavailable, blocked, rate-limited and unsupported checks are never treated as negative results. Risk Intelligence is an unvalidated review-priority heuristic.
 - AI summaries use a review-then-send flow with a bounded payload; coordinates are excluded by default.
 - Only investigate identifiers you are authorized to research. Providers may log identifiers and charge for requests.

@@ -427,15 +427,28 @@ html[data-lattice-theme] .ld-guide-link + .ld-open { margin-left: 0; }
 html[data-lattice-theme] .ld-in-guide .ld-guide-link { color: var(--text); font-weight: 600; }
 
 html[data-lattice-theme] .ld-faq .ld-sec-head a { color: var(--accent); text-decoration: none; }
-/* FAQ: an even grid of answer cards. 24 cards fill every row at 3, 2 and 1 columns;
-   cards in a row share one height, and answers are always shown (nothing expands). */
-html[data-lattice-theme] .ld-faq-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; max-width: 1120px; margin: 0 auto; }
-html[data-lattice-theme] .ld-faq-item { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; min-width: 0; height: 100%; margin: 0; padding: 24px 24px 22px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--sh-card); }
-html[data-lattice-theme] .ld-faq-item h3 { margin: 0; font: 600 16px/1.35 var(--sans); letter-spacing: -0.012em; color: var(--text); text-wrap: balance; }
-html[data-lattice-theme] .ld-faq-item > div { color: var(--text-body); font-size: 14px; line-height: 1.58; overflow-wrap: anywhere; }
+/* FAQ: an even grid of 24 collapsible cards (3, 2 and 1 columns; 24 fills every row).
+   Collapsed, every card is one question tall: the question block holds two lines, so
+   cards in a row match. align-items: start keeps an opened card from stretching its
+   row neighbours. Default state: data-faq-default on .ld-faq-list (landing.js). */
+html[data-lattice-theme] .ld-faq-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; max-width: 1120px; margin: 0 auto; }
+html[data-lattice-theme] .ld-faq-item { box-sizing: border-box; min-width: 0; margin: 0; padding: 0; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--sh-card); }
+html[data-lattice-theme] .ld-faq-item > summary { display: flex; align-items: center; gap: 14px; padding: 20px 22px 20px 24px; cursor: pointer; list-style: none; border-radius: var(--r-card); -webkit-tap-highlight-color: transparent; }
+html[data-lattice-theme] .ld-faq-item > summary::-webkit-details-marker { display: none; }
+html[data-lattice-theme] .ld-faq-item > summary::marker { content: ""; }
+html[data-lattice-theme] .ld-faq-item > summary:focus { outline: none; }
+html[data-lattice-theme] .ld-faq-item > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+html[data-lattice-theme] .ld-faq-item h3 { flex: 1; display: flex; align-items: center; min-width: 0; min-height: 2.7em; margin: 0; font: 600 16px/1.35 var(--sans); letter-spacing: -0.012em; color: var(--text); text-wrap: balance; }
+html[data-lattice-theme] .ld-faq-chev { flex: none; position: relative; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); transition: transform .22s cubic-bezier(.2,.8,.2,1), background-color .15s ease; }
+html[data-lattice-theme] .ld-faq-chev::before { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -5px 0 0 -4px; border-right: 1.75px solid var(--text-2); border-bottom: 1.75px solid var(--text-2); transform: rotate(45deg); }
+html[data-lattice-theme] .ld-faq-item > summary:hover .ld-faq-chev { background: var(--border-strong); }
+html[data-lattice-theme] .ld-faq-item[open]:not(.is-closing) .ld-faq-chev { transform: rotate(180deg); }
+html[data-lattice-theme] .ld-faq-a { padding: 0 24px 22px; color: var(--text-body); font-size: 14px; line-height: 1.58; overflow-wrap: anywhere; }
+html[data-lattice-theme] .ld-faq-a.is-animating { overflow: hidden; }
 @media (max-width: 980px) { html[data-lattice-theme] .ld-faq-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { html[data-lattice-theme] .ld-faq-list { grid-template-columns: minmax(0, 1fr); gap: 12px; } html[data-lattice-theme] .ld-faq-item { padding: 20px 18px 18px; } }
-html[data-lattice-theme] .ld-faq-item > div p { margin: 0 0 10px; } html[data-lattice-theme] .ld-faq-item > div p:last-child { margin: 0; }
+@media (max-width: 640px) { html[data-lattice-theme] .ld-faq-list { grid-template-columns: minmax(0, 1fr); gap: 12px; } html[data-lattice-theme] .ld-faq-item > summary { padding: 16px 16px 16px 18px; } html[data-lattice-theme] .ld-faq-item h3 { min-height: 0; } html[data-lattice-theme] .ld-faq-a { padding: 0 18px 18px; } }
+@media (prefers-reduced-motion: reduce) { html[data-lattice-theme] .ld-faq-chev { transition: none; } }
+html[data-lattice-theme] .ld-faq-a p { margin: 0 0 10px; } html[data-lattice-theme] .ld-faq-a p:last-child { margin: 0; }
 html[data-lattice-theme] .ld-faq-item a { color: var(--accent); }
 html[data-lattice-theme] .ld-faq-item code, html[data-lattice-theme] .gd code { font: 0.9em var(--mono); background: var(--fill); padding: 1px 6px; border-radius: 6px; }
 

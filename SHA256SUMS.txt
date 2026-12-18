@@ -7,7 +7,7 @@ fcd6ec7a5341a63ed7ef147371b3d2d8371ce2fdf29da68fb7146c439cec4cbe  ./LICENSE-APAC
 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  ./LICENSE-GPL
 62e6b4e81b6b77262c8e9acd855e9adf71eb248ee1a0f836e11c3979257dd517  ./NOTICE
 b6ca795afc4db537f08a83d0a158c55c91dc74306b551c6f3d674112b78f2ee4  ./PORT.txt
-d680b52b6aa16ecdd08a18acda01ca00c9b832ac223f0a017557898a7a8a6d21  ./README.md
+f7bf048d59df13bd57517be51f475cbc0687504d6867a58fbf704395dd16ed53  ./README.md
 623a6a1d60f55752346d0a5b40734abd1c367c88c35201317263c6cfbe65ef7c  ./START HERE.txt
 d60e82ffb8c19880e0dbe0dc057e729df7176fd178609f168ac2fb9f185d8f1c  ./THIRD_PARTY_NOTICES.txt
 9955da3276fafae728eafb4ced1f9be3ce45e30abeb5f1eb12eaa331a165ca28  ./branding/Lattice-icon-dark.png
@@ -65,7 +65,7 @@ a067bdee916b91fea1dfda37be8392bd96a0e6bd632fbc4c77cc0e2f48e5bab4  ./frontend/inv
 d8a5d7637b708cafb87b1fa604df7780aabfb646c989c1a33c70cfaeb2944787  ./frontend/investigations/workspace.js
 a7b1fc4f56a0c2de2744cbd485133a770f741c1b4fb04b619a9011cf3eddd00c  ./frontend/landing/hero-graph.js
 b313c90b4b4e867506fa65c284de2f73b062ea88caaa043f233af55a0b103fb5  ./frontend/landing/hero-lattice.js
-44b309aa69c6d17c8ff264d5608543c1a66c2be8ebd122a7cbb577c0eb635fe6  ./frontend/landing/landing.js
+7e77e48288ef91f6b86ee07df5d962c45f7985d108c1948393b29bca55959efc  ./frontend/landing/landing.js
 ae7b30b5f3d54642e1feec9406bf466c196de06c0d105a50739e3f52ae7526b9  ./frontend/loader.js
 d7ad218d9b70438b3f8426aa13a792a0acb2dcca871af5dd6adce0cc3fa64683  ./frontend/modules/crypto.js
 f5a9a9de99df3ba18eaad45b28cdc4922568bd0ce6e97ff9112af2302d511099  ./frontend/modules/deep-dive.js
@@ -104,7 +104,7 @@ cfbba919662db47f4c331381ab7876d51e281307cd4b9aeba2ae53f97bdd7841  ./frontend/sty
 115a53a43cdeb69dc5e46ec5ecf0f8d3d04b19e12992d8539bbf04a2462953cd  ./frontend/styles/risk-rules.css
 0cf075a26e68df92f0a68da31c23c301eb8f94ad134a3f5250aa60092962f050  ./frontend/styles/run-summary.css
 c59b2b7afd6e4a1901080392434a3e7ab7348c9d24f08a2de11899d6392bba95  ./frontend/styles/settings.css
-19ddd875c8110babe265e61aa8c0bd2f70b834d768ac2b28767bf41a9fc4b702  ./frontend/styles/theme.css
+d27d944f373d6558748ef6fec287d550462d3cffe6b25a33dfceede35eb3439f  ./frontend/styles/theme.css
 135aa353b41144d6e011f63a7bd6341cd84063efe3b26f11926de10e2473d528  ./frontend/styles/workbench.css
 2bd05117781c12ddd965dee846de3b3f986b5ecb4c7f6a78f2d2ec1db7c65ae7  ./frontend/vendor/exifr.js
 1324ef5f392b260aaa824cdc28bad40cabc93b7a31fd85b5f0a76002217d5508  ./frontend/vendor/libphonenumber.js
@@ -123,7 +123,7 @@ ad169a128b49dbe0bf166a7ee67fb99079056b2e691c6eaf7d3e3a80a7851538  ./frontend/wor
 d20333b139537d9607d1914dbc487fe17408139eabf5e6e76f69684fe0dc9992  ./frontend/workbench/settings.js
 e82fef755dd53d59c4283d4e3d9d93bcc510271924cbbca05e379c332c0bd997  ./frontend/workbench/start.js
 83f17fb006671c138e00f98be9798161d4e108cbe094f7458f25ee24a45d5dca  ./frontend/workbench/state.js
-5ff050e0efe41f10f383fda7ddd82616f55d0a60e1263b75931d92f02eb4f0f8  ./index.html
+7ca4e4cc94a7a286d35e521aef96e39316bcc54cdad5965f807cdc4280f58d24  ./index.html
 5d45d356cf16a8b4018bdb080732ec403950b92f8812ca57644968700fdc1ee0  ./install-holehe.bat
 5dd7cc3c763bcdb45125c13c3f82ae49cf4a792f02481403fb0cbcda5bac021a  ./install-holehe.sh
 b5c8478939c5c0905f47a96c9501b324e1bc9da2796be1e6db49d58c6a42d41d  ./launch.cjs

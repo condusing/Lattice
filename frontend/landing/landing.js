@@ -30,5 +30,34 @@ function route(){const h=location.hash;const app=h==='#workbench';land.hidden=ap
   const g=isGuide(h);if(home)home.hidden=g;if(guide)guide.hidden=!g;land.classList.toggle('ld-in-guide',g);
   if(g){buildGuide();document.title='How to use Lattice';if(h==='#guide')window.scrollTo(0,0);else requestAnimationFrame(()=>{const t=document.getElementById(h.slice(1));if(t){t.closest('.gd-sec')?.removeAttribute('hidden');t.scrollIntoView();}});return;}
   document.title='Lattice — Research, in focus';if(h&&h!=='#home'){requestAnimationFrame(()=>document.getElementById(h.slice(1))?.scrollIntoView());}else window.scrollTo(0,0)}
+// FAQ cards are native <details>. data-faq-default on .ld-faq-list is the one
+// switch for their starting state: "collapsed" (question only) or "open".
+// Opening and closing animate the answer's height unless the reader asks
+// for reduced motion; without script the cards still toggle natively.
+function setupFaq(){
+  const list=document.querySelector('.ld-faq-list');if(!list)return;
+  const startOpen=list.dataset.faqDefault==='open';
+  const still=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):{matches:true};
+  for(const card of list.querySelectorAll('details.ld-faq-item')){
+    card.open=startOpen;
+    const sum=card.querySelector('summary'),ans=card.querySelector('.ld-faq-a');if(!sum||!ans)continue;
+    sum.addEventListener('click',e=>{
+      if(still.matches||typeof ans.animate!=='function')return;
+      e.preventDefault();
+      const closing=card.open&&!card.classList.contains('is-closing');
+      const from=card.open?ans.getBoundingClientRect().height:0;
+      if(card._faqAnim){card._faqAnim.cancel();card._faqAnim=null;}
+      if(!card.open)card.open=true;
+      card.classList.toggle('is-closing',closing);
+      const to=closing?0:ans.scrollHeight;
+      ans.classList.add('is-animating');
+      const anim=ans.animate([{height:from+'px',opacity:closing?1:0},{height:to+'px',opacity:closing?0:1}],{duration:closing?180:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+      card._faqAnim=anim;
+      anim.onfinish=()=>{card._faqAnim=null;ans.classList.remove('is-animating');if(closing){card.open=false;card.classList.remove('is-closing');}};
+      anim.oncancel=()=>{ans.classList.remove('is-animating');};
+    });
+  }
+}
+setupFaq();
 window.addEventListener('hashchange',route);route();
 })();
