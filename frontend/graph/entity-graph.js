@@ -179,9 +179,18 @@
   function independence(e, g) {
     var SF = (typeof window !== 'undefined' && window.LatticeSourceFamilies) || null;
     if (!SF || !e) return null;
-    var url = null, ix = urlIndex(g);
-    if (ix) url = ix[e.to] || ix[e.from] || null;
-    return SF.score((e.sources || []).map(function (s) { return url ? { name: s, url: url } : s; }));
+    var url = null, ix = urlIndex(g), al = ix ? ix.alias : null;
+    if (ix) url = ix.url[e.to] || ix.url[e.from] || null;
+    var sc = SF.score((e.sources || []).map(function (s) { return url ? { name: s, url: url } : s; }));
+    // Username-only link (a handle to a profile URL or another handle):
+    // weigh by handle rarity (shared/username-rarity.js). Descriptive; the
+    // kind never changes and an unknown rarity weighs 1.
+    var UR = typeof window !== 'undefined' ? window.LatticeUsernameRarity : null, h = null;
+    if (UR && al) {
+      if (al[e.from] != null && (url || al[e.to] != null)) h = al[e.from];
+      else if (al[e.to] != null && url) h = al[e.to];
+    }
+    return h != null ? UR.weigh(sc, UR.score(h)) : sc;
   }
   // url-node id -> URL, cached per node array so scoring every link of a
   // large graph stays linear (rebuilt when the node count changes).
@@ -190,12 +199,12 @@
     if (!g || !Array.isArray(g.nodes)) return null;
     var hit = urlIndexCache && urlIndexCache.get(g.nodes);
     if (hit && hit.n === g.nodes.length) return hit.ix;
-    var ix = Object.create(null);
-    g.nodes.forEach(function (n) { if (n && n.type === 'url') ix[n.id] = n.label; });
+    var ix = { url: Object.create(null), alias: Object.create(null) };
+    g.nodes.forEach(function (n) { if (n && (n.type === 'url' || n.type === 'alias')) ix[n.type][n.id] = n.label; });
     if (urlIndexCache) urlIndexCache.set(g.nodes, { n: g.nodes.length, ix: ix });
     return ix;
   }
-  function indepBrief(sc) { return sc ? { count: sc.count, strength: sc.strength, label: sc.label, families: sc.families.map(function (f) { return f.label; }) } : null; }
+  function indepBrief(sc) { return sc ? { count: sc.count, strength: sc.strength, label: sc.label, families: sc.families.map(function (f) { return f.label; }), usernameRarity: sc.usernameRarity ? sc.usernameRarity.short : undefined, weighted: sc.weighted } : null; }
 
   function toJSON(g) {
     return {

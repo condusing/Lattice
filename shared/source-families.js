@@ -302,6 +302,8 @@
     if (!sc) return '';
     var t = sc.label + (sc.count ? ': ' + familyList(sc) : '');
     if (sc.excluded && sc.excluded.length) t += ' (not counted: ' + sc.excluded.map(function (f) { return f.label; }).join(', ') + ')';
+    // Username rarity weight (shared/username-rarity.js weigh()).
+    if (sc.usernameRarity && sc.usernameRarity.note) t += ' \u00b7 ' + sc.usernameRarity.note;
     return t;
   }
 
@@ -311,10 +313,12 @@
   // HTML disclosure: chip summary plus the contributing families.
   function html(sc) {
     if (!sc) return '';
-    var out = '<details class="lt-indep lt-indep-' + sc.strength + '" data-independent-count="' + sc.count + '"><summary title="' + esc(summary(sc)) + '"><span class="lt-indep-chip">' + esc(sc.label) + '</span></summary><div class="lt-indep-pop"><ul>';
+    var ur = sc.usernameRarity, weak = ur && (ur.id === 'common' || ur.id === 'moderate');
+    var out = '<details class="lt-indep lt-indep-' + sc.strength + (weak ? ' lt-indep-weak-handle' : '') + '" data-independent-count="' + sc.count + '"' + (ur ? ' data-username-rarity="' + esc(ur.id) + '"' : '') + '><summary title="' + esc(summary(sc)) + '"><span class="lt-indep-chip">' + esc(sc.label) + (weak ? ' \u00b7 ' + esc(ur.short) + ' handle' : '') + '</span></summary><div class="lt-indep-pop"><ul>';
     sc.families.forEach(function (f) { out += '<li><b>' + esc(f.label) + '</b>' + (f.sources.length ? '<small>' + esc(f.sources.join(' \u00b7 ')) + '</small>' : '') + '</li>'; });
     if (!sc.families.length) out += '<li class="lt-indep-none">No external source supports this yet.</li>';
     sc.excluded.forEach(function (f) { out += '<li class="lt-indep-excl"><b>' + esc(f.label) + '</b><small>not counted</small></li>'; });
+    if (ur) out += '<li class="lt-indep-rarity" data-rarity="' + esc(ur.id) + '"><b>' + esc(ur.label) + (ur.weight < 1 ? ' \u00b7 weight ' + esc(ur.weight) : '') + '</b><small>' + esc(ur.reason) + '. ' + esc(ur.note) + '</small></li>';
     return out + '</ul><p>' + esc(NOTE) + '</p></div></details>';
   }
   // DOM version of html() for code that builds elements.

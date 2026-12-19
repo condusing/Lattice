@@ -99,8 +99,13 @@
     const variantHits = (Array.isArray(variantSource?.data?.results) ? variantSource.data.results : []).filter((x) => x && x.status === "candidate").slice(0, 200).map((x) => ({ site: x.name, username: x.username, url: x.profileUrl || x.url || null, category: window.LatticeSiteCategories ? window.LatticeSiteCategories.normalize(x.category, x.name).label : "Other" }));
     const groups = {};
     found.forEach((x) => { (groups[x.category] = groups[x.category] || { id: x.category, label: x.categoryLabel, count: 0 }).count++; });
+    // Username rarity (shared/username-rarity.js): the handle itself plus the
+    // share of checked sites that reported it. Unknown sites are left out.
+    const RU = window.LatticeUsernameRarity;
+    const rarity = RU && input?.query ? RU.brief(RU.score(input.query, { scan: { found: found.length, checked: found.length + out.filter((x) => x.status === "not_found").length } })) : null;
     return {
       handle: input?.query || null,
+      rarity,
       counts: { sites: out.length, found: found.length, high: found.filter((x) => x.confidence === "high").length, medium: found.filter((x) => x.confidence === "medium").length, low: found.filter((x) => x.confidence === "low").length, statusOnly: found.filter((x) => x.statusOnly).length, conflicts: found.filter((x) => x.conflict).length, notFound: out.filter((x) => x.status === "not_found").length, unknown: out.filter((x) => x.status === "unknown").length, catchAll: out.filter((x) => x.catchAll).length, variantHits: variantHits.length },
       groups: Object.values(groups).sort((a, b) => b.count - a.count),
       // Found rows in full; unknown rows capped; not-found rows are counted only
@@ -116,7 +121,7 @@
     const links = [], A = { type: "alias", value: handle };
     for (const x of summary?.sites || []) {
       if (x.status !== "found" || !x.url || links.length >= 150) continue;
-      links.push({ from: A, to: { type: "url", value: x.url, props: { site: x.site, confidence: x.confidence, agreeingSources: x.agreeingSources, category: x.categoryLabel } }, label: "profile on " + x.site, kind: x.confidence === "high" ? "provider" : "candidate", source: x.sources.filter((s) => s.status === "found").map((s) => s.source).join(", ") });
+      links.push({ from: A, to: { type: "url", value: x.url, props: { site: x.site, confidence: x.confidence, agreeingSources: x.agreeingSources, category: x.categoryLabel, ...(summary.rarity ? { handleRarity: summary.rarity.short } : {}) } }, label: "profile on " + x.site, kind: x.confidence === "high" ? "provider" : "candidate", source: x.sources.filter((s) => s.status === "found").map((s) => s.source).join(", ") });
     }
     return links;
   }
@@ -146,6 +151,14 @@
     const counts = h("div", "lr-counts ua-counts");
     [["confirmed or likely", strong.length, "found"], ["low-confidence candidates", weak.length, "low"], ["unknown", Math.max(Number(c.unknown || 0), unknown.length), "unknown"], ["not found", notFoundCount, "not-found"]].forEach(([l, v, k]) => { const s = h("span", "lr-count"); s.dataset.count = k; s.append(h("strong", null, String(v || 0)), document.createTextNode(" " + l)); counts.append(s); });
     sec.append(counts);
+    // Username rarity: how much a match on this handle means on its own.
+    const RU = window.LatticeUsernameRarity;
+    let rar = null;
+    // Recomputed from the query (saved history may predate rarity); the scan
+    // signal comes from the saved rarity, else the saved counts.
+    try { rar = RU ? RU.score(r.query, { scan: sum.rarity ? sum.rarity.scan : sum }) : null; } catch (_) { rar = null; }
+    if (rar) { const rr = h("div", "ua-rarity"); rr.dataset.usernameRarity = rar.id; const chip = RU.element(rar); if (chip) rr.append(chip); sec.append(rr); }
+    const weakHandle = rar && (rar.id === "common" || rar.id === "moderate") ? (rar.id === "common" ? "common handle, weak on its own" : "fairly common handle") : null;
     // Canary calibration summary: catch-all sites are unknown, not hits.
     const catchAll = Math.max(Number(c.catchAll || 0), all.filter((x) => x.catchAll).length);
     if (catchAll > 0) { const n = h("p", "result-note ua-catch-all", catchAll + " catch-all site" + (catchAll === 1 ? "" : "s") + " set to unknown: " + (catchAll === 1 ? "it" : "each") + " also answered positively for a random control username, so a hit there proves nothing."); n.dataset.catchAll = String(catchAll); sec.append(n); }
@@ -165,7 +178,8 @@
       if (x.status === "found") {
         const agree = (x.sources || []).filter((s) => s.status === "found").map((s) => s.source);
         li.append(h("span", "ua-conf ua-conf-" + (x.confidence || "low"), (x.confidence || "low") + (x.conflict ? " · disputed" : "")));
-        li.append(h("small", "ua-why", agree.length + " source" + (agree.length === 1 ? "" : "s") + " (" + agree.join(", ") + ") · " + (x.evidenceLabel || "status only")));
+        li.append(h("small", "ua-why", agree.length + " source" + (agree.length === 1 ? "" : "s") + " (" + agree.join(", ") + ") · " + (x.evidenceLabel || "status only") + (weakHandle ? " · " + weakHandle : "")));
+        if (weakHandle) li.dataset.weakHandle = rar.id;
         // Public profile fingerprint (Settings > Search > Read public profile details on hits).
         const fpd = window.LatticeFingerprints?.rowDetail?.(r, x.url);
         if (fpd) { li.append(fpd); li.classList.add("ua-row-fp"); }

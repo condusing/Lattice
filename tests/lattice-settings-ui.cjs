@@ -163,6 +163,34 @@ test('profile fingerprints: read for hits when on, shown on Accounts and as Matc
   await c.close();
 });
 
+test('username rarity: label and reason on Accounts, common handles describe matches as weak', async () => {
+  for (const [user, id, weak] of [['mike123', 'common', true], ['xq7vortal', 'very-distinctive', false]]) {
+    const { c, p, errors } = await open(1280, {
+      '/username-scan': (r) => r.fulfill({ status: 200, contentType: 'application/x-ndjson', body: scanLines(user) }),
+      '/profile-fingerprints': (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ requested: 0, capped: 0, counts: {}, profiles: [], matches: [] }) }),
+    });
+    await p.evaluate(() => window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ usernameTier: 'quick' })));
+    await p.locator('#module-nav [data-module-id="username"]').click();
+    await p.locator('#target-input').fill(user);
+    await p.locator('#scan-button').click();
+    await p.waitForFunction(() => !window.LatticeWorkbench.isRunning() && !document.getElementById('results').hidden, null, { timeout: 90000 });
+    const box = p.locator('.username-sites .ua-rarity');
+    assert.equal(await box.getAttribute('data-username-rarity'), id);
+    assert.equal(await box.locator('.lt-rarity-chip').count(), 1);
+    const text = await box.innerText();
+    if (weak) { assert.match(text, /Common handle/); assert.match(text, /First name \+ a short number/); assert.match(text, /a match here is weak on its own/); }
+    else { assert.match(text, /Very distinctive handle/); assert.match(text, /still not identity/); }
+    const why = await p.locator('.ua-row[data-site="Alpha"] .ua-why').innerText();
+    assert.equal(/common handle, weak on its own/.test(why), weak);
+    // Saved with the summary, and graph links stay candidate edges.
+    const res = await p.evaluate(() => ({ rarity: window.__latticeLatestResult.data.local.siteSummary.rarity, kinds: window.__latticeLatestResult.data.local.graphLinks.filter((l) => l.to.type === 'url').map((l) => l.kind) }));
+    assert.equal(res.rarity.id, id);
+    assert.ok(res.kinds.length && res.kinds.every((k) => k === 'candidate'), 'rarity never promotes a username link');
+    assert.deepEqual(errors, []);
+    await c.close();
+  }
+});
+
 test('provider switch and History module switch change what a lookup does', async () => {
   const { c, p, errors, hits } = await open(1280, { '/ftc-check': (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }) });
   await p.evaluate((k) => { window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ disabledProviders: ['phone:veriphone'], historySkip: ['phone'] })); }, VP_KEY);

@@ -5,7 +5,7 @@
  * imports is a same-origin asset listed in server/frontend-assets.cjs.
  */
 /* global importScripts, self */
-importScripts('../source-families.js', 'entities.js', 'relationships.js', 'graph.js', 'algorithms.js', 'rules.js', 'engine.js', 'ops.js');
+importScripts('../source-families.js', '../username-words.js', '../username-rarity.js', 'entities.js', 'relationships.js', 'graph.js', 'algorithms.js', 'rules.js', 'engine.js', 'ops.js');
 self.onmessage = function (ev) {
   var msg = ev.data || {};
   try {

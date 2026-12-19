@@ -748,6 +748,15 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li><b>Descriptive only.</b> The count never promotes a candidate, never changes a classification and never confirms identity.</li>
 </ul>
 
+<h3 id="g-rarity">Username rarity</h3>
+<p>Username results and Deep Dive handle findings show how distinctive the handle is: <b>Common</b>, <b>Moderately common</b>, <b>Distinctive</b> or <b>Very distinctive</b>, with a one-line reason. Lattice works it out on your device from the handle alone, plus how many of the checked sites reported it.</p>
+<ul>
+<li><b>What counts as common.</b> Short handles, dictionary words, common first names and surnames, a name plus a year or a short number (<i>mike123</i>, <i>alex1990</i>), affixes such as <i>official</i>, <i>real</i> or <i>the</i>, keyboard walks (<i>qwerty</i>, <i>asdf</i>) and repeated characters.</li>
+<li><b>Scan share.</b> A handle reported on a large share of the checked sites is probably used by many people, so the score drops. Unknown and blocked sites are left out, and a low share never raises the score.</li>
+<li><b>How it is used.</b> For a common handle, an account match is weak on its own, and username-only links (a handle to a profile, or to another handle) show the rarity in their evidence-strength chip. Case links weigh corroboration from several sources by it.</li>
+<li><b>Descriptive only.</b> Rarity only ever weighs username evidence down. It never promotes a candidate, and a handle with no estimate counts as neutral. A distinctive handle on two sites still does not prove one person owns both.</li>
+</ul>
+
 <h3>Interacting with the graph</h3>
 <ul>
 <li><b>Select.</b> Click an entity. The side panel shows its type, value, properties, reported attributes and links. Other entities fade. Click a link in the panel to jump to that entity.</li>
@@ -1493,7 +1502,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div class="dialog-actions"><button type="button" class="secondary" id="settings-clear">Remove all keys</button><button type="submit" class="primary">Save</button></div>
 <p class="dialog-foot">Keys stay in memory unless you turn on Remember keys on this device.</p>
 </form></dialog>
-<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/source-families.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
+<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/source-families.js"></script><script src="shared/username-words.js"></script><script src="shared/username-rarity.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
 <script src="frontend/landing/landing.js"></script><script src="frontend/landing/hero-lattice.js"></script><script src="frontend/landing/hero-graph.js" defer></script><script src="frontend/catalog/username-catalog.js"></script><script src="frontend/vendor/exifr.js"></script><script src="frontend/vendor/libphonenumber.js"></script><script src="frontend/loader.js"></script><script src="frontend/graph/entity-graph.js"></script>
 <script src="frontend/engine/phone-numbering.js"></script>
 <script src="frontend/engine/core-transport.js"></script>

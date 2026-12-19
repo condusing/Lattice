@@ -262,11 +262,21 @@
     );
     box.append(head);
     const body = __lattice_env.node("div", "deep-detail-body");
-    const SF = window.LatticeSourceFamilies;
-    const indep = f.independence || (SF ? SF.score(f.via || []) : null);
+    const SF = window.LatticeSourceFamilies, RU = window.LatticeUsernameRarity;
+    // Handle rarity: how much a match on this handle means on its own.
+    const rar = f.kind === "handle" && RU ? (f.rarity && RU.LABELS[f.rarity.id] ? f.rarity : RU.score(f.value)) : null;
+    // Saved runs carry the weighted score; older ones are weighed here.
+    const indep = f.independence || (SF ? (rar ? RU.weigh(SF.score(f.via || []), rar) : SF.score(f.via || [])) : null);
     if (indep && SF) {
       const row = __lattice_env.node("div", "deep-indep-row");
       row.append(__lattice_env.node("span", "deep-indep-k", "Independent sources"), SF.element(indep));
+      body.append(row);
+    }
+    if (rar) {
+      const row = __lattice_env.node("div", "deep-indep-row deep-rarity-row");
+      const chip = RU.element(rar);
+      row.append(__lattice_env.node("span", "deep-indep-k", "Handle rarity"));
+      if (chip) row.append(chip);
       body.append(row);
     }
     body.append(__lattice_env.node("h5", null, "Discovery path"));

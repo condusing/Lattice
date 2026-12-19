@@ -151,7 +151,15 @@
       // that share upstream data (catalogs probing one site, breach indexes
       // carrying one dump) count once. See shared/source-families.js.
       var n = indep.count;
-      if (n > 1) { var c = Math.min(0.2, (n - 1) * 0.08); score += c; factors.push({ id: 'corroboration', delta: c, detail: n + ' independent sources reported it' }); }
+      if (n > 1) {
+        // Username-only links (a handle matched on a site or to another
+        // handle) weigh corroboration by handle rarity: many sources agreeing
+        // on a common handle mean little. The weight is at most 1, and an
+        // unknown rarity weighs 1, so this never raises a link.
+        var c = Math.min(0.2, (n - 1) * 0.08), ur = indep.usernameRarity, wt = ur && ur.weight < 1 ? ur.weight : 1;
+        c = Math.round(c * wt * 100) / 100;
+        score += c; factors.push({ id: 'corroboration', delta: c, detail: n + ' independent sources reported it' + (wt < 1 ? ' (weighed ' + wt + ': ' + ur.label.toLowerCase() + ')' : '') });
+      }
       var evidenceCount = (rel.evidence || []).filter(function (e) { return e.kind !== 'analyst-note'; }).length;
       if (evidenceCount >= 2) { var e2 = Math.min(0.06, (evidenceCount - 1) * 0.02); score += e2; factors.push({ id: 'evidence', delta: e2, detail: evidenceCount + ' supporting evidence items' }); }
       else if (evidenceCount === 0 && rel.classification !== 'analyst-confirmed') { score -= 0.1; factors.push({ id: 'no-evidence', delta: -0.1, detail: 'No supporting evidence attached' }); }
@@ -172,6 +180,20 @@
     var g = typeof globalThis === 'object' ? globalThis : typeof self === 'object' ? self : null;
     return g && g.LatticeSourceFamilies || null;
   }
+  function usernameRarity() {
+    if (typeof module === 'object' && module.exports) { try { return require('../username-rarity.js'); } catch (_) { return null; } }
+    var g = typeof globalThis === 'object' ? globalThis : typeof self === 'object' ? self : null;
+    return g && g.LatticeUsernameRarity || null;
+  }
+  /* The handle of a username-only link: an alias joined to a URL (a profile
+     on a site) or to another alias. Other links carry other evidence. */
+  function usernameOnlyHandle(rel) {
+    var a = String(rel.source || ''), b = String(rel.target || '');
+    var ta = a.split(':')[0], tb = b.split(':')[0];
+    if (ta === 'alias' && (tb === 'url' || tb === 'alias')) return a.slice(6);
+    if (tb === 'alias' && ta === 'url') return b.slice(6);
+    return null;
+  }
   /* Independent-source score of a relationship: distinct source families in
      its provenance. Descriptive only; it never changes the classification. */
   function independenceOf(rel) {
@@ -183,7 +205,9 @@
       // the entity graph does for the same link.
       var url = null;
       [rel.target, rel.source].forEach(function (id) { if (!url && typeof id === 'string' && id.indexOf('url:') === 0) url = id.slice(4); });
-      return SF.score(url ? names.map(function (nm) { return { name: nm, url: url }; }) : names);
+      var sc = SF.score(url ? names.map(function (nm) { return { name: nm, url: url }; }) : names);
+      var UR = usernameRarity(), h = usernameOnlyHandle(rel);
+      return UR && h ? UR.weigh(sc, UR.score(h)) : sc;
     }
     var seen = Object.create(null);
     names.forEach(function (x) { seen[String(x).toLowerCase()] = true; });

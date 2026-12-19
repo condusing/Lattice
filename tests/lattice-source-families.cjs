@@ -196,7 +196,7 @@ test('the module loads before correlation and is a registered asset', () => {
   assert.ok(i > 0 && i < html.indexOf('<script src="shared/correlation/relationships.js"></script>'));
   assert.ok(i < html.indexOf('<script src="frontend/graph/entity-graph.js"></script>'));
   assert.equal(require('../server/frontend-assets.cjs')['/shared/source-families.js'], 'shared/source-families.js');
-  assert.match(read('shared/correlation/worker.js'), /importScripts\('\.\.\/source-families\.js', 'entities\.js'/);
+  assert.match(read('shared/correlation/worker.js'), /importScripts\('\.\.\/source-families\.js', '\.\.\/username-words\.js', '\.\.\/username-rarity\.js', 'entities\.js'/);
 });
 
 test('review: a catalog record names its sites, so it never overcounts against the site\'s own API', () => {

@@ -153,6 +153,7 @@
       if (excluded.has(f.value.toLowerCase())) f.excluded = true;
     const maxRounds = Math.min(4, Math.max(1, Number(ctx.options.deepRounds) || 2));
     const budgetCap = Math.min(600, Math.max(20, Number(ctx.options.deepBudget) || 150));
+    const handleScan = new Map(); // finding id -> username scan share
     const urlCatalog = { enabled: ctx.options.deepCatalog === true && !ctx.options.localOnly, attempted: 0, completed: 0, notAttempted: 0, pageFetchAttempts: 0 };
     const perRoundCaps = { handle: 3, domain: 4, ip: 3, email: 2, phone: 2, crypto: 2, ens: 2, hash: 2 };
     const roundKinds = {}; // round → {kind → count}
@@ -476,6 +477,8 @@
       for (const n of child.notes) ctx.notes.push(n);
       for (const l of child.links) ctx.links.push(l);
       if (child.local?.graph && Array.isArray(child.local.graph.entities)) moduleGraphs.push({ seedId: f.id, module: childModule, graph: child.local.graph });
+      // Scan share for username rarity (unknown sites excluded by mergeSites).
+      if (childModule === "username" && child.local?.siteSummary?.rarity?.scan) handleScan.set(f.id, child.local.siteSummary.rarity.scan);
       if (childModule === "username" && child.local?.siteSummary && window.LatticeFingerprints && fpHits.length < 200) fpHits.push(...window.LatticeFingerprints.hitsFromSummary(child.local.siteSummary, 40));
       f.checked = !child.fatal;
       if (child.fatal) f.checkError = String(child.fatal).slice(0, 240);
@@ -827,10 +830,19 @@
     // Distinct source families behind each finding and each discovery link.
     // Sources sharing upstream data count once, repeated payloads never add,
     // unknown sources add nothing. Descriptive only: no confidence changes.
-    const SF = window.LatticeSourceFamilies;
+    // Username rarity (shared/username-rarity.js) weighs handle findings and
+    // username-only links (handle to URL or handle); it never promotes one.
+    const SF = window.LatticeSourceFamilies, RU = window.LatticeUsernameRarity;
+    const findingById = new Map(findings.map((f) => [f.id, f]));
+    if (RU) for (const f of findings) if (f.kind === "handle") { const r = RU.score(f.value, { scan: handleScan.get(f.id) || null }); if (r) f.rarity = RU.brief(r); }
     if (SF) {
-      for (const f of findings) f.independence = SF.score(f.via || []);
-      for (const ed of edges) ed.independence = SF.score([{ name: ed.via || ed.module, providerId: ed.providerId, status: ed.requestStatus }]);
+      for (const f of findings) { f.independence = SF.score(f.via || []); if (RU && f.rarity) f.independence = RU.weigh(f.independence, f.rarity); }
+      for (const ed of edges) {
+        ed.independence = SF.score([{ name: ed.via || ed.module, providerId: ed.providerId, status: ed.requestStatus }]);
+        const a = findingById.get(ed.from), b = findingById.get(ed.to);
+        const hf = a?.kind === "handle" && ["url", "handle"].includes(b?.kind) ? a : b?.kind === "handle" && a?.kind === "url" ? b : null;
+        if (RU && hf?.rarity) ed.independence = RU.weigh(ed.independence, hf.rarity);
+      }
     }
     ctx.local.investigation = {
       seeds: seeds.map((f) => f.id),

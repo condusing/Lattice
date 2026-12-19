@@ -326,7 +326,17 @@ html[data-lattice-theme] a.run-live-site:hover { border-color: var(--accent); co
 .deep-attr-row > .lt-indep { margin-left: 6px; }
 .lg-d-links li > .lt-indep { display: block; margin: 2px 0 6px 18px; }
 .ws-table td > .lt-indep { display: block; margin-top: 4px; }
+/* Username rarity (shared/username-rarity.js). */
+.lt-rarity { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; max-width: 100%; }
+.lt-rarity-chip { font-size: 11px; font-weight: 600; line-height: 1.35; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--unknown-soft); color: var(--text-2); white-space: nowrap; }
+.lt-rarity-moderate .lt-rarity-chip { background: var(--warning-soft); color: var(--text); }
+.lt-rarity-distinctive .lt-rarity-chip { background: var(--accent-soft); color: var(--accent-strong); }
+.lt-rarity-very-distinctive .lt-rarity-chip { background: var(--positive-soft); color: var(--positive); }
+.lt-rarity-why { font-size: 12px; color: var(--text-3); line-height: 1.4; overflow-wrap: anywhere; }
+.ua-rarity { margin: -4px 0 12px; }
+.lt-indep-pop li.lt-indep-rarity b { color: var(--text-2); }
+.lt-indep-weak-handle .lt-indep-chip { border-style: dashed; }
 @media (max-width: 480px) {
   .lt-indep-pop { max-width: 100%; }
-  .lt-indep-chip { white-space: normal; }
+  .lt-indep-chip, .lt-rarity-chip { white-space: normal; }
 }

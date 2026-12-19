@@ -6,6 +6,8 @@ module.exports = Object.freeze({
   "/shared/provider-adapters.js": "shared/provider-adapters.js",
   "/shared/sanitize.js": "shared/sanitize.js",
   "/shared/source-families.js": "shared/source-families.js",
+  "/shared/username-words.js": "shared/username-words.js",
+  "/shared/username-rarity.js": "shared/username-rarity.js",
   "/frontend/runtime/search-prefs.js": "frontend/runtime/search-prefs.js",
   "/shared/correlation/entities.js": "shared/correlation/entities.js",
   "/shared/correlation/relationships.js": "shared/correlation/relationships.js",
