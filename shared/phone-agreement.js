@@ -68,18 +68,21 @@
   }
   function lineCompatible(a, b) {
     if (a === b) return true;
-    if (a === 'landline_or_mobile' || b === 'landline_or_mobile') return /^(mobile|landline|landline_or_mobile)$/.test(a === 'landline_or_mobile' ? b : a);
+    // "Fixed line or mobile" is the numbering plan's answer for every NANP
+    // geographic range, VoIP numbers included, so it excludes none of these.
+    if (a === 'landline_or_mobile' || b === 'landline_or_mobile') return /^(mobile|landline|landline_or_mobile|voip)$/.test(a === 'landline_or_mobile' ? b : a);
     return false;
   }
 
   // ---------------------------------------------------------------- carrier
 
-  var CARRIER_SUFFIX = /\b(inc|incorporated|llc|l\.l\.c|ltd|limited|plc|corp|corporation|co|company|sa|s\.a|ag|gmbh|bv|nv|lp|group|holdings|usa|us|uk|of america|communications|telecommunications|telecom|wireless|cellular|network|networks|services)\b\.?/g;
+  var CARRIER_SUFFIX = /\b(inc|incorporated|llc|l\.l\.c|ltd|limited|plc|corp|corporation|co|company|sa|s\.a|ag|gmbh|bv|nv|lp|group|holdings|usa|us|uk|of america|communications|telecommunications|telecom|wireless|cellular|network|networks|services|mobility)\b\.?/g;
   // Brand aliases: legal entity names that operate under a common brand.
   var CARRIER_ALIAS = [
     [/^(cellco partnership|cellco|verizon|verizon wireless)$/, 'verizon'],
     [/^(new cingular|cingular|at ?& ?t|at and t|att|at ?& ?t mobility|at ?& ?t mobility)$/, 'at&t'],
-    [/^(t ?mobile|tmobile|omnipoint|powertel|voicestream)$/, 't-mobile'],
+    [/^(t ?mobile|tmobile|omnipoint|powertel|voicestream|metro ?pcs|metro by t ?mobile)$/, 't-mobile'],
+    [/^(cricket|cricket wireless)$/, 'at&t'],
     [/^(sprint|sprint spectrum)$/, 'sprint'],
     [/^(us cellular|u s cellular|united states cellular)$/, 'us cellular'],
     [/^(bandwidth|bandwidth com|bandwidth\.com)$/, 'bandwidth'],
@@ -97,7 +100,8 @@
     if (!t) return null;
     t = t.replace(/[,.()]/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
     var full = t;
-    for (var i = 0; i < CARRIER_ALIAS.length; i++) if (CARRIER_ALIAS[i][0].test(full)) return CARRIER_ALIAS[i][1];
+    var legal = full.replace(/\b(inc|incorporated|llc|ltd|limited|plc|corp|corporation|co|company|sa|ag|gmbh|bv|nv|lp)\b/g, ' ').replace(/\s+/g, ' ').trim() || full;
+    for (var i = 0; i < CARRIER_ALIAS.length; i++) if (CARRIER_ALIAS[i][0].test(full) || CARRIER_ALIAS[i][0].test(legal)) return CARRIER_ALIAS[i][1];
     t = t.replace(CARRIER_SUFFIX, ' ').replace(/\s+/g, ' ').trim() || full;
     for (var j = 0; j < CARRIER_ALIAS.length; j++) if (CARRIER_ALIAS[j][0].test(t)) return CARRIER_ALIAS[j][1];
     var first = t.split(' ').slice(0, 2).join(' ');
@@ -126,10 +130,38 @@
     var s = x.length < y.length ? x : y, l = s === x ? y : x;
     return (' ' + l + ' ').indexOf(' ' + s + ' ') >= 0;
   }
+  // NANP state, district, territory and province codes. A region can only
+  // conflict at this level: a city and a state, or two cities inside one area
+  // code (a provider's rate centre vs the area's principal city), are not
+  // comparable and never conflict.
+  var NANP_REGION_CODES = ('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY ' +
+    'PR VI GU MP AS AB BC MB NB NL NS ON PE QC SK NT NU YT').split(' ');
+  var NANP_COUNTRY = /^(US|CA|PR|VI|GU|MP|AS)$/;
+  var AMBIGUOUS_REGION = { washington: ['WA', 'DC'] };
+  /* Region-level codes named by a report's parts ({} when none). names: folded name -> code. */
+  function regionCodes(parts, names, nanp) {
+    var out = {};
+    if (!nanp) return out;
+    parts.forEach(function (p) {
+      if (AMBIGUOUS_REGION[p]) AMBIGUOUS_REGION[p].forEach(function (c) { out[c] = 1; });
+      else if (p.length === 2 && NANP_REGION_CODES.indexOf(p.toUpperCase()) >= 0) out[p.toUpperCase()] = 1;
+      else if (names[p]) out[names[p]] = 1;
+    });
+    return out;
+  }
+  /* true = compatible, false = conflict, null = not comparable. */
   function regionCompatible(a, b) {
     var pa = a.parts || [], pb = b.parts || [];
-    if (!pa.length || !pb.length) return true;
-    return pa.some(function (x) { return pb.some(function (y) { return partsMatch(x, y); }); });
+    if (!pa.length || !pb.length) return null;
+    var ca = Object.keys(a.codes || {}), cb = Object.keys(b.codes || {});
+    if (ca.length && cb.length) return ca.some(function (c) { return cb.indexOf(c) >= 0; });
+    return pa.some(function (x) { return pb.some(function (y) { return partsMatch(x, y); }); }) ? true : null;
+  }
+  /* Folded NANP region names -> code, from the page's numbering-plan table when loaded. */
+  function nanpNames(extra) {
+    var out = {}, g = (typeof globalThis === 'object' && globalThis.LatticeNanpRegions) || null;
+    [g, extra].forEach(function (m) { if (m && typeof m === 'object') Object.keys(m).forEach(function (c) { if (/^[A-Z]{2}$/.test(c) && typeof m[c] === 'string') out[fold(m[c])] = c; }); });
+    return out;
   }
 
   // ---------------------------------------------------------------- sources
@@ -159,6 +191,8 @@
     if (cc && /^[a-z]{2}$/i.test(String(cc))) out.country = { code: String(cc).toUpperCase(), name: str(g.countryName || l.numberingPlanCountryName || cc, 60) };
     var parts = [g.area, g.region, g.regionCode].filter(Boolean).map(String);
     if (parts.length) out.region = { text: str(parts.filter(function (x, i) { return parts.indexOf(x) === i; }).join(', '), 100), countryName: g.countryName };
+    // Only the offline plan's own state/province counts as its region level (never the area's city name).
+    if (out.region && g.regionCode && /^[A-Z]{2}$/.test(String(g.regionCode))) out.region.level = { code: String(g.regionCode), name: g.region ? String(g.region) : null };
     var lt = lineType(l.numberingPlanType);
     if (lt) out.lineType = { value: lt, raw: str(l.numberingPlanType, 40) };
     return out;
@@ -183,33 +217,55 @@
     if (key === 'lineType') return v.value.replace(/_/g, ' ');
     return String(v);
   }
-  function compatible(key, a, b) {
+  // A dependency's numbers reported under its parent country are less precise, not contradictory,
+  // unless the offline plan itself places the number in the parent (then the dependency is a real disagreement).
+  var DEPENDENCY = { PR: 'US', VI: 'US', GU: 'US', MP: 'US', AS: 'US', GG: 'GB', JE: 'GB', IM: 'GB' };
+  function compatible(key, a, b, ctx) {
     var x = a[key], y = b[key];
     if (key === 'validity') return x === y;
-    if (key === 'country') return x.code === y.code;
+    if (key === 'country') {
+      if (x.code === y.code) return true;
+      var dep = DEPENDENCY[x.code] === y.code ? x.code : DEPENDENCY[y.code] === x.code ? y.code : null;
+      return !!dep && (!ctx || !ctx.localCountry || ctx.localCountry === dep);
+    }
     if (key === 'carrier') return carrierCompatible(x, y);
     if (key === 'lineType') return lineCompatible(x.value, y.value);
     if (key === 'region') return regionCompatible(x, y);
     return true;
   }
-  /* compare(reports) -> per-field records with side-by-side groups. */
-  function compare(reports) {
+  /* compare(reports, opts) -> per-field records with side-by-side groups.
+     opts.regionNames: { code: name } for NANP regions (defaults to the page's table). */
+  function compare(reports, opts) {
     var list = (Array.isArray(reports) ? reports : []).filter(function (r) { return r && r.source; });
+    var local = list.filter(function (r) { return r.source === LOCAL; })[0];
+    var ctx = { localCountry: local && local.country ? local.country.code : null };
+    var nanp = ctx.localCountry ? NANP_COUNTRY.test(ctx.localCountry) : list.some(function (r) { return r.country && NANP_COUNTRY.test(r.country.code); });
+    var names = nanpNames(opts && opts.regionNames);
+    list.forEach(function (r) { var lv = r.region && r.region.level; if (lv && lv.name) names[fold(lv.name)] = lv.code; });
     return FIELDS.map(function (f) {
       var have = list.filter(function (r) { return r[f.key] != null; });
-      if (f.key === 'region') have.forEach(function (r) { r.region.parts = regionParts(r.region.text, [r.region.countryName].concat(list.map(function (x) { return x.country && x.country.name; }))); });
+      if (f.key === 'region') have.forEach(function (r) {
+        r.region.parts = regionParts(r.region.text, [r.region.countryName].concat(list.map(function (x) { return x.country && x.country.name; })));
+        var lv = r.region.level, o = {};
+        if (lv) o[lv.code] = 1;
+        r.region.codes = lv ? o : regionCodes(r.region.parts, names, nanp);
+      });
       if (f.key === 'region') have = have.filter(function (r) { return r.region.parts.length; });
-      var groups = [];
+      var groups = [], matched = false;
       have.forEach(function (r) {
-        // Region names are linked through any member (the offline area joins "New York" and "Manhattan, NY"); other fields need every member.
-        for (var i = 0; i < groups.length; i++) if (groups[i][f.key === 'region' ? 'some' : 'every'](function (m) { return compatible(f.key, m, r); })) { groups[i].push(r); return; }
+        // A member joins a group when nothing in it conflicts; "not comparable" (null) never splits.
+        for (var i = 0; i < groups.length; i++) {
+          var res = groups[i].map(function (m) { return compatible(f.key, m, r, ctx); });
+          if (res.every(function (x) { return x !== false; })) { if (res.some(function (x) { return x === true; })) matched = true; groups[i].push(r); return; }
+        }
         groups.push([r]);
       });
-      var state = !have.length ? 'unknown' : have.length === 1 ? 'single' : groups.length === 1 ? 'agree' : 'conflict';
+      var state = !have.length ? 'unknown' : have.length === 1 ? 'single' : groups.length > 1 ? 'conflict' : matched ? 'agree' : 'unclear';
       var values = [];
       groups.forEach(function (g, gi) { g.forEach(function (r) { var v = { source: r.source, value: display(f.key, r), group: gi }; if (f.key === 'lineType' && r.source !== LOCAL && r.lineType.raw && fold(r.lineType.raw).replace(/[\s-]+/g, '_') !== r.lineType.value) v.asReported = r.lineType.raw; values.push(v); }); });
       var rec = { field: f.key, label: f.label, state: state, sources: have.length, values: values };
       if (state === 'conflict') { rec.severity = f.severity; rec.note = f.note; }
+      if (state === 'unclear') rec.note = 'Sources name this at different levels (for example a city and a state), so they were not compared. Not a conflict.';
       if (state === 'conflict' && f.key === 'carrier') rec.mayBePorted = true;
       return rec;
     });
@@ -217,7 +273,7 @@
 
   /* forRun(r) -> agreement for a Phone result, or null for any other module. */
   var cache = typeof WeakMap === 'function' ? new WeakMap() : null;
-  function forRun(r) {
+  function forRun(r, opts) {
     if (!r || typeof r !== 'object' || r.source !== 'phone' || !r.data) return null;
     if (cache && cache.has(r)) return cache.get(r);
     var srcs = Array.isArray(r.data.sources) ? r.data.sources : [];
@@ -229,13 +285,13 @@
       providers.push({ source: p.label, status: providerStatus(s), answered: !!ok });
       if (ok) reports.push(providerReports(s.data, p.label));
     });
-    var fields = compare(reports);
-    var count = { agree: 0, conflict: 0, single: 0, unknown: 0 };
+    var fields = compare(reports, opts);
+    var count = { agree: 0, conflict: 0, single: 0, unclear: 0, unknown: 0 };
     fields.forEach(function (f) { count[f.state]++; });
     var major = fields.some(function (f) { return f.severity === 'major'; });
     var out = {
       schema: SCHEMA, note: NOTE, number: str(r.query, 20),
-      summary: count.conflict ? 'conflict' : count.agree ? 'agree' : count.single ? 'single' : 'unknown',
+      summary: count.conflict ? 'conflict' : count.agree ? 'agree' : count.single || count.unclear ? 'single' : 'unknown',
       severity: count.conflict ? (major ? 'major' : 'minor') : null,
       counts: count, providers: providers, answered: providers.filter(function (p) { return p.answered; }).length, fields: fields,
     };
@@ -245,13 +301,14 @@
 
   // ---------------------------------------------------------------- render
 
-  var STATE_WORD = { agree: 'Agree', conflict: 'Conflict', single: 'Single source', unknown: 'Unknown' };
+  var STATE_WORD = { agree: 'Agree', conflict: 'Conflict', single: 'Single source', unclear: 'Not comparable', unknown: 'Unknown' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function summaryText(a) {
     var c = a.counts, parts = [];
     if (c.agree) parts.push(c.agree + ' agree');
     if (c.conflict) parts.push(c.conflict + ' conflict' + (a.severity === 'minor' ? ' (minor)' : ''));
     if (c.single) parts.push(c.single + ' single source');
+    if (c.unclear) parts.push(c.unclear + ' not comparable');
     if (c.unknown) parts.push(c.unknown + ' unknown');
     return parts.join(' \u00b7 ');
   }
@@ -323,6 +380,7 @@
         f.values.forEach(function (v) { (g[v.group] = g[v.group] || []).push('\u201c' + v.value + '\u201d (' + v.source + ')'); });
         caution.push({ text: 'Caution (not scored): ' + f.label + ' ' + g.filter(Boolean).map(function (x) { return x.join(', '); }).join(' vs ') + ', ' + f.severity + (f.mayBePorted ? ', may be ported' : ''), delta: null });
       } else if (f.state === 'single') support.push({ text: 'Single source (not scored): ' + f.label + ' from ' + srcs + ' only', delta: null });
+      else if (f.state === 'unclear') unknown.push({ text: f.label + ': ' + srcs + ' name it at different levels, not compared (not a conflict)' });
       else unknown.push({ text: f.label + ': no source reported it' });
     });
     a.providers.forEach(function (p) { if (!p.answered) unknown.push({ text: p.source + ': ' + p.status + ' (unknown, not negative)' }); });

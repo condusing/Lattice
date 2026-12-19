@@ -290,7 +290,7 @@
     var PA = (opts && opts.phoneAgreement) || (typeof globalThis === 'object' ? globalThis.LatticePhoneAgreement : null);
     var lines = PA && typeof PA.explainLines === 'function' ? PA.explainLines(a) : { support: [], caution: [], unknown: [] };
     var c = a.counts || {};
-    var text = [c.agree ? c.agree + ' agree' : '', c.conflict ? c.conflict + ' conflict' + (a.severity === 'minor' ? ' (minor)' : '') : '', c.single ? c.single + ' single source' : '', c.unknown ? c.unknown + ' unknown' : ''].filter(Boolean).join(' \u00b7 ');
+    var text = [c.agree ? c.agree + ' agree' : '', c.conflict ? c.conflict + ' conflict' + (a.severity === 'minor' ? ' (minor)' : '') : '', c.single ? c.single + ' single source' : '', c.unclear ? c.unclear + ' not comparable' : '', c.unknown ? c.unknown + ' unknown' : ''].filter(Boolean).join(' \u00b7 ');
     var srcs = (a.providers || []).map(function (p) { return { label: p.source, counted: !!p.answered, items: [p.status] }; });
     return make({ kind: 'phone-agreement', title: 'Phone provider agreement', score: null, scoreText: text || 'No provider data', basis: 'label', raised: lines.support, lowered: lines.caution, unknown: lines.unknown, sources: srcs, notes: [PHONE_NOTE] });
   }

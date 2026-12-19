@@ -546,6 +546,8 @@
 
   // Small read-only bridge for the lookup form (input parsing and country
   // inference only; it never starts a lookup).
+  // NANP region names for shared/phone-agreement.js (state-level region comparison).
+  if (typeof window !== "undefined" && !window.LatticeNanpRegions) window.LatticeNanpRegions = Object.freeze(Object.assign({}, NANP_REGION_NAMES));
   if (typeof window !== "undefined" && !window.LatticePhoneInput) {
     window.LatticePhoneInput = Object.freeze({
       parse: (raw, region) => __lattice_env.parsePhoneInput(raw, { region, localeRegion: null }),

@@ -39,7 +39,7 @@ function engine(routes) {
   };
   vm.createContext(sandbox);
   for (const f of FILES) vm.runInContext(read(f), sandbox, { filename: f });
-  return { E: sandbox.LatticeEngine, calls };
+  return { E: sandbox.LatticeEngine, calls, regions: sandbox.LatticeNanpRegions };
 }
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const KEYS = (ids) => async (id) => ids.includes(id) ? 'k'.repeat(32) : '';
@@ -176,4 +176,69 @@ test('wiring: registered asset, page script, renderer, styles; copy rules', () =
   const banned = [Buffer.from('TWlzc291cmk=', 'base64').toString(), Buffer.from('S2Fuc2FzIENpdHk=', 'base64').toString(), String(800 + 16)];
   for (const f of ['shared/phone-agreement.js', 'tests/lattice-phone-agreement.cjs'])
     for (const b of banned) assert.ok(!read(f).includes(b), f + ' must not contain a banned term');
+});
+
+// ---------------------------------------------------------------- review
+const LOC = (g, extra) => PA.localReports(Object.assign({ validNumberingPlanRange: true, numberingPlanType: 'FIXED_LINE_OR_MOBILE', numberingPlanLocation: g }, extra || {}));
+const SF = { country: 'US', countryName: 'United States', area: 'San Francisco', region: 'California', regionCode: 'CA' };
+const prov = (label, d) => PA.providerReports(d, label);
+const cmp = (reports, opts) => Object.fromEntries(PA.compare(reports, opts).map((f) => [f.field, f]));
+
+test('review: regions conflict only at state/province level; city vs state or two cities are not comparable', () => {
+  const { regions } = engine(() => null);
+  assert.equal(regions.CA, 'California', 'phone-numbering exposes the NANP region names');
+  // Rate-centre city vs the area's principal city and state: not a conflict.
+  let f = cmp([LOC(SF), prov('NumVerify', { countryCode: 'US', location: 'Sausalito' })]);
+  assert.equal(f.region.state, 'unclear'); assert.match(f.region.note, /Not a conflict/); assert.equal(f.region.severity, undefined);
+  // With a state-level match elsewhere, the city stays in the agreeing group.
+  f = cmp([LOC(SF), prov('NumVerify', { countryCode: 'US', location: 'Sausalito' }), prov('Veriphone', { country_code: 'US', region: 'California' })]);
+  assert.equal(f.region.state, 'agree');
+  // A different state is a (minor) conflict: by code without names, by name with the page's table.
+  f = cmp([LOC(SF), prov('Veriphone', { country_code: 'US', region: 'Austin, TX' })]);
+  assert.equal(f.region.state, 'conflict'); assert.equal(f.region.severity, 'minor');
+  assert.equal(cmp([LOC(SF), prov('Abstract', { country: { code: 'US' }, location: 'Texas' })], { regionNames: regions }).region.state, 'conflict');
+  // Same city name, different states.
+  f = cmp([prov('NumVerify', { countryCode: 'US', location: 'Portland, OR' }), prov('Veriphone', { country_code: 'US', region: 'Portland, ME' })]);
+  assert.equal(f.region.state, 'conflict');
+  // "Washington" for a DC number is ambiguous, never a conflict.
+  f = cmp([LOC({ country: 'US', area: 'Washington', region: 'District of Columbia', regionCode: 'DC' }), prov('NumVerify', { countryCode: 'US', location: 'Washington' })], { regionNames: regions });
+  assert.equal(f.region.state, 'agree');
+  // Outside NANP two different place names are not comparable (no region level known).
+  f = cmp([LOC({ country: 'GB', countryName: 'United Kingdom', area: 'London' }), prov('Abstract', { country: { code: 'GB', name: 'United Kingdom' }, location: 'England' })]);
+  assert.equal(f.region.state, 'unclear');
+});
+
+test('review: dependencies, VoIP in a fixed-or-mobile range and carrier brands are not false conflicts', () => {
+  // Offline plan says Puerto Rico; a provider reporting the parent country is less precise, not contradictory.
+  let f = cmp([LOC({ country: 'PR', countryName: 'Puerto Rico', region: 'Puerto Rico', regionCode: 'PR' }), prov('NumVerify', { countryCode: 'US', country: 'United States' })]);
+  assert.equal(f.country.state, 'agree');
+  // Offline plan says GB and a provider says Isle of Man: still a major conflict.
+  f = cmp([LOC({ country: 'GB', area: 'London' }), prov('NumVerify', { countryCode: 'IM' })]);
+  assert.equal(f.country.state, 'conflict'); assert.equal(f.country.severity, 'major');
+  // US/CA geographic ranges are FIXED_LINE_OR_MOBILE in the plan, VoIP numbers included.
+  f = cmp([LOC(SF), prov('Abstract', { type: 'VoIP' })]);
+  assert.equal(f.lineType.state, 'agree');
+  for (const [a, b] of [['Metro by T-Mobile', 'T-Mobile USA, Inc.'], ['MetroPCS', 'T-Mobile'], ['Bell Mobility', 'Bell Canada'], ['Cricket Wireless', 'AT&T Mobility LLC'], ['New Cingular Wireless PCS, LLC', 'AT&T'], ['U.S. Cellular', 'United States Cellular Corp.']])
+    assert.ok(PA.carrierCompatible(a, b), a + ' / ' + b);
+  assert.ok(!PA.carrierCompatible('Metro by T-Mobile', 'Verizon Wireless'));
+});
+
+test('review: not-comparable state renders and explains as unknown, escaped, never a caution', () => {
+  const reports = [LOC(SF), prov('NumVerify', { countryCode: 'US', location: '<b onmouseover=x>Sausalito</b>', carrier: '"><script>x</script>', lineType: 'x"onerror=1' })];
+  const fields = PA.compare(reports);
+  const a = { schema: PA.SCHEMA, note: PA.NOTE, number: '+14155550123', summary: 'single', severity: null, counts: { agree: 0, conflict: 0, single: 0, unclear: 0, unknown: 0 }, providers: [{ source: 'NumVerify', status: 'answered', answered: true }, { source: 'Abstract', status: 'error', answered: false }], answered: 1, fields };
+  fields.forEach((x) => a.counts[x.state]++);
+  assert.equal(a.counts.unclear, 1);
+  assert.match(PA.summaryText(a), /1 not comparable/);
+  const h = PA.sectionHtml(a);
+  assert.match(h, /data-agree-field="region" data-state="unclear"/); assert.match(h, />Not comparable</);
+  assert.ok(!/<script|<b onmouseover/.test(h)); assert.match(h, /&lt;script&gt;/);
+  const md = PA.markdownSection(a);
+  assert.ok(!/(^|[^\\])<(b|script)/.test(md)); assert.match(md, /\\<b onmouseover/);
+  const ex = SX.fromPhoneAgreement(a, { phoneAgreement: PA });
+  assert.ok(SX.valid(ex)); assert.equal(ex.score, null);
+  assert.ok(ex.unknown.some((u) => /Numbering-plan region: .* not compared \(not a conflict\)/.test(u.text)));
+  assert.ok(ex.unknown.some((u) => /Abstract: error \(unknown, not negative\)/.test(u.text)));
+  assert.ok(!ex.lowered.some((e) => /region/i.test(e.text)));
+  assert.match(ex.scoreText, /not comparable/);
 });
