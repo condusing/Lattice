@@ -215,6 +215,18 @@ html[data-lattice-theme] .rv .fp-strength-medium { background: var(--accent-soft
 html[data-lattice-theme] .rv .fp-strength-weak { background: var(--fill); color: var(--text-2); }
 html[data-lattice-theme] .rv .fp-reasons { grid-area: why; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 html[data-lattice-theme] .rv .fp-reason { max-width: 100%; padding: 2px 8px; border-radius: 6px; background: var(--fill); color: var(--text-2); font-size: 11.5px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-lattice-theme] .rv .fp-backlink-mutual { background: var(--positive-soft); color: var(--positive); font-weight: 600; }
+html[data-lattice-theme] .rv .fp-backlink-claims { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+html[data-lattice-theme] .rv .fp-reason-subsumed { text-decoration: line-through; text-decoration-color: var(--text-4); color: var(--text-3); }
+html[data-lattice-theme] .rv .fp-backlink-note { grid-column: 1 / -1; color: var(--text-3); font-size: 11.5px; line-height: 1.4; overflow-wrap: anywhere; }
+html[data-lattice-theme] .rv .fp-leads { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+html[data-lattice-theme] .rv .fp-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 9px 12px; background: var(--surface); }
+html[data-lattice-theme] .rv .fp-lead + .fp-lead { border-top: 1px solid var(--hairline); }
+html[data-lattice-theme] .rv .fp-lead-url { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--accent-strong); text-decoration: none; }
+html[data-lattice-theme] .rv .fp-lead-url:hover { text-decoration: underline; }
+html[data-lattice-theme] .rv .fp-lead-chip { grid-area: auto; grid-column: 2; grid-row: 1; background: var(--candidate-soft); color: var(--candidate); }
+html[data-lattice-theme] .rv .fp-lead .fp-meta { grid-column: 1 / -1; grid-row: 2; }
+html[data-lattice-theme] .rv .fp-lead-url { grid-column: 1; grid-row: 1; }
 html[data-lattice-theme] .rv .fp-profiles .ua-fp { margin-top: 4px; }
 html[data-lattice-theme] .rv .fp-profile-row { grid-template-areas: "main main" "fp fp"; }
 html[data-lattice-theme] .rv .fp-note { margin: 12px 0 0; color: var(--text-3); font-size: 12px; }

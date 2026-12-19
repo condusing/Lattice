@@ -8,6 +8,10 @@
 (function () {
   "use strict";
   const SOURCE = "profile fingerprint";
+  // Backlinks (server/profile-backlinks.cjs) are their own source and family
+  // ("Self-asserted profile links"), never folded into the fingerprint edge.
+  const BACKLINK_SOURCE = "profile backlink";
+  const BACKLINK_TYPES = { mutual_backlink: "Mutual backlink", claimed_link: "Claims link" };
   const RANK = { high: 3, medium: 2, low: 1 };
   const STRENGTH_TEXT = { strong: "strong", medium: "medium", weak: "weak" };
   const REASON_TEXT = { timeout: "timed out", time_budget: "time budget used up", host_not_allowed: "page host not readable here", not_html: "not a web page", unreadable: "unreadable answer", error: "request failed", cancelled: "cancelled" };
@@ -27,10 +31,28 @@
     const byId = new Map(fp.profiles.map((p) => [p.id, p]));
     const node = (p) => (p && p.url ? { type: "url", value: p.url, props: { site: p.site } } : p && p.email ? { type: "email", value: p.email } : null);
     for (const m of fp.matches.slice(0, 100)) {
-      const a = node(byId.get(m.a)), b = node(byId.get(m.b));
+      const pa = byId.get(m.a), pb = byId.get(m.b), a = node(pa), b = node(pb);
       if (!a || !b) continue;
-      const cand = !!(byId.get(m.a)?.candidate || byId.get(m.b)?.candidate);
-      out.push({ from: a, to: b, label: "fingerprint: " + m.signals.map((s) => s.label).join(", "), kind: cand ? "candidate" : "observed", source: SOURCE, strength: m.strength });
+      const cand = !!(pa?.candidate || pb?.candidate);
+      const sigs = Array.isArray(m.signals) ? m.signals : [];
+      // Backlink edge: "Mutual backlink" (self-asserted) or "Claims link"
+      // drawn from the profile that declares it.
+      const bl = sigs.find((s) => BACKLINK_TYPES[s.type]);
+      if (bl) {
+        const fromA = bl.type !== "claimed_link" || bl.from !== m.b;
+        out.push({ from: fromA ? a : b, to: fromA ? b : a, label: BACKLINK_TYPES[bl.type], kind: cand ? "candidate" : "observed", source: BACKLINK_SOURCE, relation: bl.relation, strength: bl.strength });
+      }
+      // Fingerprint edge from the signals still counted (a shared link the
+      // backlink already counts is not counted twice).
+      const fpSigs = sigs.filter((s) => !BACKLINK_TYPES[s.type] && !s.subsumed);
+      if (fpSigs.length) out.push({ from: a, to: b, label: "fingerprint: " + fpSigs.map((s) => s.label).join(", "), kind: cand ? "candidate" : "observed", source: SOURCE, strength: m.strength });
+    }
+    // Candidate leads: declared links to sites the lookup did not find.
+    for (const l of (Array.isArray(fp.leads) ? fp.leads : []).slice(0, 20)) {
+      const href = safeHref(l && l.url);
+      const p = l && Array.isArray(l.from) ? byId.get(l.from[0]) : null, a = node(p);
+      if (!href || !a) continue;
+      out.push({ from: a, to: { type: "url", value: href, props: { lead: true } }, label: "declares link (lead)", kind: "candidate", source: BACKLINK_SOURCE, relation: "claims" });
     }
     return out;
   }
@@ -87,7 +109,7 @@
     sec.append(h("h3", null, "Profile fingerprints"));
     const c = fp.counts || {};
     const counts = h("div", "lr-counts ua-counts fp-counts");
-    [["profile read", "profiles read", c.read], ["avatar compared", "avatars compared", c.avatars], ["default avatar ignored", "default avatars ignored", c.defaultAvatars], ["unknown", "unknown", c.unknown], ["match", "matches", c.matches]].forEach(([one, many, v]) => { const n = Number(v) || 0; const s = h("span", "lr-count"); s.append(h("strong", null, String(n)), document.createTextNode(" " + (n === 1 ? one : many))); counts.append(s); });
+    [["profile read", "profiles read", c.read], ["avatar compared", "avatars compared", c.avatars], ["default avatar ignored", "default avatars ignored", c.defaultAvatars], ["unknown", "unknown", c.unknown], ["match", "matches", c.matches], ["mutual backlink", "mutual backlinks", c.mutualBacklinks], ["candidate lead", "candidate leads", c.leads]].filter((x, i) => i < 5 || Number(x[2]) > 0).forEach(([one, many, v]) => { const n = Number(v) || 0; const s = h("span", "lr-count"); s.append(h("strong", null, String(n)), document.createTextNode(" " + (n === 1 ? one : many))); counts.append(s); });
     sec.append(counts);
     const notes = [];
     if (fp.capped > 0) notes.push(fp.capped + " lower-confidence hit" + (fp.capped === 1 ? " was" : "s were") + " not read (cap of " + ((fp.limits && fp.limits.maxProfiles) || 40) + " per lookup).");
@@ -106,13 +128,37 @@
         pair.append(side(a), h("span", "fp-and", "and"), side(b));
         li.append(pair, h("span", "ua-conf fp-strength fp-strength-" + m.strength, STRENGTH_TEXT[m.strength] || m.strength));
         const why = h("div", "fp-reasons");
-        for (const s of m.signals) { const chip = h("span", "fp-reason", s.label + (s.type === "avatar" ? " (" + s.distance + "/64 bits)" : s.type === "shared_link" && s.links && s.links[0] ? " · " + s.links[0].replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : s.type === "display_name" ? " · " + snippet(s.detail, 60) : "")); chip.dataset.signal = s.type; why.append(chip); }
+        for (const s of m.signals) {
+          const text = BACKLINK_TYPES[s.type] ? BACKLINK_TYPES[s.type] + (s.type === "claimed_link" ? " · " + label(byId.get(s.from)) + " → " + label(byId.get(s.to)) : "") : s.label + (s.type === "avatar" ? " (" + s.distance + "/64 bits)" : s.type === "shared_link" && s.links && s.links[0] ? " · " + s.links[0].replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : s.type === "display_name" ? " · " + snippet(s.detail, 60) : "");
+          const chip = h("span", "fp-reason" + (BACKLINK_TYPES[s.type] ? " fp-backlink fp-backlink-" + (s.type === "mutual_backlink" ? "mutual" : "claims") : "") + (s.subsumed ? " fp-reason-subsumed" : ""), text);
+          chip.dataset.signal = s.type;
+          if (s.subsumed) chip.title = "Counted once, in the backlink: the same owner declared these links";
+          else if (BACKLINK_TYPES[s.type]) chip.title = s.detail || "";
+          why.append(chip);
+        }
         li.append(why);
+        const bl = m.signals.find((s) => BACKLINK_TYPES[s.type]);
+        if (bl) li.append(h("small", "fp-backlink-note", bl.detail + (bl.alias ? " (" + bl.alias + ")" : "")));
         ul.append(li);
       }
       sec.append(ul);
     } else {
       sec.append(h("p", "ua-empty fp-empty", c.read >= 2 ? "No fingerprint matches between the profiles read. No match does not mean the accounts are unrelated." : "Fewer than two profiles could be read, so there was nothing to compare."));
+    }
+    const leads = (Array.isArray(fp.leads) ? fp.leads : []).filter((l) => l && safeHref(l.url));
+    if (leads.length) {
+      sec.append(h("h4", "fp-subhead", "Candidate leads"));
+      const ul = h("ul", "fp-leads"); ul.dataset.leads = String(leads.length);
+      for (const l of leads.slice(0, 20)) {
+        const li = h("li", "fp-lead"); li.dataset.leadKind = l.kind === "account" ? "account" : "website";
+        const href = safeHref(l.url), a = h("a", "fp-lead-url", snippet(String(l.url).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), 70));
+        a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = href;
+        li.append(a, h("span", "ua-conf fp-lead-chip", "candidate"));
+        const by = (l.from || []).map((id) => label(byId.get(id))).filter((x) => x && x !== "?");
+        li.append(h("small", "fp-meta", (l.kind === "account" ? "Account link" + (l.handle ? " (@" + snippet(l.handle, 40) + ")" : "") : "Website link") + (by.length ? " declared on " + by.join(", ") : "") + ". Not checked: a lead to look at, not a found account."));
+        ul.append(li);
+      }
+      sec.append(ul);
     }
     if (opts && opts.listProfiles) {
       const read = fp.profiles.filter((p) => p.status === "read");
@@ -131,7 +177,7 @@
         sec.append(ul);
       }
     }
-    sec.append(h("p", "result-note fp-note", "Read from public profile pages or documented public APIs without signing in. Same avatar: perceptual hash within " + ((fp.limits && fp.limits.avatarHamming) || 6) + " of 64 bits; default and blank avatars are ignored. Display names that only repeat the searched handle are not compared. A match is evidence to review, never proof that the accounts belong to one person."));
+    sec.append(h("p", "result-note fp-note", "Read from public profile pages or documented public APIs without signing in. Same avatar: perceptual hash within " + ((fp.limits && fp.limits.avatarHamming) || 6) + " of 64 bits; default and blank avatars are ignored. Display names that only repeat the searched handle are not compared. Mutual backlink: both profiles link to each other (self-asserted by the account owner(s)); claims link: one profile links to the other. A shared link is a third-party link both declare, and counts once when the pair also has a backlink. A match is evidence to review, never proof that the accounts belong to one person."));
     root.append(sec);
   }
   function detailForEmail(p) {
@@ -140,7 +186,7 @@
     return rowDetail(fake, "email:" + p.email);
   }
 
-  window.LatticeFingerprints = Object.freeze({ SOURCE, hitsFromSummary, graphLinks, rowDetail, render });
+  window.LatticeFingerprints = Object.freeze({ SOURCE, BACKLINK_SOURCE, hitsFromSummary, graphLinks, rowDetail, render });
 })();
 
 // Lattice engine section. Private shared state is supplied at initialization.

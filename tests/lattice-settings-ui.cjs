@@ -163,6 +163,60 @@ test('profile fingerprints: read for hits when on, shown on Accounts and as Matc
   await c.close();
 });
 
+test('profile backlinks: Mutual backlink and Claims link chips, shared link counted once, candidate leads, graph edges', async () => {
+  const user = 'synthetic_user';
+  const hostile = 'https://leads.example/"><img src=x onerror="window.__pwned=1">';
+  const { c, p, errors } = await open(1280, {
+    '/username-scan': (r) => r.fulfill({ status: 200, contentType: 'application/x-ndjson', body: scanLines(user) }),
+    '/profile-fingerprints': (r, body) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      requested: 3, capped: 0, counts: { read: 2, unknown: 1, avatars: 0, defaultAvatars: 0, matches: 2, mutualBacklinks: 1, claimedLinks: 1, leads: 2 },
+      profiles: [
+        { id: 'p0', kind: 'account', site: 'Alpha', url: body.hits[0].url, status: 'read', via: ['Open Graph'], displayName: null, links: [body.hits[1].url, body.hits[2].url, 'https://synthetic.example/'] },
+        { id: 'p1', kind: 'account', site: 'Beta', url: body.hits[1].url, status: 'read', via: ['JSON-LD'], displayName: null, links: [body.hits[0].url, 'https://synthetic.example'] },
+        { id: 'p2', kind: 'account', site: 'Gamma', url: body.hits[2].url, status: 'unknown', reason: 'timeout' },
+      ],
+      matches: [
+        { a: 'p0', b: 'p1', siteA: 'Alpha', siteB: 'Beta', strength: 'strong', backlink: 'mutual', signals: [{ type: 'mutual_backlink', label: 'mutual backlink', relation: 'self-asserted', strength: 'strong', links: [body.hits[1].url, body.hits[0].url], detail: 'Both profiles link to each other: self-asserted by the account owner(s), still not proof of a real-world identity.' }, { type: 'shared_link', label: 'shared link', strength: 'medium', links: ['https://synthetic.example/'], subsumed: true, countedIn: 'mutual_backlink' }] },
+        { a: 'p0', b: 'p2', siteA: 'Alpha', siteB: 'Gamma', strength: 'medium', backlink: 'claims', signals: [{ type: 'claimed_link', label: 'claims link', relation: 'claims', strength: 'medium', from: 'p0', to: 'p2', backCheck: 'not_read', links: [body.hits[2].url], detail: 'One profile links to the other. Anyone can link to any account, so a one-way link is a claim, not proof. The other profile was not read, so a link back is unknown.' }] },
+      ],
+      leads: [
+        { url: 'https://elsewhere.example/@synthetic_alt', key: 'elsewhere.example/@synthetic_alt', host: 'elsewhere.example', handle: 'synthetic_alt', kind: 'account', from: ['p0', 'p1'], candidate: true },
+        { url: hostile, key: 'leads.example/x', host: 'leads.example', handle: null, kind: 'website', from: ['p1'], candidate: true },
+      ],
+      limits: { maxProfiles: 40, avatarHamming: 6 },
+    }) }),
+  });
+  await p.evaluate(() => window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ usernameTier: 'quick' })));
+  await p.locator('#module-nav [data-module-id="username"]').click();
+  await p.locator('#target-input').fill(user);
+  await p.locator('#scan-button').click();
+  await p.waitForFunction(() => !window.LatticeWorkbench.isRunning() && !document.getElementById('results').hidden, null, { timeout: 90000 });
+  const matches = p.locator('.fp-section .fp-match');
+  assert.equal(await matches.count(), 2);
+  const mutual = matches.nth(0);
+  assert.equal(await mutual.locator('.fp-backlink-mutual').innerText(), 'Mutual backlink');
+  assert.equal(await mutual.locator('.fp-reason-subsumed[data-signal="shared_link"]').count(), 1, 'shared link shown as counted once');
+  assert.match(await mutual.locator('.fp-backlink-note').innerText(), /self-asserted by the account owner\(s\), still not proof of a real-world identity/);
+  assert.match(await matches.nth(1).locator('.fp-backlink-claims').innerText(), /^Claims link · Alpha → Gamma$/);
+  const counts = (await p.locator('.fp-section .fp-counts').innerText()).replace(/\s+/g, ' ');
+  assert.match(counts, /\b1 mutual backlink\b/); assert.match(counts, /\b2 candidate leads\b/);
+  const leads = p.locator('.fp-section .fp-lead');
+  assert.equal(await leads.count(), 2);
+  assert.match(await leads.nth(0).innerText(), /candidate[\s\S]*Account link \(@synthetic_alt\) declared on Alpha, Beta\. Not checked: a lead to look at, not a found account\./);
+  assert.equal(await p.locator('.fp-section img[onerror], .fp-section img[src="x"]').count(), 0, 'hostile lead URL is not markup');
+  assert.equal(await p.evaluate(() => window.__pwned), undefined);
+  assert.equal(await p.locator('.ua-row[data-site="Gamma"]').count(), 1);
+  assert.equal(await p.locator('.ua-row:has-text("elsewhere.example")').count(), 0, 'a lead is never listed as a found account');
+  const gl = await p.evaluate(() => window.__latticeLatestResult.data.local.graphLinks || []);
+  const mu = gl.find((l) => l.label === 'Mutual backlink'), cl = gl.find((l) => l.label === 'Claims link'), ld = gl.filter((l) => l.label === 'declares link (lead)');
+  assert.deepEqual([mu.kind, mu.source, mu.relation], ['observed', 'profile backlink', 'self-asserted']);
+  assert.deepEqual([cl.kind, cl.relation, cl.from.value], ['observed', 'claims', await p.evaluate(() => window.__latticeLatestResult.data.local.profileFingerprints.profiles[0].url)]);
+  assert.equal(ld.length, 2); assert.ok(ld.every((l) => l.kind === 'candidate'));
+  assert.equal(gl.filter((l) => l.source === 'profile fingerprint').length, 0, 'the subsumed shared link adds no fingerprint edge');
+  assert.deepEqual(errors, []);
+  await c.close();
+});
+
 test('username rarity: label and reason on Accounts, common handles describe matches as weak', async () => {
   for (const [user, id, weak] of [['mike123', 'common', true], ['xq7vortal', 'very-distinctive', false]]) {
     const { c, p, errors } = await open(1280, {

@@ -37,7 +37,8 @@
     'username-catalogs': { label: 'Username site catalogs', upstream: 'WhatsMyName, Maigret, Sherlock and the URL catalog probe the same public profile URLs; together they are one family when the site is not known.', counts: true },
     'holehe': { label: 'Holehe registration checks', upstream: 'Holehe modules query each platform\u2019s signup or reset flow.', counts: true },
     'digital-footprint': { label: 'Digital Footprint', upstream: 'Digital Footprint registered-platform lookups.', counts: true },
-    'profile-fingerprint': { label: 'Profile fingerprint comparison', upstream: 'Display names, bios, links and avatar hashes read from the public profiles and compared on this device.', counts: true },
+    'profile-fingerprint': { label: 'Profile fingerprint comparison', upstream: 'Display names, avatar hashes and shared third-party links read from the public profiles and compared on this device.', counts: true },
+    'self-asserted-links': { label: 'Self-asserted profile links', upstream: 'Links the account owner placed on their own profiles (rel="me", JSON-LD sameAs, API link fields) pointing at each other. Declared by whoever controls the accounts; not verified by any third party. A pair\u2019s declared links count once here, not again as a fingerprint shared link.', counts: true },
     'breach-corpus': { label: 'Breach indexes', upstream: 'HIBP, IntelBase.is, LeakCheck and XposedOrNot index overlapping breach dumps, so they are one family unless a named dataset separates them.', counts: true },
     'openpgp-keyservers': { label: 'OpenPGP keyservers', upstream: 'keys.openpgp.org and the Ubuntu keyserver publish key material uploaded by the key holder.', counts: true },
     'gravatar': { label: 'Gravatar', upstream: 'Gravatar public profile by email hash.', counts: true },
@@ -106,7 +107,7 @@
     'crypto:etherscan': 'blockchain-ledger',
     // Server-side providers (server/providers.cjs exports).
     'server:ftcDailyCheck': 'ftc-reports', 'server:runExifTool': 'image-metadata', 'server:platformFootprint': 'digital-footprint',
-    'server:nvidiaSummary': 'nvidia-summary', 'server:profileFingerprints': 'profile-fingerprint', 'server:usernameScan': 'username-catalogs',
+    'server:nvidiaSummary': 'nvidia-summary', 'server:profileFingerprints': 'profile-fingerprint', 'server:profileBacklinks': 'self-asserted-links', 'server:usernameScan': 'username-catalogs',
     'server:canary': 'username-catalogs', 'server:wmn': 'username-catalogs', 'server:maigret': 'username-catalogs',
     'server:integratedCatalogs': 'username-catalogs', 'server:holehe': 'holehe',
   };
@@ -124,6 +125,7 @@
     [/^\w+ module$/, 'unattributed'],
     [/ai summary|nvidia|nemotron/, 'nvidia-summary'],
     [/^manual |search-link generator/, 'manual-links'],
+    [/profile backlink|self-asserted link/, 'self-asserted-links'],
     [/profile fingerprint/, 'profile-fingerprint'],
     [/whatsmyname|maigret|sherlock|url catalog|url-status catalog|catalog checks|catalog candidate|integrated catalog|username scan|canary/, 'username-catalogs', true],
     [/holehe/, 'holehe', true],

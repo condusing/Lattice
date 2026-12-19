@@ -422,6 +422,8 @@
     const moduleGraphs = [];
     // Profile URLs found along the way, for the profile fingerprint pass.
     const fpHits = [];
+    // Profile URL -> the handle finding whose lookup reported it (backlink leads).
+    const fpHitFrom = new Map();
     let personLock = Promise.resolve();
     async function investigate(f, roundNow, discoveries) {
       const meta = __lattice_env.DEEP_KIND_META[f.kind];
@@ -479,7 +481,7 @@
       if (child.local?.graph && Array.isArray(child.local.graph.entities)) moduleGraphs.push({ seedId: f.id, module: childModule, graph: child.local.graph });
       // Scan share for username rarity (unknown sites excluded by mergeSites).
       if (childModule === "username" && child.local?.siteSummary?.rarity?.scan) handleScan.set(f.id, child.local.siteSummary.rarity.scan);
-      if (childModule === "username" && child.local?.siteSummary && window.LatticeFingerprints && fpHits.length < 200) fpHits.push(...window.LatticeFingerprints.hitsFromSummary(child.local.siteSummary, 40));
+      if (childModule === "username" && child.local?.siteSummary && window.LatticeFingerprints && fpHits.length < 200) { const hs = window.LatticeFingerprints.hitsFromSummary(child.local.siteSummary, 40); fpHits.push(...hs); for (const hh of hs) if (!fpHitFrom.has(hh.url)) fpHitFrom.set(hh.url, f.id); }
       f.checked = !child.fatal;
       if (child.fatal) f.checkError = String(child.fatal).slice(0, 240);
       harvestAttributes(f, child, roundNow);
@@ -754,6 +756,38 @@
       const fpHandles = findings.filter((f) => f.kind === "handle" && !f.excluded).map((f) => f.value).slice(0, 8);
       try { await __lattice_env.profileFingerprints(ctx, { hits: fpHits, emails: fpEmails, usernames: fpHandles, graph: false }); } catch (_) {}
     }
+    // ---- Backlink leads ----
+    // Account links a found profile declares on a site the lookup did not
+    // find become candidate handle findings: unchecked pivot candidates for a
+    // later lookup, never found accounts. Handles already found stay as they
+    // are (a declared link is not another source for them). Capped at 6.
+    const backlinkLeads = [];
+    const fpRes = ctx.local.profileFingerprints;
+    if (fpRes && Array.isArray(fpRes.leads) && Array.isArray(fpRes.profiles)) {
+      const profById = new Map(fpRes.profiles.map((p) => [p.id, p]));
+      const leadRound = Math.min(round, maxRounds) + 1;
+      for (const l of fpRes.leads) {
+        if (backlinkLeads.length >= 6) break;
+        if (!l || l.kind !== "account" || typeof l.handle !== "string" || !/^[A-Za-z0-9_][A-Za-z0-9_.-]{1,39}$/.test(l.handle)) continue;
+        if (byKey.has("handle\u0000" + l.handle.toLowerCase()) || excluded.has(l.handle.toLowerCase())) continue;
+        const prof = profById.get((l.from || [])[0]);
+        const parent = findings.find((x) => x.id === (prof && fpHitFrom.get(prof.url))) || seeds[0];
+        if (!parent) break;
+        let host = ""; try { host = new URL(l.url).hostname.replace(/^www\./, ""); } catch (_) {}
+        const via = "profile backlink";
+        const nf = addFinding("handle", l.handle, leadRound, "candidate", [{ module: "username", source: via, status: "declared link (candidate lead)", url: String(l.url).slice(0, 300), declaredOn: prof ? String(prof.site || "").slice(0, 80) : null }]);
+        if (!nf || nf.round !== leadRound) continue;
+        nf.lead = "profile backlink";
+        edges.push({
+          id: "e" + (edges.length + 1), from: parent.id, to: nf.id, type: "declared-link", relation: "declares link (lead)", via,
+          sourceRecordId: "record:username:profile-backlink", providerId: null, module: "username", round: leadRound,
+          requestStatus: "ok", timestamp: __lattice_env.stamp(), confidence: "candidate", exactMatch: false,
+          evidenceSummary: ("Declared on " + (prof ? prof.site : "a found profile") + ": " + host + " (candidate lead, not checked)").slice(0, 240),
+        });
+        backlinkLeads.push({ findingId: nf.id, handle: l.handle, url: l.url, declaredOn: prof ? prof.site : null });
+      }
+      if (backlinkLeads.length) logEv("Backlinks: " + backlinkLeads.length + " declared account link" + (backlinkLeads.length === 1 ? "" : "s") + " on sites not found, recorded as candidate leads (not checked).");
+    }
     function buildDeepGraph() {
       const g = __lattice_env.graphEmitter();
       const typeOf = { email: "email", handle: "alias", phone: "phone", domain: "domain", ip: "ip", crypto: "wallet", name: "person", address: "location", hash: "hash", ens: "ens", url: "url" };
@@ -867,6 +901,7 @@
       })(),
       sweep,
       pivotHop,
+      backlinkLeads: { count: backlinkLeads.length, leads: backlinkLeads, note: "Account links declared on found profiles, on sites the lookup did not find. Candidate leads to check, never found accounts." },
       payloadHarvest: { enabled: ctx.options.deepHarvestCandidates !== false, note: ctx.options.deepHarvestCandidates === false ? "Payload-harvested candidate leads were turned off in Settings > Search; structured pivots still ran." : "Identifiers reported inside provider payloads are recorded as candidate leads, never as identity." },
       concurrency,
       refang: { applied: refanged.replacements > 0, replacements: refanged.replacements },

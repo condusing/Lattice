@@ -204,6 +204,13 @@
     if (urlIndexCache) urlIndexCache.set(g.nodes, { n: g.nodes.length, ix: ix });
     return ix;
   }
+  // Profile backlink links (frontend/modules/profile-fingerprints.js):
+  // 'mutual' (self-asserted), 'claims' (one way) or 'lead' (a declared link to
+  // a site the lookup did not find). Never identity.
+  function backlinkKind(e) {
+    if (!e || !Array.isArray(e.sources) || e.sources.indexOf('profile backlink') < 0) return null;
+    return e.label === 'Mutual backlink' ? 'mutual' : e.label === 'Claims link' ? 'claims' : e.label === 'declares link (lead)' ? 'lead' : null;
+  }
   function indepBrief(sc) { return sc ? { count: sc.count, strength: sc.strength, label: sc.label, families: sc.families.map(function (f) { return f.label; }), usernameRarity: sc.usernameRarity ? sc.usernameRarity.short : undefined, weighted: sc.weighted } : null; }
 
   function toJSON(g) {
@@ -338,7 +345,7 @@
     gl.slice(0, 250).forEach(function (l) {
       if (!l || !l.from || !l.to) return;
       var a = addNode(g, l.from.type, l.from.value, l.from.props || null), b = addNode(g, l.to.type, l.to.value, l.to.props || null);
-      if (a && b && a !== b) addEdge(g, a, b, String(l.label || 'linked').slice(0, 60), { source: l.source ? String(l.source).slice(0, 80) : null, kind: l.kind === 'observed' || l.kind === 'provider' ? l.kind : 'candidate' });
+      if (a && b && a !== b) addEdge(g, a, b, String(l.label || 'linked').slice(0, 60), { source: l.source ? String(l.source).slice(0, 80) : null, kind: l.kind === 'observed' || l.kind === 'provider' ? l.kind : 'candidate', relation: l.relation === 'self-asserted' || l.relation === 'claims' ? l.relation : null });
     });
     addBreaches(g, sourcesOf(r));
     mergeEmitted(g, r.data && r.data.local && r.data.local.graph, root);
@@ -745,7 +752,8 @@
     var labelCount = Object.create(null); g.edges.forEach(function (e) { labelCount[e.label] = (labelCount[e.label] || 0) + 1; });
     g.edges.forEach(function (e) {
       var fromN = byIdOf(e.from), fromCat = fromN ? typeMeta(fromN.type).category : 'artifact';
-      var grp = svg('g', { class: 'lg-edge lg-edge-' + e.kind + ' lg-from-' + fromCat + (labelCount[e.label] > 2 ? ' lg-edge-repeat' : '') });
+      var bk = backlinkKind(e);
+      var grp = svg('g', { class: 'lg-edge lg-edge-' + e.kind + ' lg-from-' + fromCat + (labelCount[e.label] > 2 ? ' lg-edge-repeat' : '') + (bk ? ' lg-edge-backlink lg-edge-backlink-' + bk : '') });
       var line = svg('path', { 'marker-end': 'url(#' + marker.id + ')', fill: 'none' });
       line.setAttribute('stroke-width', String(Math.min(4, 1 + Math.log2(e.weight))));
       var lab = svg('text', { class: 'lg-edge-label' }); lab.textContent = e.label.length > 28 ? e.label.slice(0, 27) + '…' : e.label;
@@ -873,7 +881,10 @@
         nb.slice(0, 40).forEach(function (x) {
           if (!x.n) return;
           var li = el('li'), b = el('button', 'lg-d-link'); b.type = 'button';
-          b.append(el('span', 'lg-d-rel', (x.dir === 'out' ? '→ ' : '← ') + x.e.label), el('span', 'lg-d-to', x.n.label));
+          var bk2 = backlinkKind(x.e);
+          if (bk2) b.append(el('span', 'lg-d-rel', x.dir === 'out' ? '→' : '←'), el('span', 'lg-d-to', x.n.label), el('span', 'lg-d-chip lg-d-chip-' + bk2, bk2 === 'mutual' ? 'Mutual backlink' : bk2 === 'claims' ? 'Claims link' : 'Candidate lead'));
+          else b.append(el('span', 'lg-d-rel', (x.dir === 'out' ? '→ ' : '← ') + x.e.label), el('span', 'lg-d-to', x.n.label));
+          if (bk2) b.classList.add('lg-d-link-chip');
           var li2 = independence(x.e, g);
           b.title = typeMeta(x.n.type).label + (x.e.sources.length ? ' · source: ' + x.e.sources.join(', ') : '') + ' · ' + x.e.kind + (li2 ? ' · ' + window.LatticeSourceFamilies.summary(li2) : '');
           b.onclick = function () { select(x.n.id); var ne = nodeEls[x.n.id]; if (ne && ne.focus) ne.focus(); };

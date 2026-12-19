@@ -348,6 +348,9 @@ async function readFresh(job, base, ctx) {
 }
 
 // ---- Matching ----
+// Loaded on first use: server/profile-backlinks.cjs reads siteOf from here.
+let backlinksModule = null;
+const backlinks = () => (backlinksModule ||= require('./profile-backlinks.cjs'));
 function compare(profiles, handles) {
   const matches = [];
   const usable = profiles.filter((p) => p.status === 'read');
@@ -368,8 +371,13 @@ function compare(profiles, handles) {
         signals.push({ type: 'display_name', label: s === 1 ? 'same display name' : 'similar display name', strength: s === 1 && multi ? 'medium' : 'weak', score: Math.round(s * 100) / 100, detail: a.displayName === b.displayName ? a.displayName : a.displayName + ' / ' + b.displayName });
       }
     }
-    const la = new Map((a.links || []).map((u) => [normLink(u), u])), shared = (b.links || []).map(normLink).filter((k) => k && la.has(k));
-    if (shared.length) signals.push({ type: 'shared_link', label: 'shared link', strength: 'medium', links: [...new Set(shared)].slice(0, 4).map((k) => la.get(k)), detail: [...new Set(shared)].slice(0, 2).join(', ') });
+    // Shared link: a third-party URL both profiles declare (keys from
+    // server/profile-backlinks.cjs, so x.com = twitter.com and the like). A
+    // link to either profile itself is a backlink, never a shared link.
+    const { canonical } = backlinks(), own = new Set([a.url, b.url].map((u) => (u ? canonical(u)?.key : null)).filter(Boolean));
+    const keyOf = (u) => { const k = canonical(u)?.key; return k && !own.has(k) ? k : null; };
+    const la = new Map((a.links || []).map((u) => [keyOf(u), u]).filter(([k]) => k)), shared = [...new Set((b.links || []).map(keyOf).filter((k) => k && la.has(k)))];
+    if (shared.length) signals.push({ type: 'shared_link', label: 'shared link', strength: 'medium', links: shared.slice(0, 4).map((k) => la.get(k)), detail: shared.slice(0, 2).join(', ') });
     if (!signals.length) continue;
     const order = { strong: 3, medium: 2, weak: 1 };
     const top = signals.reduce((m, s) => (order[s.strength] > order[m] ? s.strength : m), 'weak');
@@ -418,7 +426,10 @@ async function fingerprints({ hits = [], emails = [], usernames = [], send, sign
     if (p.avatar?.status === 'hashed' && registry.groups(p.avatar.dhash) >= LIMITS.defaultSeeds) { p.avatar = { ...p.avatar, status: 'default', reason: 'shared_by_unrelated_searches' }; delete p.avatar.thumb; }
     if (p.status === 'read' && p.displayName) p.nameIsHandle = nameIsHandle(p.displayName, handles);
   }
-  const matches = compare(profiles, handles);
+  // Backlinks: declared links between the profiles found (mutual =
+  // self-asserted, one way = claims) and candidate leads to sites not found.
+  const bl = backlinks().analyze({ profiles, hits, matches: compare(profiles, handles) });
+  const matches = bl.matches;
   const count = (f) => profiles.filter(f).length;
   return {
     generatedAt: new Date().toISOString(),
@@ -426,10 +437,10 @@ async function fingerprints({ hits = [], emails = [], usernames = [], send, sign
     cancelled: !!signal?.aborted,
     timedOut: deadline.signal.aborted && !signal?.aborted,
     requested: jobs.length, eligible, capped, ignored,
-    counts: { read: count((p) => p.status === 'read'), unknown: count((p) => p.status !== 'read'), avatars: count((p) => p.avatar?.status === 'hashed'), defaultAvatars: count((p) => p.avatar?.status === 'default'), matches: matches.length },
-    profiles, matches,
+    counts: { read: count((p) => p.status === 'read'), unknown: count((p) => p.status !== 'read'), avatars: count((p) => p.avatar?.status === 'hashed'), defaultAvatars: count((p) => p.avatar?.status === 'default'), matches: matches.length, mutualBacklinks: bl.counts.mutual, claimedLinks: bl.counts.claims, leads: bl.counts.leads },
+    profiles, matches, leads: bl.leads,
     limits: { maxProfiles: LIMITS.maxProfiles, avatarHamming: LIMITS.avatarHamming, nameThreshold: LIMITS.nameThreshold, timeoutMs: ctx.timeoutMs },
-    note: 'Public profile fields read without signing in: one profile page or documented public API per hit, plus its avatar. A fingerprint match is evidence to review, never proof that two accounts belong to one person. Profiles that could not be read are unknown, not negative.',
+    note: 'Public profile fields read without signing in: one profile page or documented public API per hit, plus its avatar. A fingerprint match or a backlink is evidence to review, never proof that two accounts belong to one person; declared links to sites not found are candidate leads, not found accounts. Profiles that could not be read are unknown, not negative.',
   };
 }
 

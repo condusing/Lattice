@@ -214,10 +214,18 @@
 
   // Copy of an independence score (shared/source-families.js) carrying the
   // username weight. The family count is untouched; weighted is count x weight.
+  // Links the account owner declared (family self-asserted-links) are not
+  // username coincidence: the link itself is the evidence, so the handle's
+  // rarity never lowers them (weighted stays the family count).
   function weigh(sc, r) {
     if (!sc || !r) return sc || null;
     var out = {};
     Object.keys(sc).forEach(function (k) { out[k] = sc[k]; });
+    if ((sc.families || []).some(function (f) { return f && f.id === 'self-asserted-links'; })) {
+      out.rarityExempt = 'Handle rarity not applied: the profiles declare this link themselves.';
+      out.weighted = sc.count;
+      return out;
+    }
     out.usernameRarity = { id: r.id, label: r.label, short: r.short, score: r.score, weight: r.weight, reason: r.reason, note: r.matchNote };
     out.weighted = Math.round(sc.count * r.weight * 100) / 100;
     return out;

@@ -85,6 +85,12 @@ html[data-lattice-theme="dark"] .lg {
   background: transparent; color: var(--text); font-size: 12px; }
 .lg-d-link:hover { border-color: var(--border); background: var(--surface); }
 .lg-d-rel { color: var(--text-3); white-space: nowrap; }
+.lg-d-link.lg-d-link-chip { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.lg-d-chip { padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.lg-d-chip-mutual { background: var(--positive-soft); color: var(--positive); }
+.lg-d-chip-claims { background: var(--accent-soft); color: var(--accent-strong); }
+.lg-d-chip-lead { background: var(--candidate-soft); color: var(--candidate); }
+.lg-edge-backlink-mutual path { stroke: var(--positive); }
 .lg-d-to { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
 .lg-d-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .lg-transform { height: 28px; padding: 0 10px; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; }
