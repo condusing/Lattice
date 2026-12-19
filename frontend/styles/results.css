@@ -224,6 +224,8 @@ html[data-lattice-theme] .rv .fp-lead { display: grid; grid-template-columns: mi
 html[data-lattice-theme] .rv .fp-lead + .fp-lead { border-top: 1px solid var(--hairline); }
 html[data-lattice-theme] .rv .fp-lead-url { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--accent-strong); text-decoration: none; }
 html[data-lattice-theme] .rv .fp-lead-url:hover { text-decoration: underline; }
+html[data-lattice-theme] .rv .fp-lead-text { color: var(--text-body); font-weight: 500; }
+html[data-lattice-theme] .rv .fp-lead-text:hover { text-decoration: none; }
 html[data-lattice-theme] .rv .fp-lead-chip { grid-area: auto; grid-column: 2; grid-row: 1; background: var(--candidate-soft); color: var(--candidate); }
 html[data-lattice-theme] .rv .fp-lead .fp-meta { grid-column: 1 / -1; grid-row: 2; }
 html[data-lattice-theme] .rv .fp-lead-url { grid-column: 1; grid-row: 1; }

@@ -23,13 +23,16 @@
 //
 // Nothing is fetched here. A one-way claim is checked only against B's
 // profile as already read (within profile fingerprints' caps): when B was
-// read and declares no link back, that is reported; when B was not read, the
-// way back is unknown, never negative.
+// read and no link back was found, that is reported (not as evidence
+// against); when B was not read, keeps more links than are read, or
+// publishes shortened links, the way back is unknown, never negative. A
+// link to a found hit that was not read as a profile is a claim to that hit
+// (hitClaims, drawn in the graph), never a lead.
 
 const { siteOf } = require('./profile-fingerprint.cjs');
 const { usernameSubdomainSuffixes } = require('./catalog/username.cjs');
 
-const LIMITS = Object.freeze({ maxLeads: 20, maxClaims: 200 });
+const LIMITS = Object.freeze({ maxLeads: 20, maxClaims: 200, maxHitClaims: 40, linksPerProfile: 12 });
 
 // Hosts that are the same site under another name.
 const HOST_ALIASES = {
@@ -59,32 +62,97 @@ function sharedSuffix(host) {
 // is its own site; anything else is the registrable domain.
 function siteKey(host) { return sharedSuffix(host) ? host : siteOf(host); }
 
-/*
- * canonical(url) -> { key, host, path, site, handle } or null.
- * key ignores scheme, port, "www."/"m.", trailing slashes, query and fragment
- * (Facebook's profile.php?id= is kept), and host case; paths are compared
- * case-insensitively (profile handles are case-insensitive on the sites that
- * declare them) except YouTube channel ids. Known aliases are folded:
- * x.com = twitter.com, reddit /u/ = /user/, fediverse /users/name = /@name,
- * Twitter "#!/" paths.
- */
-function canonical(raw) {
+// Link wrappers a site adds around a link its user placed (Facebook l.php,
+// YouTube redirect, Google url, Steam linkfilter, ...). The target sits in a
+// query parameter, so it is read from the URL itself: nothing is fetched.
+// Unwrapping is safe: the wrapper only stands in for the link the declarer
+// placed. Only these fixed hosts and paths are unwrapped (an arbitrary
+// ?url= on any other site is kept as that site's own URL), at most 3 deep.
+const WRAPPERS = [
+  [/^(?:l|lm)\.facebook\.com$/, '/l.php', ['u']], [/^l\.messenger\.com$/, '/l.php', ['u']],
+  [/^l\.instagram\.com$/, '', ['u']], [/^l\.threads\.net$/, '', ['u']],
+  [/^(?:www\.|m\.)?youtube\.com$/, '/redirect', ['q']], [/^(?:www\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/, '/url', ['q', 'url']],
+  [/^steamcommunity\.com$/, '/linkfilter', ['url', 'u']], [/^(?:www\.)?linkedin\.com$/, '/redir/redirect', ['url']],
+  [/^(?:m\.)?vk\.com$/, '/away.php', ['to']], [/^t\.umblr\.com$/, '/redirect', ['z']],
+  [/^out\.reddit\.com$/, null, ['url']], [/^(?:www\.)?deviantart\.com$/, '/users/outgoing', ['']],
+];
+// Shorteners hide their target behind a code only the shortener can resolve.
+// They are never followed here: a shortened link is neither a backlink nor a
+// lead, and a profile that declares one leaves "no link back" unknown.
+const SHORTENERS = new Set(['t.co', 'bit.ly', 'bitly.com', 'tinyurl.com', 'goo.gl', 'ow.ly', 'buff.ly', 'is.gd', 'v.gd', 'lnkd.in', 'rebrand.ly', 'cutt.ly', 'shorturl.at', 'tiny.cc', 'rb.gy', 's.id', 'dlvr.it', 'trib.al', 'shorte.st', 'adf.ly', 'bl.ink', 'soo.gd', 'clck.ru', 'amzn.to', 'g.co', 't.ly', 'surl.li']);
+// Query parameters that only track where a click came from.
+const TRACKING = /^(?:utm_\w+|fbclid|gclid|dclid|msclkid|igshid|igsh|si|ref|ref_src|ref_url|source|feature|mc_cid|mc_eid|_hs\w+|s|t)$/i;
+
+function parse(raw) {
   let u;
   try { u = new URL(String(raw || '').trim()); } catch { return null; }
   if (!/^https?:$/.test(u.protocol) || u.username || u.password || !u.hostname) return null;
+  return u;
+}
+// unwrap(url) -> the URL a known link wrapper points at (or the URL itself).
+function unwrap(raw) {
+  let u = parse(raw);
+  for (let depth = 0; u && depth < 3; depth++) {
+    const host = u.hostname.toLowerCase(), path = u.pathname.replace(/\/+$/, '');
+    let target = null;
+    if (host === 'href.li' && u.search.length > 1) target = decodeURIComponent(u.search.slice(1));
+    else for (const [re, p, params] of WRAPPERS) {
+      if (!re.test(host) || (p !== null && path !== p)) continue;
+      if (params[0] === '') { target = u.search.length > 1 ? decodeURIComponent(u.search.slice(1)) : null; break; }
+      for (const q of params) { const v = u.searchParams.get(q); if (v) { target = v; break; } }
+      break;
+    }
+    const next = target ? parse(target) : null;
+    // A wrapper around a non-web target (javascript:, data:) is no link at all.
+    if (target && !next) return null;
+    if (!next) break;
+    u = next;
+  }
+  return u;
+}
+
+/*
+ * canonical(url) -> { key, url, host, path, site, handle, opaque? } or null.
+ * Known link wrappers are unwrapped first (url is the unwrapped target).
+ * key ignores scheme, port, "www."/"m.", trailing slashes, fragment and host
+ * case; IDN hosts compare as punycode (the URL parser converts them); paths
+ * are percent-decoded except reserved characters (%2F, %3F, %23 stay
+ * encoded) and compared case-insensitively (profile handles are
+ * case-insensitive on the sites that declare them) except YouTube channel
+ * ids. A profile-shaped URL drops its query unless a parameter carries a
+ * URL (Facebook's profile.php?id= is kept); any other URL keeps its non-tracking query, sorted, so two
+ * different pages behind one path (youtube.com/watch?v=...) stay different.
+ * Known aliases are folded: x.com = twitter.com, reddit /u/ = /user/,
+ * fediverse /users/name = /@name, Twitter "#!/" paths. Shortener links are
+ * marked opaque. Non-web schemes (javascript:, data:, ...) and URLs with
+ * credentials are null.
+ */
+function canonical(raw) {
+  const u = unwrap(raw);
+  if (!u) return null;
   const host = stripHost(u.hostname);
   let path = u.pathname;
   if (host === 'twitter.com' && /^#!\//.test(u.hash)) path = u.hash.slice(2);
-  try { path = decodeURIComponent(path); } catch { /* keep as sent */ }
+  try { path = decodeURI(path); } catch { /* keep as sent */ }
   path = path.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
-  if (!(host === 'youtube.com' && /^\/channel\//i.test(path))) path = path.toLowerCase();
+  const opaque = SHORTENERS.has(host);
+  // Shortener codes and YouTube channel ids are case-sensitive.
+  if (!opaque && !(host === 'youtube.com' && /^\/channel\//i.test(path))) path = path.toLowerCase();
   if (host === 'reddit.com') path = path.replace(/^\/u\//, '/user/');
   if (FEDIVERSE.has(host)) path = path.replace(/^\/users\//, '/@');
   if (host === 'twitter.com' || host === 'instagram.com') path = path.replace(/^\/@/, '/');
+  const handle = opaque ? null : handleOf(host, path);
   let query = '';
   if (host === 'facebook.com' && path === '/profile.php') { const id = u.searchParams.get('id'); if (id && /^\d{1,20}$/.test(id)) query = '?id=' + id; }
+  else {
+    const kept = [...u.searchParams].filter(([k]) => !TRACKING.test(k)).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+    // A profile-shaped URL drops view options (?tab=repositories), unless a
+    // parameter carries a URL (a single-segment redirect such as /go?url=).
+    const carriesUrl = kept.some(([, v]) => /^(?:https?:)?\/\/|^[\w-]+(?:\.[\w-]+)+\//i.test(v));
+    if (kept.length && (!handle || carriesUrl)) query = '?' + new URLSearchParams(kept).toString().slice(0, 200);
+  }
   const key = host + path + query;
-  return { key, host, path, site: siteKey(host), handle: handleOf(host, path) };
+  return { key, url: u.href, host, path, site: siteKey(host), handle, ...(opaque ? { opaque: true } : {}) };
 }
 
 // The handle a profile URL names, when its shape is a profile URL.
@@ -123,6 +191,14 @@ function strengthOf(signals) {
 
 const MUTUAL_NOTE = 'Both profiles link to each other: self-asserted by the account owner(s), still not proof of a real-world identity.';
 const CLAIM_NOTE = 'One profile links to the other. Anyone can link to any account, so a one-way link is a claim, not proof.';
+// backCheck -> the sentence after CLAIM_NOTE. Never negative: a read profile
+// without a link back only means none was found in the links it publishes.
+const BACK_TEXT = {
+  no_backlink: ' The other profile was read and no link back was found among the links it publishes (sites publish few links, so this is not evidence against).',
+  not_read: ' The other profile was not read, so a link back is unknown.',
+  links_capped: ' The other profile publishes more links than were kept, so a link back is unknown.',
+  shortened_links: ' The other profile publishes shortened links that were not followed, so a link back is unknown.',
+};
 
 /*
  * analyze({ profiles, hits, matches }) -> { matches, leads, counts }
@@ -167,11 +243,16 @@ function analyze({ profiles = [], hits = [], matches = [] } = {}) {
   // Declared links: claims between found profiles, leads elsewhere.
   const claims = new Map(); // "fromId>toId" -> { via, link }
   const leads = new Map();
+  // Found hits (not fingerprint profiles) a profile links to: drawn as a
+  // claims edge in the graph; the way back is unknown (the hit was not read).
+  const hitUrlByKey = new Map();
+  for (const h of (Array.isArray(hits) ? hits : []).slice(0, 400)) { const c = h && typeof h.url === 'string' ? canonical(h.url) : null; if (c && !byKey.has(c.key) && !hitUrlByKey.has(c.key)) hitUrlByKey.set(c.key, { url: h.url, site: h.site ? String(h.site).slice(0, 80) : c.host }); }
+  const hitClaims = [];
   for (const a of list) {
     if (!a || a.status !== 'read' || !Array.isArray(a.links)) continue;
-    for (const link of a.links.slice(0, 12)) {
+    for (const link of a.links.slice(0, LIMITS.linksPerProfile)) {
       const c = canonical(link);
-      if (!c) continue;
+      if (!c || c.opaque) continue;
       let b = byKey.get(c.key), via = null;
       if (!b) for (const al of aliasKeys(c)) { if (byKey.has(al.key)) { b = byKey.get(al.key); via = al.via; break; } }
       if (b) {
@@ -180,11 +261,17 @@ function analyze({ profiles = [], hits = [], matches = [] } = {}) {
         if (!claims.has(k) && claims.size < LIMITS.maxClaims) claims.set(k, { from: a, to: b, link, via });
         continue;
       }
+      const hk = hitUrlByKey.has(c.key) ? c.key : aliasKeys(c).map((al) => al.key).find((k) => hitUrlByKey.has(k));
+      if (hk) {
+        const hit = hitUrlByKey.get(hk);
+        if (hitClaims.length < LIMITS.maxHitClaims && !hitClaims.some((x) => x.from === a.id && x.key === hk)) hitClaims.push({ from: a.id, key: hk, url: hit.url, site: hit.site, link: c.url, relation: 'claims', backCheck: 'not_read', ...(a.candidate ? { fromCandidate: true } : {}) });
+        continue;
+      }
       if (foundKeys.has(c.key) || foundSites.has(c.site) || aliasKeys(c).some((al) => foundKeys.has(al.key))) continue;
       const lead = leads.get(c.key);
       if (lead) { if (!lead.from.includes(a.id) && lead.from.length < 6) lead.from.push(a.id); continue; }
       if (leads.size >= LIMITS.maxLeads) continue;
-      leads.set(c.key, { url: link, key: c.key, host: c.host, handle: c.handle, kind: c.handle ? 'account' : 'website', from: [a.id], candidate: true, ...(a.candidate ? { fromCandidate: true } : {}) });
+      leads.set(c.key, { url: c.url, key: c.key, host: c.host, handle: c.handle, kind: c.handle ? 'account' : 'website', from: [a.id], candidate: true, ...(a.candidate ? { fromCandidate: true } : {}) });
     }
   }
 
@@ -206,9 +293,9 @@ function analyze({ profiles = [], hits = [], matches = [] } = {}) {
       sig = { type: 'mutual_backlink', label: 'mutual backlink', relation: 'self-asserted', strength: 'strong', links: [cl.link, back.link], detail: MUTUAL_NOTE };
     } else {
       oneWay++;
-      const backCheck = b.status === 'read' ? 'no_backlink' : 'not_read';
-      sig = { type: 'claimed_link', label: 'claims link', relation: 'claims', strength: 'medium', from: a.id, to: b.id, links: [cl.link], backCheck,
-        detail: CLAIM_NOTE + (backCheck === 'no_backlink' ? ' The other profile was read and declares no link back.' : ' The other profile was not read, so a link back is unknown.') };
+      const bLinks = Array.isArray(b.links) ? b.links : [];
+      const backCheck = b.status !== 'read' ? 'not_read' : bLinks.length >= LIMITS.linksPerProfile ? 'links_capped' : bLinks.some((u) => (canonical(u) || {}).opaque) ? 'shortened_links' : 'no_backlink';
+      sig = { type: 'claimed_link', label: 'claims link', relation: 'claims', strength: 'medium', from: a.id, to: b.id, links: [cl.link], backCheck, detail: CLAIM_NOTE + BACK_TEXT[backCheck] };
     }
     if (aliasVia) sig.alias = aliasVia;
     m.signals = m.signals.filter((s) => s.type !== 'mutual_backlink' && s.type !== 'claimed_link');
@@ -220,7 +307,7 @@ function analyze({ profiles = [], hits = [], matches = [] } = {}) {
     m.strength = strengthOf(m.signals);
   }
   out.sort((x, y) => ORDER[y.strength] - ORDER[x.strength] || (y.backlink === 'mutual') - (x.backlink === 'mutual') || y.signals.length - x.signals.length);
-  return { matches: out, leads: [...leads.values()], counts: { mutual, claims: oneWay, leads: leads.size } };
+  return { matches: out, leads: [...leads.values()], hitClaims, counts: { mutual, claims: oneWay, leads: leads.size, hitClaims: hitClaims.length } };
 }
 
-module.exports = { LIMITS, canonical, aliasKeys, handleOf, siteKey, strengthOf, analyze, MUTUAL_NOTE, CLAIM_NOTE };
+module.exports = { LIMITS, WRAPPERS, SHORTENERS, BACK_TEXT, unwrap, canonical, aliasKeys, handleOf, siteKey, strengthOf, analyze, MUTUAL_NOTE, CLAIM_NOTE };

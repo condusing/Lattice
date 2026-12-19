@@ -169,7 +169,7 @@ test('profile backlinks: Mutual backlink and Claims link chips, shared link coun
   const { c, p, errors } = await open(1280, {
     '/username-scan': (r) => r.fulfill({ status: 200, contentType: 'application/x-ndjson', body: scanLines(user) }),
     '/profile-fingerprints': (r, body) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
-      requested: 3, capped: 0, counts: { read: 2, unknown: 1, avatars: 0, defaultAvatars: 0, matches: 2, mutualBacklinks: 1, claimedLinks: 1, leads: 2 },
+      requested: 3, capped: 0, counts: { read: 2, unknown: 1, avatars: 0, defaultAvatars: 0, matches: 2, mutualBacklinks: 1, claimedLinks: 1, leads: 4 },
       profiles: [
         { id: 'p0', kind: 'account', site: 'Alpha', url: body.hits[0].url, status: 'read', via: ['Open Graph'], displayName: null, links: [body.hits[1].url, body.hits[2].url, 'https://synthetic.example/'] },
         { id: 'p1', kind: 'account', site: 'Beta', url: body.hits[1].url, status: 'read', via: ['JSON-LD'], displayName: null, links: [body.hits[0].url, 'https://synthetic.example'] },
@@ -182,6 +182,8 @@ test('profile backlinks: Mutual backlink and Claims link chips, shared link coun
       leads: [
         { url: 'https://elsewhere.example/@synthetic_alt', key: 'elsewhere.example/@synthetic_alt', host: 'elsewhere.example', handle: 'synthetic_alt', kind: 'account', from: ['p0', 'p1'], candidate: true },
         { url: hostile, key: 'leads.example/x', host: 'leads.example', handle: null, kind: 'website', from: ['p1'], candidate: true },
+        { url: 'http://plain.example/synthetic', key: 'plain.example/synthetic', host: 'plain.example', handle: 'synthetic', kind: 'account', from: ['p0'], candidate: true },
+        { url: 'https://g\u0456thub.com/synthetic', key: 'xn--gthub-n2e.com/synthetic', host: 'xn--gthub-n2e.com', handle: 'synthetic', kind: 'account', from: ['p0'], candidate: true },
       ],
       limits: { maxProfiles: 40, avatarHamming: 6 },
     }) }),
@@ -199,9 +201,18 @@ test('profile backlinks: Mutual backlink and Claims link chips, shared link coun
   assert.match(await mutual.locator('.fp-backlink-note').innerText(), /self-asserted by the account owner\(s\), still not proof of a real-world identity/);
   assert.match(await matches.nth(1).locator('.fp-backlink-claims').innerText(), /^Claims link · Alpha → Gamma$/);
   const counts = (await p.locator('.fp-section .fp-counts').innerText()).replace(/\s+/g, ' ');
-  assert.match(counts, /\b1 mutual backlink\b/); assert.match(counts, /\b2 candidate leads\b/);
+  assert.match(counts, /\b1 mutual backlink\b/); assert.match(counts, /\b4 candidate leads\b/);
   const leads = p.locator('.fp-section .fp-lead');
-  assert.equal(await leads.count(), 2);
+  assert.equal(await leads.count(), 4);
+  // Review: a plain-http lead is shown as text, never as a link; a look-alike
+  // Unicode host is shown as punycode, never as "github.com".
+  const plain = p.locator('.fp-section .fp-lead[data-lead-plain="http"]');
+  assert.equal(await plain.count(), 1);
+  assert.equal(await plain.locator('a').count(), 0, 'plain http lead is not a link');
+  assert.equal(await plain.locator('.fp-lead-text').innerText(), 'plain.example/synthetic');
+  assert.match(await plain.innerText(), /Plain http link, shown as text\./);
+  assert.equal(await p.locator('.fp-section a.fp-lead-url[href^="http:"]').count(), 0);
+  assert.equal(await leads.nth(3).locator('a.fp-lead-url').innerText(), 'xn--gthub-n2e.com/synthetic');
   assert.match(await leads.nth(0).innerText(), /candidate[\s\S]*Account link \(@synthetic_alt\) declared on Alpha, Beta\. Not checked: a lead to look at, not a found account\./);
   assert.equal(await p.locator('.fp-section img[onerror], .fp-section img[src="x"]').count(), 0, 'hostile lead URL is not markup');
   assert.equal(await p.evaluate(() => window.__pwned), undefined);
@@ -211,7 +222,7 @@ test('profile backlinks: Mutual backlink and Claims link chips, shared link coun
   const mu = gl.find((l) => l.label === 'Mutual backlink'), cl = gl.find((l) => l.label === 'Claims link'), ld = gl.filter((l) => l.label === 'declares link (lead)');
   assert.deepEqual([mu.kind, mu.source, mu.relation], ['observed', 'profile backlink', 'self-asserted']);
   assert.deepEqual([cl.kind, cl.relation, cl.from.value], ['observed', 'claims', await p.evaluate(() => window.__latticeLatestResult.data.local.profileFingerprints.profiles[0].url)]);
-  assert.equal(ld.length, 2); assert.ok(ld.every((l) => l.kind === 'candidate'));
+  assert.equal(ld.length, 3, 'https leads only; the plain-http lead draws no graph node'); assert.ok(ld.every((l) => l.kind === 'candidate'));
   assert.equal(gl.filter((l) => l.source === 'profile fingerprint').length, 0, 'the subsumed shared link adds no fingerprint edge');
   assert.deepEqual(errors, []);
   await c.close();

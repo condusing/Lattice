@@ -13,6 +13,7 @@
   const BACKLINK_SOURCE = "profile backlink";
   const BACKLINK_TYPES = { mutual_backlink: "Mutual backlink", claimed_link: "Claims link" };
   const RANK = { high: 3, medium: 2, low: 1 };
+  const RANK_S = { strong: 3, medium: 2, weak: 1 };
   const STRENGTH_TEXT = { strong: "strong", medium: "medium", weak: "weak" };
   const REASON_TEXT = { timeout: "timed out", time_budget: "time budget used up", host_not_allowed: "page host not readable here", not_html: "not a web page", unreadable: "unreadable answer", error: "request failed", cancelled: "cancelled" };
 
@@ -45,7 +46,14 @@
       // Fingerprint edge from the signals still counted (a shared link the
       // backlink already counts is not counted twice).
       const fpSigs = sigs.filter((s) => !BACKLINK_TYPES[s.type] && !s.subsumed);
-      if (fpSigs.length) out.push({ from: a, to: b, label: "fingerprint: " + fpSigs.map((s) => s.label).join(", "), kind: cand ? "candidate" : "observed", source: SOURCE, strength: m.strength });
+      if (fpSigs.length) out.push({ from: a, to: b, label: "fingerprint: " + fpSigs.map((s) => s.label).join(", "), kind: cand ? "candidate" : "observed", source: SOURCE, strength: fpStrength(fpSigs) });
+    }
+    // Claims to found hits that were not read as profiles (the way back is
+    // unknown): drawn from the declaring profile to the hit's own URL node.
+    for (const c of (Array.isArray(fp.hitClaims) ? fp.hitClaims : []).slice(0, 40)) {
+      const p = c ? byId.get(c.from) : null, a = node(p), href = safeHref(c && c.url);
+      if (!a || !href || href === a.value) continue;
+      out.push({ from: a, to: { type: "url", value: c.url, props: { site: String(c.site || "").slice(0, 80) } }, label: "Claims link", kind: p.candidate ? "candidate" : "observed", source: BACKLINK_SOURCE, relation: "claims", strength: "medium" });
     }
     // Candidate leads: declared links to sites the lookup did not find.
     for (const l of (Array.isArray(fp.leads) ? fp.leads : []).slice(0, 20)) {
@@ -57,6 +65,15 @@
     return out;
   }
 
+  // Strength of the fingerprint signals alone (the backlink is its own edge).
+  function fpStrength(sigs) {
+    const top = sigs.reduce((m, s) => ((RANK_S[s.strength] || 0) > (RANK_S[m] || 0) ? s.strength : m), "weak");
+    return top === "medium" && sigs.filter((s) => s.strength !== "weak").length >= 2 ? "strong" : top;
+  }
+  // Lead text: host as the URL parser gives it (punycode, so a look-alike
+  // Unicode host cannot pose as a familiar one), path and query.
+  function leadText(u) { try { const x = new URL(u); return (x.host.replace(/^www\./, "") + x.pathname.replace(/\/+$/, "") + x.search); } catch (_) { return String(u || ""); } }
+  function webUrl(u) { try { const x = new URL(u); return (x.protocol === "https:" || x.protocol === "http:") && !x.username && !x.password ? x : null; } catch (_) { return null; } }
   function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function safeHref(u) { try { const x = new URL(u); return x.protocol === "https:" && !x.username && !x.password ? x.href : null; } catch (_) { return null; } }
   // Only thumbnails the local server re-encoded (PNG data URIs) are shown;
@@ -145,17 +162,20 @@
     } else {
       sec.append(h("p", "ua-empty fp-empty", c.read >= 2 ? "No fingerprint matches between the profiles read. No match does not mean the accounts are unrelated." : "Fewer than two profiles could be read, so there was nothing to compare."));
     }
-    const leads = (Array.isArray(fp.leads) ? fp.leads : []).filter((l) => l && safeHref(l.url));
+    // https leads are links; plain-http leads are shown as text, never opened.
+    const leads = (Array.isArray(fp.leads) ? fp.leads : []).filter((l) => l && webUrl(l.url));
     if (leads.length) {
       sec.append(h("h4", "fp-subhead", "Candidate leads"));
       const ul = h("ul", "fp-leads"); ul.dataset.leads = String(leads.length);
       for (const l of leads.slice(0, 20)) {
         const li = h("li", "fp-lead"); li.dataset.leadKind = l.kind === "account" ? "account" : "website";
-        const href = safeHref(l.url), a = h("a", "fp-lead-url", snippet(String(l.url).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), 70));
-        a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = href;
+        const href = safeHref(l.url), text = snippet(leadText(l.url), 70);
+        const a = href ? h("a", "fp-lead-url", text) : h("span", "fp-lead-url fp-lead-text", text);
+        if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = href; }
+        else { a.title = "Plain http link, shown as text and not opened: " + webUrl(l.url).href; li.dataset.leadPlain = "http"; }
         li.append(a, h("span", "ua-conf fp-lead-chip", "candidate"));
         const by = (l.from || []).map((id) => label(byId.get(id))).filter((x) => x && x !== "?");
-        li.append(h("small", "fp-meta", (l.kind === "account" ? "Account link" + (l.handle ? " (@" + snippet(l.handle, 40) + ")" : "") : "Website link") + (by.length ? " declared on " + by.join(", ") : "") + ". Not checked: a lead to look at, not a found account."));
+        li.append(h("small", "fp-meta", (l.kind === "account" ? "Account link" + (l.handle ? " (@" + snippet(l.handle, 40) + ")" : "") : "Website link") + (by.length ? " declared on " + by.join(", ") : "") + ". Not checked: a lead to look at, not a found account." + (href ? "" : " Plain http link, shown as text.")));
         ul.append(li);
       }
       sec.append(ul);

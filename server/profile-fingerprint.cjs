@@ -180,10 +180,14 @@ function normLink(u) {
 function tidyLinks(list, pageUrl) {
   let pageSite = null; try { pageSite = siteOf(new URL(pageUrl).hostname); } catch {}
   const seen = new Set(), out = [];
-  for (const u of list) {
+  for (const raw of list) {
+    // Site-added link wrappers (l.facebook.com/l.php?u=, youtube.com/redirect?q=)
+    // are unwrapped to the link the owner placed (server/profile-backlinks.cjs);
+    // links are deduped by its canonical key, which keeps a page's query.
+    const w = backlinks().unwrap(raw), u = w ? w.href : raw;
     let host; try { host = new URL(u).hostname; } catch { continue; }
     if (pageSite && siteOf(host) === pageSite) continue;
-    const k = normLink(u); if (!k || seen.has(k)) continue;
+    const k = backlinks().canonical(u)?.key || normLink(u); if (!k || seen.has(k)) continue;
     seen.add(k); out.push(u.slice(0, 300));
     if (out.length >= 12) break;
   }
@@ -437,8 +441,8 @@ async function fingerprints({ hits = [], emails = [], usernames = [], send, sign
     cancelled: !!signal?.aborted,
     timedOut: deadline.signal.aborted && !signal?.aborted,
     requested: jobs.length, eligible, capped, ignored,
-    counts: { read: count((p) => p.status === 'read'), unknown: count((p) => p.status !== 'read'), avatars: count((p) => p.avatar?.status === 'hashed'), defaultAvatars: count((p) => p.avatar?.status === 'default'), matches: matches.length, mutualBacklinks: bl.counts.mutual, claimedLinks: bl.counts.claims, leads: bl.counts.leads },
-    profiles, matches, leads: bl.leads,
+    counts: { read: count((p) => p.status === 'read'), unknown: count((p) => p.status !== 'read'), avatars: count((p) => p.avatar?.status === 'hashed'), defaultAvatars: count((p) => p.avatar?.status === 'default'), matches: matches.length, mutualBacklinks: bl.counts.mutual, claimedLinks: bl.counts.claims, leads: bl.counts.leads, hitClaims: bl.counts.hitClaims },
+    profiles, matches, leads: bl.leads, hitClaims: bl.hitClaims,
     limits: { maxProfiles: LIMITS.maxProfiles, avatarHamming: LIMITS.avatarHamming, nameThreshold: LIMITS.nameThreshold, timeoutMs: ctx.timeoutMs },
     note: 'Public profile fields read without signing in: one profile page or documented public API per hit, plus its avatar. A fingerprint match or a backlink is evidence to review, never proof that two accounts belong to one person; declared links to sites not found are candidate leads, not found accounts. Profiles that could not be read are unknown, not negative.',
   };

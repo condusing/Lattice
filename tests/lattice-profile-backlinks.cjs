@@ -238,6 +238,105 @@ test('escaping: hostile URLs and labels never reach markup unescaped', () => {
   assert.match(guide, /Mutual backlink/); assert.match(guide, /Claims link/); assert.match(guide, /never a found account/);
 });
 
+test('review: link wrappers, shorteners, queries, IDN and percent-encoding', () => {
+  // Site-added wrappers unwrap to the link the owner placed (nothing fetched).
+  assert.equal(key('https://l.facebook.com/l.php?u=https%3A%2F%2Fgithub.com%2FJane&h=AT0'), 'github.com/jane');
+  assert.equal(key('https://www.youtube.com/redirect?q=https://x.com/jane&event=video'), 'twitter.com/jane');
+  assert.equal(key('https://www.google.com/url?q=https://gitlab.com/jane&sa=D'), 'gitlab.com/jane');
+  assert.equal(key('https://steamcommunity.com/linkfilter/?url=https://github.com/jane'), 'github.com/jane');
+  assert.equal(key('https://href.li/?https://github.com/jane'), 'github.com/jane');
+  assert.equal(key('https://l.facebook.com/l.php?u=' + encodeURIComponent('https://www.youtube.com/redirect?q=https://github.com/jane')), 'github.com/jane', 'nested wrappers');
+  assert.equal(bl.canonical('https://l.facebook.com/l.php?u=https%3A%2F%2Fgithub.com%2Fjane').url, 'https://github.com/jane');
+  assert.equal(bl.canonical('https://l.facebook.com/l.php?u=javascript%3Aalert(1)'), null, 'a wrapper around javascript: is no link');
+  assert.equal(bl.canonical('https://www.google.com/url?q=data:text/html,x'), null);
+  // An arbitrary ?url= on another site is that site's own page, never unwrapped (no faked backlink).
+  assert.match(key('https://evil.example/go?url=https://github.com/jane'), /^evil\.example\/go\?url=/);
+  assert.match(key('https://t.co/redirect?url=https://github.com/jane'), /^t\.co\//);
+  // Shorteners are opaque: kept as-is (case-sensitive code), never a handle.
+  const tc = bl.canonical('https://t.co/AbC123');
+  assert.equal(tc.opaque, true); assert.equal(tc.key, 't.co/AbC123'); assert.equal(tc.handle, null);
+  assert.notEqual(key('https://bit.ly/AbC'), key('https://bit.ly/abc'));
+  // Non-profile URLs keep their non-tracking query; profile URLs drop it.
+  assert.notEqual(key('https://www.youtube.com/watch?v=AAA'), key('https://www.youtube.com/watch?v=BBB'));
+  assert.equal(key('https://youtube.com/watch?v=AAA&feature=share&si=x'), key('https://m.youtube.com/watch?v=AAA'));
+  assert.equal(key('https://example.com/?utm_source=x&b=2&a=1'), 'example.com?a=1&b=2');
+  assert.equal(key('https://github.com/jane?utm_source=x'), 'github.com/jane');
+  // IDN: Unicode and punycode hosts are one host; a look-alike host is not the real site.
+  assert.equal(key('https://b\u00fccher.example/jane'), key('https://xn--bcher-kva.example/jane'));
+  assert.notEqual(key('https://g\u0456thub.com/jane'), key('https://github.com/jane'));
+  assert.equal(bl.canonical('https://g\u0456thub.com/jane').site, 'xn--gthub-n2e.com');
+  // Unicode paths: encoded and raw forms match, hex case does not matter; reserved characters stay encoded.
+  assert.equal(key('https://example.com/caf%C3%A9'), key('https://example.com/caf\u00e9'));
+  assert.equal(key('https://example.com/caf%c3%a9'), key('https://example.com/CAF%C3%89'));
+  assert.notEqual(key('https://example.com/a%2Fb'), key('https://example.com/a/b'), '%2F is not a path separator');
+  assert.equal(key('https://example.com/%E0%A4%A'), 'example.com/%e0%a4%a', 'broken escapes kept as sent');
+  // Ports and credentials.
+  assert.equal(key('https://github.com:443/jane'), 'github.com/jane');
+  assert.equal(bl.canonical('https://github.com@evil.example/jane'), null, 'userinfo URLs are rejected');
+  assert.notEqual(key('https://evil.example/go?url=https://a.example/x'), key('https://evil.example/go?url=https://b.example/y'), 'single-segment redirects keep their target');
+});
+
+test('review: shared links only for the same page; wrappers deduped and unwrapped when read', () => {
+  // Two profiles linking to different videos (or different wrapped targets) share nothing.
+  const a = prof('a', 'GitHub', 'https://github.com/jane', ['https://www.youtube.com/watch?v=AAA']);
+  const b = prof('b', 'GitLab', 'https://gitlab.com/jane', ['https://www.youtube.com/watch?v=BBB']);
+  assert.equal(pf.compare([a, b], ['jane']).length, 0);
+  const same = pf.compare([a, { ...b, links: ['https://youtube.com/watch?v=AAA&si=share'] }], ['jane']);
+  assert.deepEqual(same[0].signals.map((s) => s.type), ['shared_link']);
+  // tidyLinks unwraps site wrappers (even on the wrapper's own site) and keeps distinct targets.
+  const t = pf.tidyLinks(['https://l.facebook.com/l.php?u=https%3A%2F%2Fgithub.com%2Fjane', 'https://l.facebook.com/l.php?u=https%3A%2F%2Fgitlab.com%2Fjane', 'https://github.com/jane/'], 'https://www.facebook.com/jane');
+  assert.deepEqual(t, ['https://github.com/jane', 'https://gitlab.com/jane']);
+  const p1 = prof('p1', 'Facebook', 'https://www.facebook.com/jane', ['https://l.facebook.com/l.php?u=https%3A%2F%2Fgithub.com%2Fjane']);
+  const p2 = prof('p2', 'GitHub', 'https://github.com/jane', ['https://facebook.com/jane']);
+  assert.equal(bl.analyze({ profiles: [p1, p2] }).matches[0].backlink, 'mutual', 'a wrapped link back still counts');
+});
+
+test('review: a link back that may be hidden is unknown, never negative', () => {
+  const many = Array.from({ length: 12 }, (_, i) => 'https://site' + i + '.example/');
+  const shortened = ['https://t.co/AbC'];
+  for (const [links, want] of [[[], 'no_backlink'], [many, 'links_capped'], [shortened, 'shortened_links']]) {
+    const r = bl.analyze({ profiles: [prof('a', 'A', 'https://a.example/jane', ['https://b.example/jane']), prof('b', 'B', 'https://b.example/jane', links)] });
+    const s = r.matches[0].signals[0];
+    assert.equal(s.backCheck, want);
+    assert.ok(s.detail.endsWith(bl.BACK_TEXT[want]));
+    if (want !== 'no_backlink') assert.match(s.detail, /unknown/);
+  }
+  assert.match(bl.BACK_TEXT.no_backlink, /not evidence against/);
+  assert.doesNotMatch(bl.BACK_TEXT.no_backlink, /declares no link back/);
+  // Shortened links are neither backlinks nor leads.
+  const r = bl.analyze({ profiles: [prof('a', 'A', 'https://a.example/jane', ['https://bit.ly/xyz', 'https://t.co/q'])] });
+  assert.equal(r.leads.length, 0);
+});
+
+test('review: links to found hits that were not read draw a claims edge, not a lead', () => {
+  const profiles = [prof('a', 'GitHub', 'https://github.com/jane', ['https://gitlab.com/jane', 'https://codeberg.org/jane']), prof('b', 'Keybase', 'https://keybase.io/jane', ['https://GitLab.com/jane/'])];
+  const hits = [{ site: 'GitHub', url: 'https://github.com/jane' }, { site: 'Keybase', url: 'https://keybase.io/jane' }, { site: 'GitLab', url: 'https://gitlab.com/jane' }];
+  const r = bl.analyze({ profiles, hits });
+  assert.equal(r.hitClaims.length, 2); assert.equal(r.counts.hitClaims, 2);
+  assert.ok(r.hitClaims.every((c) => c.url === 'https://gitlab.com/jane' && c.backCheck === 'not_read' && c.relation === 'claims'));
+  assert.deepEqual(r.leads.map((l) => l.key), ['codeberg.org/jane']);
+  assert.equal(r.matches.length, 0, 'no shared-link pair between the two declarers either');
+  const { box } = sandbox();
+  const links = JSON.parse(JSON.stringify(box.LatticeFingerprints.graphLinks({ profiles, ...r })));
+  const claims = links.filter((l) => l.label === 'Claims link');
+  assert.equal(claims.length, 2);
+  assert.ok(claims.every((l) => l.to.value === 'https://gitlab.com/jane' && l.relation === 'claims' && l.source === 'profile backlink'));
+  // From an unverified candidate profile, the edge stays a candidate.
+  const rc = bl.analyze({ profiles: [{ ...profiles[0], candidate: true }], hits });
+  const lc = JSON.parse(JSON.stringify(box.LatticeFingerprints.graphLinks({ profiles: [{ ...profiles[0], candidate: true }], ...rc })));
+  assert.equal(lc.find((l) => l.label === 'Claims link').kind, 'candidate');
+});
+
+test('review: the fingerprint edge keeps its own strength, not the backlink\'s', () => {
+  const profiles = [prof('a', 'GitHub', 'https://github.com/jane', ['https://x.com/jane']), prof('b', 'X', 'https://x.com/jane', ['https://github.com/jane'])];
+  const r = bl.analyze({ profiles, matches: [{ a: 'a', b: 'b', signals: [{ type: 'display_name', label: 'similar display name', strength: 'weak' }], strength: 'weak' }] });
+  assert.equal(r.matches[0].strength, 'strong');
+  const { box } = sandbox();
+  const links = JSON.parse(JSON.stringify(box.LatticeFingerprints.graphLinks({ profiles, ...r })));
+  assert.equal(links.find((l) => l.source === 'profile fingerprint').strength, 'weak');
+  assert.equal(links.find((l) => l.label === 'Mutual backlink').strength, 'strong');
+});
+
 function sandbox() {
   const factories = [];
   const box = { console, URL, setTimeout, clearTimeout, AbortController, JSON, fetch: async () => ({ ok: false }), __LatticeFrontend: { register: (n, fn) => factories.push(fn) } };
