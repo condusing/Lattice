@@ -155,6 +155,9 @@
 
   window.LatticeEngine = { run: __lattice_env.run, transport: __lattice_env.transport, safeLink: __lattice_env.safeLink, usernameCatalogEligibility: __lattice_env.usernameCatalogEligibility, extractEntities: __lattice_env.extractEntities, detectCryptoChain: __lattice_env.detectCryptoChain, entityTotals: __lattice_env.entityTotals, classifyCatalogPage: __lattice_env.classifyCatalogPage, deepClassify: __lattice_env.deepClassify, isFreemailDomain: (d) => __lattice_env.DEEP_FREEMAIL.has(String(d || "").toLowerCase()) };
   window.LatticeEngine.version = __lattice_env.VERSION;
+  // Settings: the Veriphone Test key button and the request-timeout bounds.
+  window.LatticeEngine.testVeriphoneKey = __lattice_env.testVeriphoneKey;
+  window.LatticeEngine.requestTimeoutMs = __lattice_env.requestTimeoutMs;
     };
   });
 })(window.__LatticeFrontend);

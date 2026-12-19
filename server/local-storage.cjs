@@ -20,6 +20,7 @@ const KEYS = new Set([
   'lattice.theme.v1',
   'lattice.investigations.v1',
   'lattice.historyPins.v1',
+  'lattice.searchPrefs.v1',
 ]);
 const MAX_VALUE = 16 * 1024 * 1024;
 const MAX_STATE = 32 * 1024 * 1024;

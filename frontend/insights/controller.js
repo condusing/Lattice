@@ -128,7 +128,10 @@
     const r = __lattice_env.setViewedResult(raw);
     __lattice_env.viewOnlyResult = false;
     const settings=__lattice_env.prefs();
-    if (settings.saveHistory && __lattice_env.canChangeHistory()) { __lattice_env.runs.push(__lattice_env.sanitizeRun(r, settings)); __lattice_env.save(); }
+    // Settings > Search can leave chosen modules out of automatic History saving.
+    let skipModule = false;
+    try { const SP = window.LatticeSearchPrefs; skipModule = !!SP && !SP.shouldSaveHistory(SP.load(window.LatticeStore || window.localStorage), raw.source); } catch (_) {}
+    if (settings.saveHistory && !skipModule && __lattice_env.canChangeHistory()) { __lattice_env.runs.push(__lattice_env.sanitizeRun(r, settings)); __lattice_env.save(); }
     if (__lattice_env.activeView !== "workbench") __lattice_env.render();
   };
   // A lookup whose username deep scan finished after it was recorded:

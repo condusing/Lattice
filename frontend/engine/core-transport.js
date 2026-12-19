@@ -89,7 +89,7 @@
       notes: [],
       links: [],
       local: {},
-      key: (options && options.getKey) || ((id) => window.OSINTv6.getKey(id)),
+      key: __lattice_env.settingsKey(module, options),
       log: (options && options.log) || null,
       signal: options && options.signal,
       queue: [],
@@ -98,6 +98,39 @@
       probeActive: 0,
       options: options || {},
     };
+  };
+
+  // Settings > Search can switch a provider off for one module
+  // ("phone:veriphone"). A switched-off provider gets no key, so nothing is
+  // sent to it, and keyed checks report it as not checked.
+  __lattice_env.providerDisabled = function providerDisabled(ctx, id) {
+    const list = ctx && ctx.options && ctx.options.disabledProviders;
+    return Array.isArray(list) && list.includes(String(ctx.module) + ":" + id);
+  };
+  __lattice_env.settingsKey = function settingsKey(module, options) {
+    const base = (options && options.getKey) || ((id) => window.OSINTv6.getKey(id));
+    const list = options && Array.isArray(options.disabledProviders) ? options.disabledProviders : null;
+    if (!list || !list.length) return base;
+    return (id) => (list.includes(String(module) + ":" + id) ? Promise.resolve("") : base(id));
+  };
+  __lattice_env.skippedBySettings = function skippedBySettings(ctx, name) {
+    if (ctx.sources.some((x) => x && x.name === name && x.status === "not_checked")) return;
+    ctx.sources.push({
+      name,
+      status: "not_checked",
+      message: "Not checked: this provider is turned off for this module in Settings > Search. Not checked is unknown, not a negative.",
+      requestedAt: __lattice_env.stamp(),
+      completedAt: __lattice_env.stamp(),
+      data: null,
+    });
+    try {
+      ctx.options?.log?.({ name, status: "not_checked" });
+    } catch (_) {}
+  };
+  // Per-request timeout, from Settings > Search (5 to 60 s; 14 s default).
+  __lattice_env.requestTimeoutMs = function requestTimeoutMs(options) {
+    const n = Number(options && options.requestTimeoutMs);
+    return Number.isFinite(n) && n > 0 ? Math.min(60000, Math.max(5000, Math.round(n))) : 14000;
   };
 
   __lattice_env.slot = async function slot(ctx, fn) {
@@ -455,7 +488,7 @@
         return record.data;
       }
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 14000);
+      const timer = setTimeout(() => ctrl.abort(), __lattice_env.requestTimeoutMs(ctx.options));
       const cancel = () => ctrl.abort();
       ctx.signal?.addEventListener("abort", cancel, { once: true });
       try {
@@ -694,7 +727,7 @@
     return function initializeSection() {
 
 
-  __lattice_env.VERSION = "0.3.0";
+  __lattice_env.VERSION = "0.4.0";
 
   // A loopback URL is only a transport location.  The local-proxy marker is
   // the verified capability; static localhost fixtures remain browser-only.

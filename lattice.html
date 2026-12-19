@@ -271,7 +271,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li>Open the folder you extracted.</li>
 <li>Windows: double-click <code>start.bat</code>. A console window titled <b>Lattice - Local Windows server</b> opens. macOS or Linux: open a terminal in the folder and run <code>./start.sh</code> (or <code>sh start.sh</code>). On any system, <code>node launch.cjs</code> starts Lattice without the Holehe setup.</li>
 <li>The launcher checks for Node.js, then runs the Holehe setup (<code>install-holehe.bat</code> or <code>install-holehe.sh</code>). If Python is missing, it prints a warning and continues without Holehe.</li>
-<li>The console prints <code>Starting Lattice 0.3.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
+<li>The console prints <code>Starting Lattice 0.4.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
 <li>Your browser opens to that address. If it does not open, copy the address from the console or terminal into your browser.</li>
 <li>Keep the console window or terminal open while you use Lattice. Closing it stops the local server.</li>
 </ol>
@@ -942,7 +942,32 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 <section class="gd-sec" id="g-settings">
 <h2>Settings and API keys</h2>
-<p>Open Settings with the <b>Settings</b> button at the bottom of the rail. Settings has four tabs: <b>API keys</b>, <b>Network &amp; privacy</b>, <b>Appearance</b> and <b>About</b>. Use the arrow keys to move between tabs.</p>
+<p>Open Settings with the <b>Settings</b> button at the bottom of the rail. The sidebar groups the sections: <b>General</b> and <b>Appearance</b>; <b>Search</b>, <b>API keys</b> and <b>Providers</b>; <b>Data &amp; history</b>, <b>Privacy</b> and <b>About</b>. Type in <b>Search settings</b> to narrow the list, and use the arrow keys to move between sections. At 390 px the sections become a row you can scroll sideways.</p>
+<p><b>General</b> shows the version, the mode, how many keys are set and the username scan depth at a glance.</p>
+
+<h3>Search</h3>
+<p>Search controls how each lookup runs and what its result shows. Changes are saved on this device as soon as you make them and apply to the next lookup. <b>Restore defaults</b> puts every Search setting back.</p>
+<table class="gd-table">
+<thead><tr><th scope="col">Setting</th><th scope="col">Choices</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Scan depth</b> (Username)</td><td>Quick, Deep (default)</td><td>Quick checks the highest-signal sites (about 1,400) and stops. Deep shows those first, then keeps checking the rest of the catalogs in the background. Sites a quick scan skips stay unknown, not absent.</td></tr>
+<tr><td><b>Parallel site checks</b></td><td>32, 64, 96, 128 (default)</td><td>How many catalog sites are asked at once. Each site still sees at most two requests at a time.</td></tr>
+<tr><td><b>Per-site timeout</b></td><td>3, 5 (default), 8, 10 seconds</td><td>A site that does not answer in time is reported as unknown, never not found.</td></tr>
+<tr><td><b>Provider request timeout</b></td><td>8 to 60 seconds (14 default)</td><td>How long Lattice waits for each provider API before that source is marked timed out (unknown).</td></tr>
+<tr><td><b>Accounts list shows</b></td><td>Everything, Hide not found, Only hits</td><td>Which rows the username Accounts list shows. Hidden rows are still counted at the top, and the result says what was hidden.</td></tr>
+<tr><td><b>Minimum confidence</b> to list</td><td>Low (default), Medium, High</td><td>Matches below this level are left out of the Accounts list.</td></tr>
+<tr><td><b>Sources list opens on</b></td><td>All sources, Found only</td><td>The filter the Sources section of a result starts with.</td></tr>
+<tr><td><b>Include candidate leads</b> from provider responses</td><td>On (default), Off</td><td>Deep Dive: identifiers reported inside a response, such as a contact email in a bio, become candidate leads. Off leaves them out. A candidate is never treated as the same person.</td></tr>
+<tr><td><b>Run the extra pivot hop by default</b></td><td>Off (default), On</td><td>Deep Dive: the starting value of <b>Extra pivot hop</b>. You can still change it for one run.</td></tr>
+<tr><td><b>Most identifiers in the extra hop</b></td><td>1 to 10 (6 default)</td><td>The upper limit for the extra pivot hop.</td></tr>
+<tr><td><b>Providers by module</b></td><td>On or off per source</td><td>Switch a source off to skip it for one module, for example Veriphone for Phone or Holehe for Email. Skipped sources are listed as not checked, which is unknown, not a negative. Keyed providers also need a key.</td></tr>
+<tr><td><b>Export button format</b></td><td>JSON (default), Redacted JSON, CSV, Plain text, Markdown, HTML report</td><td>What <b>Export</b> in a result header downloads. Every format stays available at the bottom of the result.</td></tr>
+<tr><td><b>Save lookups to History automatically</b></td><td>One switch per module</td><td>Unticked modules are not saved to History. This applies while History saving is on.</td></tr>
+</tbody>
+</table>
+
+<h3>Veriphone</h3>
+<p>The <b>Veriphone</b> card sits at the top of <b>API keys</b>. With a key set, Phone lookups add the carrier the number range was allocated to and the line type (mobile, fixed line, VoIP, toll-free). This is numbering-plan information, not live location; it does not show the current carrier after porting or who uses the number. Paste a key (32 letters and digits, 0-9 and a-f) and click <b>Test key</b>: Lattice asks Veriphone's account endpoint, which uses no lookup credit, and shows <b>Valid</b>, <b>Invalid</b> or <b>Unknown</b>. Unknown means the test could not reach a verdict, not that the key is bad. Click <b>Save</b> to use the key.</p>
 
 <h3>API keys</h3>
 <p>Lattice works without keys. Each key you add turns on one more provider. You get keys from the providers directly. Providers may charge for requests.</p>
@@ -966,7 +991,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <tr><td>Hunter</td><td>Email deliverability verification.</td><td>Email</td><td><code>hunter.io/api-keys</code></td></tr>
 <tr><td>Abstract</td><td>Carrier and line-type validation.</td><td>Phone</td><td><code>abstractapi.com/api/phone-validation-api</code></td></tr>
 <tr><td>NumVerify / APILayer</td><td>Carrier and line-type validation.</td><td>Phone</td><td><code>numverify.com/product</code></td></tr>
-<tr><td>Veriphone</td><td>Phone validation.</td><td>Phone</td><td><code>veriphone.io</code></td></tr>
+<tr><td>Veriphone</td><td>Carrier and line type from numbering-plan data, and validity. Has its own card with <b>Test key</b>.</td><td>Phone</td><td><code>veriphone.io</code></td></tr>
 <tr><td>Shodan</td><td>Open ports, banners and host history.</td><td>IP / Domain</td><td><code>account.shodan.io</code></td></tr>
 <tr><td>AbuseIPDB</td><td>Abuse reports for an IP address.</td><td>IP / Domain</td><td><code>abuseipdb.com/account/api</code></td></tr>
 <tr><td>VirusTotal</td><td>Reputation and passive DNS.</td><td>IP / Domain</td><td><code>virustotal.com/gui/my-apikey</code></td></tr>
@@ -990,9 +1015,9 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <h3>Test Digital Footprint</h3>
 <p><b>Test with current target</b> sends the target in the current Username, Email or Phone form to Digital Footprint and reports how many platforms were checked. It is a real lookup and may use credits. Lattice asks you to confirm first.</p>
 
-<h3>Network &amp; privacy</h3>
+<h3>General and Providers</h3>
 <ul>
-<li><b>Run configured provider checks by default</b>: when on, providers with a key are queried on supported lookups.</li>
+<li><b>Run configured provider checks by default</b> (General): when on, providers with a key are queried on supported lookups.</li>
 <li><b>Open History settings</b>: opens History. Retention and coordinate settings are in the <b>History storage</b> panel. See <a href="#g-history">History and pins</a>.</li>
 </ul>
 
@@ -1010,7 +1035,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <h2>Exporting</h2>
 
 <h3>Export a result</h3>
-<p>The buttons at the bottom of a result export that result. <b>Export</b> in the result header downloads JSON.</p>
+<p>The buttons at the bottom of a result export that result. <b>Export</b> in the result header downloads JSON, or the format chosen in <b>Settings</b> &gt; <b>Search</b> &gt; <b>Export button format</b>.</p>
 <table class="gd-table">
 <thead><tr><th scope="col">Button</th><th scope="col">File</th><th scope="col">Contents</th></tr></thead>
 <tbody>
@@ -1315,17 +1340,33 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   <footer class="foot"><span>Lattice <span class="foot-dot">·</span> Research workspace</span><span class="workbench-foot-links"><a href="#privacy">Privacy policy</a><a href="#terms">Terms of service</a><a href="mailto:latticetechsupport@gmail.com">Contact</a></span></footer></div></main>
 </div>
 <dialog id="settings-dialog" class="settings-panel st" aria-labelledby="settings-title"><form id="settings-form">
-<div class="dialog-header st-header"><h2 id="settings-title">Settings</h2><button type="button" class="close" id="settings-close" aria-label="Close settings">×</button></div>
+<div class="dialog-header st-header"><h2 id="settings-title">Settings</h2><span class="st-saved" id="settings-saved" role="status" aria-live="polite"></span><button type="button" class="close" id="settings-close" aria-label="Close settings">×</button></div>
 <div class="settings-shell">
+<aside class="st-side">
+<label class="st-find"><span class="sr-only">Find a setting</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg><input type="search" id="settings-find" placeholder="Search settings" autocomplete="off" aria-label="Find a setting"></label>
 <nav class="settings-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings sections">
-<button type="button" role="tab" id="settings-tab-general" aria-controls="settings-pane-general" aria-selected="false" data-settings-tab="general" class="st-tab st-tab-general" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6"/></svg></span><span class="st-tab-label">General</span></button><button type="button" role="tab" id="settings-tab-appearance" aria-controls="settings-pane-appearance" aria-selected="false" data-settings-tab="appearance" class="st-tab st-tab-appearance" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none"/></svg></span><span class="st-tab-label">Appearance</span></button><button type="button" role="tab" id="settings-tab-keys" aria-controls="settings-pane-keys" aria-selected="true" data-settings-tab="keys" class="st-tab st-tab-keys"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.2"/></svg></span><span class="st-tab-label">API keys</span> <span id="byok-count" class="settings-tab-count">0</span></button><button type="button" role="tab" id="settings-tab-network" aria-controls="settings-pane-network" aria-selected="false" data-settings-tab="network" class="st-tab st-tab-network" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="17.5" r="2"/><path d="M8 7h8M7 8.8l4 7M17 8.8l-4 7"/></svg></span><span class="st-tab-label">Providers</span></button><button type="button" role="tab" id="settings-tab-data" aria-controls="settings-pane-data" aria-selected="false" data-settings-tab="data" class="st-tab st-tab-data" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"/><path d="M5.5 6.5v11c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-11M5.5 12c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/></svg></span><span class="st-tab-label">Data &amp; history</span></button><button type="button" role="tab" id="settings-tab-privacy" aria-controls="settings-pane-privacy" aria-selected="false" data-settings-tab="privacy" class="st-tab st-tab-privacy" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5 18.5 6v5c0 4.2-2.7 7.6-6.5 9.3C8.2 18.6 5.5 15.2 5.5 11V6z"/><path d="m9.3 11.8 1.9 1.9 3.6-3.8"/></svg></span><span class="st-tab-label">Privacy</span></button><button type="button" role="tab" id="settings-tab-about" aria-controls="settings-pane-about" aria-selected="false" data-settings-tab="about" class="st-tab st-tab-about" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 7.9v.1"/></svg></span><span class="st-tab-label">About</span></button>
+<p class="st-side-label" aria-hidden="true">Workspace</p>
+<button type="button" role="tab" id="settings-tab-general" aria-controls="settings-pane-general" aria-selected="false" data-settings-tab="general" data-keywords="general mode version keyed provider checks default network command palette shortcut" class="st-tab st-tab-general" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6"/></svg></span><span class="st-tab-label">General</span></button>
+<button type="button" role="tab" id="settings-tab-appearance" aria-controls="settings-pane-appearance" aria-selected="false" data-settings-tab="appearance" data-keywords="appearance theme light dark density compact comfortable" class="st-tab st-tab-appearance" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none"/></svg></span><span class="st-tab-label">Appearance</span></button>
+<p class="st-side-label" aria-hidden="true">Lookups</p>
+<button type="button" role="tab" id="settings-tab-search" aria-controls="settings-pane-search" aria-selected="false" data-settings-tab="search" data-keywords="search scan username quick deep tier concurrency parallel timeout request results filter not found hits confidence candidate leads pivot hop deep dive export format history auto-save providers modules veriphone holehe maigret sherlock whatsmyname" class="st-tab st-tab-search" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="st-tab-label">Search</span></button>
+<button type="button" role="tab" id="settings-tab-keys" aria-controls="settings-pane-keys" aria-selected="true" data-settings-tab="keys" data-keywords="api keys key store remember veriphone phone carrier line type hibp intelbase github hunter abstract numverify shodan abuseipdb virustotal securitytrails etherscan nvidia import export" class="st-tab st-tab-keys"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.2"/></svg></span><span class="st-tab-label">API keys</span> <span id="byok-count" class="settings-tab-count">0</span></button>
+<button type="button" role="tab" id="settings-tab-network" aria-controls="settings-pane-network" aria-selected="false" data-settings-tab="network" data-keywords="providers keyed services test digital footprint" class="st-tab st-tab-network" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="17.5" r="2"/><path d="M8 7h8M7 8.8l4 7M17 8.8l-4 7"/></svg></span><span class="st-tab-label">Providers</span></button>
+<p class="st-side-label" aria-hidden="true">Data</p>
+<button type="button" role="tab" id="settings-tab-data" aria-controls="settings-pane-data" aria-selected="false" data-settings-tab="data" data-keywords="data history retention stored state.json exports delete" class="st-tab st-tab-data" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"/><path d="M5.5 6.5v11c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-11M5.5 12c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/></svg></span><span class="st-tab-label">Data &amp; history</span></button>
+<button type="button" role="tab" id="settings-tab-privacy" aria-controls="settings-pane-privacy" aria-selected="false" data-settings-tab="privacy" data-keywords="privacy telemetry breach metadata ai summary" class="st-tab st-tab-privacy" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5 18.5 6v5c0 4.2-2.7 7.6-6.5 9.3C8.2 18.6 5.5 15.2 5.5 11V6z"/><path d="m9.3 11.8 1.9 1.9 3.6-3.8"/></svg></span><span class="st-tab-label">Privacy</span></button>
+<button type="button" role="tab" id="settings-tab-about" aria-controls="settings-pane-about" aria-selected="false" data-settings-tab="about" data-keywords="about version license terms contact" class="st-tab st-tab-about" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 7.9v.1"/></svg></span><span class="st-tab-label">About</span></button>
+<p class="st-find-empty" id="settings-find-empty" hidden>No matching settings</p>
 </nav>
+</aside>
 <div class="settings-panes">
 <section class="settings-pane" id="settings-pane-general" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-pane="general" hidden>
 <header class="st-pane-head"><h3>General</h3><p>How lookups run in this workspace.</p></header>
+<div class="st-overview" id="settings-overview"></div>
 <h4 class="st-group-title">Lookups</h4>
 <div class="st-group"><label class="st-row settings-switch" for="settings-keyed-default"><span class="st-row-text"><b>Run configured provider checks by default</b><small>When on, providers you added a key for are queried on the modules they support. You can still switch this off for a single lookup in the Workbench. Providers may log identifiers and charge per request.</small></span><input type="checkbox" id="settings-keyed-default" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
 <div class="st-row"><span class="st-row-text"><b>Network</b><small>Every lookup contacts the providers listed for its module. Lattice has no offline-only mode.</small></span><span class="st-value">Online</span></div>
+<button type="button" class="st-row st-link st-row-button" data-settings-goto="search"><span class="st-row-text"><b>Search behaviour</b><small>Scan depth, timeouts, result filters, Deep Dive pivots and which providers each module uses.</small></span><span class="st-chev" aria-hidden="true">›</span></button>
 </div>
 <h4 class="st-group-title">This workspace</h4>
 <div class="st-group" id="settings-general-facts"></div>
@@ -1337,14 +1378,58 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <h4 class="st-group-title">Density</h4>
 <div class="st-group"><div class="st-row"><span class="st-row-text"><b>Layout density</b><small>Compact fits more rows on screen.</small></span><div class="settings-radio st-seg" role="radiogroup" aria-label="Density"><label><input type="radio" name="settings-density" value="comfortable"><span>Comfortable</span></label><label><input type="radio" name="settings-density" value="compact"><span>Compact</span></label></div></div></div>
 </section>
+<section class="settings-pane" id="settings-pane-search" role="tabpanel" aria-labelledby="settings-tab-search" data-settings-pane="search" hidden>
+<header class="st-pane-head st-pane-head-row"><div><h3>Search</h3><p>How each lookup runs and what its result shows. Changes apply to the next lookup and are saved on this device.</p></div><button type="button" class="secondary st-small-btn" id="search-reset">Restore defaults</button></header>
+<h4 class="st-group-title">Username scans</h4>
+<div class="st-group">
+<div class="st-row st-row-wrap"><span class="st-row-text"><b>Scan depth</b><small>Quick checks the highest-signal sites (about 1,400) and stops. Deep shows the quick results first, then keeps checking the rest of the catalogs in the background. Sites a quick scan skips stay unknown, not absent.</small></span><div class="settings-radio st-seg" role="radiogroup" aria-label="Username scan depth"><label><input type="radio" name="search-usernameTier" value="quick"><span>Quick</span></label><label><input type="radio" name="search-usernameTier" value="deep"><span>Deep</span></label></div></div>
+<label class="st-row" for="search-usernameConcurrency"><span class="st-row-text"><b>Parallel site checks</b><small>How many catalog sites are asked at once. Each site still sees at most two requests at a time.</small></span><select class="st-select" id="search-usernameConcurrency" data-search-pref="usernameConcurrency"><option value="32">32</option><option value="64">64</option><option value="96">96</option><option value="128">128 (default)</option></select></label>
+<label class="st-row" for="search-usernameTimeoutMs"><span class="st-row-text"><b>Per-site timeout</b><small>A site that does not answer in time is reported as unknown, never not found.</small></span><select class="st-select" id="search-usernameTimeoutMs" data-search-pref="usernameTimeoutMs"><option value="3000">3 seconds</option><option value="5000">5 seconds (default)</option><option value="8000">8 seconds</option><option value="10000">10 seconds</option></select></label>
+</div>
+<h4 class="st-group-title">Requests</h4>
+<div class="st-group">
+<label class="st-row" for="search-requestTimeoutMs"><span class="st-row-text"><b>Provider request timeout</b><small>How long Lattice waits for each provider API before it marks that source as timed out (unknown).</small></span><select class="st-select" id="search-requestTimeoutMs" data-search-pref="requestTimeoutMs"><option value="8000">8 seconds</option><option value="14000">14 seconds (default)</option><option value="20000">20 seconds</option><option value="30000">30 seconds</option><option value="45000">45 seconds</option><option value="60000">60 seconds</option></select></label>
+</div>
+<h4 class="st-group-title">Results</h4>
+<div class="st-group">
+<label class="st-row" for="search-resultView"><span class="st-row-text"><b>Accounts list shows</b><small>Hidden rows are still counted at the top of the result. Hidden is not absent.</small></span><select class="st-select" id="search-resultView" data-search-pref="resultView"><option value="all">Everything</option><option value="hide-not-found">Hide not found</option><option value="hits-only">Only hits</option></select></label>
+<div class="st-row st-row-wrap"><span class="st-row-text"><b>Minimum confidence to list</b><small>Matches below this level are left out of the Accounts list. Low means an HTTP status or redirect only.</small></span><div class="settings-radio st-seg" role="radiogroup" aria-label="Minimum confidence"><label><input type="radio" name="search-minConfidence" value="low"><span>Low</span></label><label><input type="radio" name="search-minConfidence" value="medium"><span>Medium</span></label><label><input type="radio" name="search-minConfidence" value="high"><span>High</span></label></div></div>
+<label class="st-row" for="search-sourceFilter"><span class="st-row-text"><b>Sources list opens on</b><small>The filter the Sources section starts with. You can change it on every result.</small></span><select class="st-select" id="search-sourceFilter" data-search-pref="sourceFilter"><option value="all">All sources</option><option value="data">Found only</option></select></label>
+</div>
+<h4 class="st-group-title">Deep Dive</h4>
+<div class="st-group">
+<label class="st-row settings-switch" for="search-candidateLeads"><span class="st-row-text"><b>Include candidate leads from provider responses</b><small>Emails, handles, domains and IPs reported inside a response (a contact email in a bio) become candidate leads to check. They are never treated as the same person.</small></span><input type="checkbox" id="search-candidateLeads" role="switch" data-search-pref="candidateLeads"><span class="switch-track" aria-hidden="true"></span></label>
+<label class="st-row settings-switch" for="search-pivotHop"><span class="st-row-text"><b>Run the extra pivot hop by default</b><small>After the last round, check discoveries the round limit left unchecked. You can still change it for one run in the Deep Dive options.</small></span><input type="checkbox" id="search-pivotHop" role="switch" data-search-pref="pivotHop"><span class="switch-track" aria-hidden="true"></span></label>
+<label class="st-row" for="search-pivotHopCap"><span class="st-row-text"><b>Most identifiers in the extra hop</b><small>An upper limit, from 1 to 10.</small></span><select class="st-select" id="search-pivotHopCap" data-search-pref="pivotHopCap"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6 (default)</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
+</div>
+<h4 class="st-group-title">Providers by module</h4>
+<p class="st-group-help">Switch a source off to skip it for that module. Skipped sources are listed as not checked. Keyed providers also need a key under API keys.</p>
+<div class="st-modules" id="search-providers"></div>
+<h4 class="st-group-title">Export and History</h4>
+<div class="st-group">
+<label class="st-row" for="search-exportFormat"><span class="st-row-text"><b>Export button format</b><small>What the Export button in a result header downloads. Every format stays available at the bottom of the result.</small></span><select class="st-select" id="search-exportFormat" data-search-pref="exportFormat"><option value="json">JSON</option><option value="redacted">Redacted JSON</option><option value="csv">CSV</option><option value="txt">Plain text</option><option value="md">Markdown</option><option value="html">HTML report</option></select></label>
+<div class="st-row st-row-wrap"><span class="st-row-text"><b>Save lookups to History automatically</b><small id="search-history-help">Applies while History saving is on. Unticked modules are not saved.</small></span><div class="st-chips" id="search-history" role="group" aria-label="Modules saved to History"></div></div>
+</div>
+</section>
 <section class="settings-pane" id="settings-pane-keys" role="tabpanel" aria-labelledby="settings-tab-keys" data-settings-pane="keys">
 <header class="st-pane-head byok-intro"><h3>API keys</h3><p id="settings-notice"></p></header>
+<h4 class="st-group-title">Phone intelligence</h4>
+<section class="st-feature" id="veriphone-card" aria-labelledby="veriphone-title">
+<div class="st-feature-head"><span class="st-feature-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 18h3"/></svg></span><div class="st-feature-title"><h5 id="veriphone-title">Veriphone</h5><p>Phone validation with carrier and line type</p></div><span class="st-pill" id="veriphone-state" data-state="unset">Not set</span></div>
+<ul class="st-feature-facts">
+<li><b>Adds</b> the carrier the number range was allocated to, the line type (mobile, fixed line, VoIP, toll-free) and validity to Phone lookups.</li>
+<li><b>Numbering-plan information</b>, not live location. It does not show the current carrier after porting or who uses the number.</li>
+<li><b>Free plan</b> available. Each phone lookup uses one Veriphone credit; testing the key uses none.</li>
+</ul>
+<div class="st-feature-key" id="veriphone-key-slot"></div>
+<div class="st-feature-actions"><button type="button" class="secondary st-small-btn" id="veriphone-test">Test key</button><a class="byok-link" href="https://veriphone.io" target="_blank" rel="noopener noreferrer">Get a key at veriphone.io</a><span class="st-test-result" id="veriphone-test-status" role="status" aria-live="polite"></span></div>
+</section>
 <h4 class="st-group-title">Key storage</h4>
 <div class="st-group">
 <div class="st-row"><span class="st-row-text"><b>Key store</b><small id="settings-keystore-help">Where remembered keys are kept.</small></span><span class="st-value st-keystore" id="settings-keystore" data-state="memory">Memory only</span></div>
 <label class="st-row remember-keys settings-switch" for="remember-keys"><span class="st-row-text"><b>Remember keys on this device</b><small>Off: keys live in memory and are gone when you close Lattice. On: they are saved in the key store above until you remove them. Keys are never put in exports, History or the package.</small></span><input type="checkbox" id="remember-keys" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
 </div>
-<h4 class="st-group-title">Providers</h4>
+<h4 class="st-group-title">All providers</h4>
 <div class="byok-toolbar"><input type="search" id="byok-filter" placeholder="Filter providers" aria-label="Filter providers" autocomplete="off"><select id="byok-show" aria-label="Show providers"><option value="all">All providers</option><option value="set">Keys set</option><option value="unset">Keys not set</option></select><span id="byok-summary" class="byok-summary" role="status" aria-live="polite"></span></div>
 <div class="key-list" id="key-list"></div>
 <details class="byok-transfer st-group st-pad"><summary>Import or export a key file</summary><p>Move keys between machines with a JSON file of the form {"hibp": "…", "shodan": "…"}. Exported files contain keys in plain text; store them like a password.</p><div class="byok-transfer-row"><label class="secondary byok-file">Import file<input type="file" id="byok-import" accept=".json,application/json" class="sr-only"></label><button type="button" class="secondary" id="byok-export">Export key file</button><span id="byok-transfer-status" role="status" aria-live="polite"></span></div></details>
@@ -1360,7 +1445,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <header class="st-pane-head"><h3>Data &amp; history</h3><p>Everything Lattice saves stays on this device.</p></header>
 <h4 class="st-group-title">History</h4>
 <div class="st-group" id="settings-history-facts"></div>
-<div class="st-actions"><button type="button" class="secondary" id="settings-open-history">Open History settings</button><small>Retention (this session, 30 days, until deleted), detail saving and coordinate handling are set in History.</small></div>
+<div class="st-actions"><button type="button" class="secondary" id="settings-open-history">Open History settings</button><small>Retention (this session, 30 days, until deleted), detail saving and coordinate handling are set in History. Which modules are saved is under Search.</small></div>
 <h4 class="st-group-title">Stored on this device</h4>
 <div class="st-group">
 <div class="st-row"><span class="st-row-text"><b>History, cases, pins and settings</b><small>Kept in <code>state.json</code> in the Lattice data folder: <code>%LOCALAPPDATA%\Lattice</code> on Windows, <code>~/.local/share/Lattice</code> on macOS and Linux. Session-only history stays in this browser tab.</small></span></div>
@@ -1394,7 +1479,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div class="dialog-actions"><button type="button" class="secondary" id="settings-clear">Remove all keys</button><button type="submit" class="primary">Save</button></div>
 <p class="dialog-foot">Keys stay in memory unless you turn on Remember keys on this device.</p>
 </form></dialog>
-<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
+<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
 <script src="frontend/landing/landing.js"></script><script src="frontend/landing/hero-lattice.js"></script><script src="frontend/landing/hero-graph.js" defer></script><script src="frontend/catalog/username-catalog.js"></script><script src="frontend/vendor/exifr.js"></script><script src="frontend/vendor/libphonenumber.js"></script><script src="frontend/loader.js"></script><script src="frontend/graph/entity-graph.js"></script>
 <script src="frontend/engine/phone-numbering.js"></script>
 <script src="frontend/engine/core-transport.js"></script>
@@ -1415,6 +1500,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script src="frontend/workbench/history.js"></script>
 <script src="frontend/workbench/navigation.js"></script>
 <script src="frontend/workbench/settings.js"></script>
+<script src="frontend/workbench/search-settings.js"></script>
 <script src="frontend/workbench/lookup.js"></script>
 <script src="frontend/workbench/result-renderer.js"></script>
 <script src="frontend/workbench/result-layout.js"></script>

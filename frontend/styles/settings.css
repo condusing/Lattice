@@ -5,7 +5,7 @@
 
 html[data-lattice-theme] #settings-dialog.settings-panel {
   --st-bg: var(--canvas); --st-group: var(--surface); --st-side: rgba(0,0,0,0.035); --st-line: var(--hairline);
-  width: min(900px, calc(100vw - 32px)); height: min(680px, calc(100vh - 32px)); max-height: none;
+  width: min(1060px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); max-height: none;
   padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--st-bg);
   box-shadow: 0 0 0 0.5px rgba(0,0,0,0.18), var(--sh-overlay);
 }
@@ -22,8 +22,18 @@ html[data-lattice-theme] #settings-dialog.settings-panel .st-header .close { min
 html[data-lattice-theme] #settings-dialog.settings-panel .st-header .close:hover { background: var(--track); color: var(--text); }
 
 /* Sidebar */
-html[data-lattice-theme] #settings-dialog .settings-shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); flex: 1; min-height: 0; }
-html[data-lattice-theme] #settings-dialog .settings-tabs { display: flex; flex-direction: column; gap: 1px; padding: 12px 10px; border-right: 1px solid var(--st-line); background: linear-gradient(var(--st-side), var(--st-side)), var(--surface); overflow-y: auto; }
+html[data-lattice-theme] #settings-dialog .settings-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); flex: 1; min-height: 0; }
+html[data-lattice-theme] #settings-dialog .st-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--st-line); background: linear-gradient(var(--st-side), var(--st-side)), var(--surface); }
+html[data-lattice-theme] #settings-dialog .settings-tabs { display: flex; flex-direction: column; gap: 1px; padding: 4px 10px 12px; overflow-y: auto; flex: 1; min-height: 0; }
+html[data-lattice-theme] #settings-dialog .st-find { position: relative; display: block; margin: 12px 10px 6px; }
+html[data-lattice-theme] #settings-dialog .st-find svg { position: absolute; left: 9px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); fill: none; stroke: var(--text-3); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+html[data-lattice-theme] #settings-dialog .st-find input { width: 100%; height: 30px; margin: 0; padding: 0 10px 0 29px; border: 0; border-radius: 8px; background: var(--fill); box-shadow: none; color: var(--text); font: 13px var(--sans); }
+html[data-lattice-theme] #settings-dialog .st-find input::placeholder { color: var(--text-3); }
+html[data-lattice-theme] #settings-dialog .st-find input:focus { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 1px var(--accent); background: var(--surface); }
+html[data-lattice-theme] #settings-dialog .st-side-label { margin: 12px 8px 4px; font: 600 11px var(--sans); letter-spacing: 0.02em; color: var(--text-3); }
+html[data-lattice-theme] #settings-dialog .st-side-label:first-child { margin-top: 6px; }
+html[data-lattice-theme] #settings-dialog .st-find-empty { margin: 10px 8px; color: var(--text-3); font-size: 12.5px; }
+html[data-lattice-theme] #settings-dialog .st-tab[hidden], html[data-lattice-theme] #settings-dialog .st-side-label[hidden] { display: none; }
 html[data-lattice-theme] #settings-dialog .st-tab { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font: 500 13px var(--sans); text-align: left; cursor: pointer; }
 html[data-lattice-theme] #settings-dialog .st-tab:hover { background: var(--fill); }
 html[data-lattice-theme] #settings-dialog .st-tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
@@ -40,13 +50,14 @@ html[data-lattice-theme] #settings-dialog .st-tab-network { --ico: #af52de; }
 html[data-lattice-theme] #settings-dialog .st-tab-data { --ico: #007aff; }
 html[data-lattice-theme] #settings-dialog .st-tab-privacy { --ico: #5856d6; }
 html[data-lattice-theme] #settings-dialog .st-tab-about { --ico: #8e8e93; }
+html[data-lattice-theme] #settings-dialog .st-tab-search { --ico: #ff375f; }
 html[data-lattice-theme] #settings-dialog .settings-tab-count { margin-left: auto; min-width: 20px; padding: 2px 6px; border: 0; border-radius: 999px; background: var(--fill); color: var(--text-2); font: 600 11px/1.2 var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
 html[data-lattice-theme] #settings-dialog .st-tab .settings-tab-count { color: var(--text-2) !important; font-size: 11px !important; }
 html[data-lattice-theme] #settings-dialog .st-tab[aria-selected="true"] .settings-tab-count { background: rgba(255,255,255,0.24); color: #fff !important; }
 
 /* Content */
-html[data-lattice-theme] #settings-dialog .settings-panes { overflow-y: auto; min-height: 0; padding: 22px 28px 26px; background: var(--st-bg); scrollbar-width: thin; }
-html[data-lattice-theme] #settings-dialog .settings-pane { max-width: 620px; margin: 0 auto; }
+html[data-lattice-theme] #settings-dialog .settings-panes { overflow-y: auto; min-height: 0; padding: 24px 32px 32px; background: var(--st-bg); scrollbar-width: thin; }
+html[data-lattice-theme] #settings-dialog .settings-pane { max-width: 700px; margin: 0 auto; }
 html[data-lattice-theme] #settings-dialog .st-pane-head { margin: 0 0 6px; }
 html[data-lattice-theme] #settings-dialog .st-pane-head h3 { margin: 0 0 4px; font: 700 20px/1.2 var(--sans); letter-spacing: -0.02em; color: var(--text); }
 html[data-lattice-theme] #settings-dialog .st-pane-head p { margin: 0; max-width: none; color: var(--text-2); font-size: 13px; line-height: 1.5; }
@@ -64,7 +75,6 @@ html[data-lattice-theme] #settings-dialog .st-row-text small { display: block; m
 html[data-lattice-theme] #settings-dialog .st-row-text code { font: 11.5px var(--mono); background: var(--fill); padding: 0 4px; border-radius: 4px; overflow-wrap: anywhere; }
 html[data-lattice-theme] #settings-dialog .st-value { flex: none; max-width: 45%; color: var(--text-2); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
 html[data-lattice-theme] #settings-dialog .st-value[data-state="set"], html[data-lattice-theme] #settings-dialog .st-value[data-state="os"], html[data-lattice-theme] #settings-dialog .st-value[data-state="on"] { color: var(--text); font-weight: 500; }
-html[data-lattice-theme] #settings-dialog .st-value[data-state="set"]::before, html[data-lattice-theme] #settings-dialog .st-value[data-state="os"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--positive); vertical-align: 1px; }
 html[data-lattice-theme] #settings-dialog .st-value[data-state="file"], html[data-lattice-theme] #settings-dialog .st-value[data-state="browser"] { color: var(--warning); font-weight: 500; }
 html[data-lattice-theme] #settings-dialog .st-link { cursor: pointer; }
 html[data-lattice-theme] #settings-dialog .st-link:hover { background: var(--fill); }
@@ -166,7 +176,11 @@ html[data-lattice-theme] #settings-dialog .dialog-foot { display: none; }
 @media (max-width: 720px) {
   html[data-lattice-theme] #settings-dialog.settings-panel { width: calc(100vw - 16px); height: calc(100dvh - 16px); border-radius: 14px; }
   html[data-lattice-theme] #settings-dialog .settings-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  html[data-lattice-theme] #settings-dialog .settings-tabs { flex-direction: row; gap: 4px; padding: 8px 10px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--st-line); scrollbar-width: none; }
+  html[data-lattice-theme] #settings-dialog .st-side { border-right: 0; border-bottom: 1px solid var(--st-line); }
+  html[data-lattice-theme] #settings-dialog .st-find { margin: 8px 10px 0; }
+  html[data-lattice-theme] #settings-dialog .st-side-label { display: none; }
+  html[data-lattice-theme] #settings-dialog .st-find-empty { margin: 4px 6px; white-space: nowrap; }
+  html[data-lattice-theme] #settings-dialog .settings-tabs { flex: none; flex-direction: row; gap: 4px; padding: 8px 10px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   html[data-lattice-theme] #settings-dialog .settings-tabs::-webkit-scrollbar { display: none; }
   html[data-lattice-theme] #settings-dialog .st-tab { width: auto; flex: none; min-height: 32px; padding: 4px 10px 4px 5px; border-radius: 999px; }
   html[data-lattice-theme] #settings-dialog .st-tab-label { overflow: visible; }
@@ -184,3 +198,82 @@ html[data-lattice-theme] #settings-dialog .dialog-actions button { white-space: 
 @media (max-width: 520px) { #settings-dialog .dialog-actions #settings-clear { flex: 0 0 auto; } }
 /* Bold words inside a row's description stay inline */
 html[data-lattice-theme] #settings-dialog .st-row-text small b, html[data-lattice-theme] #settings-dialog .st-row-text small strong { display: inline; font: inherit; font-weight: 600; color: inherit; margin: 0; }
+
+/* Header save status */
+html[data-lattice-theme] #settings-dialog .st-saved { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-3); font: 500 12px var(--sans); }
+
+/* Pane heads, help text, small buttons */
+html[data-lattice-theme] #settings-dialog .st-pane-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+html[data-lattice-theme] #settings-dialog .st-small-btn { flex: none; min-height: 28px; height: 28px; padding: 0 12px; border-radius: 7px; font-size: 12.5px; white-space: nowrap; }
+html[data-lattice-theme] #settings-dialog .st-group-help { margin: -2px 2px 8px; max-width: none; color: var(--text-3); font-size: 12px; line-height: 1.45; }
+
+/* Rows with a control on the right */
+html[data-lattice-theme] #settings-dialog .st-row-button { width: 100%; text-align: left; font: inherit; cursor: pointer; border-radius: 0; }
+html[data-lattice-theme] #settings-dialog label.st-row:not(.settings-switch) { cursor: default; }
+html[data-lattice-theme] #settings-dialog .st-select { flex: none; width: 196px; max-width: 48%; height: 30px; margin: 0; padding: 0 28px 0 10px; border: 0; border-radius: 7px; background-color: var(--fill); box-shadow: none; color: var(--text); font: 500 13px var(--sans); cursor: pointer; }
+html[data-lattice-theme] #settings-dialog .st-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+html[data-lattice-theme] #settings-dialog .st-row-wrap { flex-wrap: wrap; }
+html[data-lattice-theme] #settings-dialog .st-row-wrap .st-row-text { flex: 1 1 260px; }
+
+/* General overview */
+html[data-lattice-theme] #settings-dialog .st-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 0; }
+html[data-lattice-theme] #settings-dialog .st-overview:empty { display: none; }
+html[data-lattice-theme] #settings-dialog .st-tile { padding: 12px 14px; border-radius: 10px; background: var(--st-group); box-shadow: 0 0 0 0.5px var(--border-strong), 0 1px 2px rgba(0,0,0,0.03); min-width: 0; }
+html[data-lattice-theme] #settings-dialog .st-tile small { display: block; color: var(--text-3); font: 500 11.5px var(--sans); }
+html[data-lattice-theme] #settings-dialog .st-tile b { display: block; margin-top: 4px; color: var(--text); font: 600 15px/1.25 var(--sans); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+
+/* Featured provider card (Veriphone) */
+html[data-lattice-theme] #settings-dialog .st-feature { margin: 0; padding: 16px; border-radius: 12px; background: var(--st-group); box-shadow: 0 0 0 0.5px var(--border-strong), 0 1px 3px rgba(0,0,0,0.04); }
+html[data-lattice-theme] #settings-dialog .st-feature-head { display: flex; align-items: center; gap: 12px; }
+html[data-lattice-theme] #settings-dialog .st-feature-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #0a84ff; color: #fff; }
+html[data-lattice-theme="dark"] #settings-dialog .st-feature-ico { background: #3a3a3c; }
+html[data-lattice-theme] #settings-dialog .st-feature-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-lattice-theme] #settings-dialog .st-feature-title { flex: 1; min-width: 0; }
+html[data-lattice-theme] #settings-dialog .st-feature-title h5 { margin: 0; font: 600 15px/1.2 var(--sans); color: var(--text); letter-spacing: -0.01em; }
+html[data-lattice-theme] #settings-dialog .st-feature-title p { margin: 2px 0 0; max-width: none; color: var(--text-2); font-size: 12.5px; }
+html[data-lattice-theme] #settings-dialog .st-pill { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--fill); color: var(--text-2); font: 600 11.5px/1.3 var(--sans); white-space: nowrap; }
+html[data-lattice-theme] #settings-dialog .st-pill[data-state="set"] { background: var(--positive-soft); color: var(--positive); }
+html[data-lattice-theme] #settings-dialog .st-pill[data-state="pending"] { background: var(--accent-soft); color: var(--accent); }
+html[data-lattice-theme] #settings-dialog .st-pill[data-state="warn"] { background: var(--warning-soft); color: var(--warning); }
+html[data-lattice-theme] #settings-dialog .st-feature-facts { margin: 12px 0 12px; padding: 0; list-style: none; display: grid; gap: 6px; }
+html[data-lattice-theme] #settings-dialog .st-feature-facts li { margin: 0; padding: 0 0 0 14px; position: relative; color: var(--text-2); font-size: 12.5px; line-height: 1.45; max-width: none; }
+html[data-lattice-theme] #settings-dialog .st-feature-facts li::before { content: "–"; position: absolute; left: 0; color: var(--text-3); }
+html[data-lattice-theme] #settings-dialog .st-feature-facts b { color: var(--text); font-weight: 600; }
+html[data-lattice-theme] #settings-dialog .st-feature-key .byok-row { padding: 0; background: transparent; box-shadow: none; border-radius: 0; }
+html[data-lattice-theme] #settings-dialog .st-feature-key .byok-row::before { display: none; }
+html[data-lattice-theme] #settings-dialog .st-feature-key .byok-head, html[data-lattice-theme] #settings-dialog .st-feature-key .byok-meta, html[data-lattice-theme] #settings-dialog .st-feature-key .byok-link { display: none; }
+html[data-lattice-theme] #settings-dialog .st-feature-key .byok-line { display: flex; gap: 6px; align-items: center; }
+html[data-lattice-theme] #settings-dialog .st-feature-key .byok-line input { flex: 1; min-width: 0; font-family: var(--mono); }
+html[data-lattice-theme] #settings-dialog .st-feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; }
+html[data-lattice-theme] #settings-dialog .st-test-result { flex: 1 1 100%; color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
+html[data-lattice-theme] #settings-dialog .st-test-result:empty { display: none; }
+html[data-lattice-theme] #settings-dialog .st-test-result[data-state="valid"] { color: var(--positive); }
+html[data-lattice-theme] #settings-dialog .st-test-result[data-state="invalid"] { color: var(--error); }
+
+/* Providers by module */
+html[data-lattice-theme] #settings-dialog .st-modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+html[data-lattice-theme] #settings-dialog .st-module { min-width: 0; }
+html[data-lattice-theme] #settings-dialog .st-module-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; }
+html[data-lattice-theme] #settings-dialog .st-module-head b { font: 600 12.5px var(--sans); color: var(--text); }
+html[data-lattice-theme] #settings-dialog .st-module-head small { color: var(--text-3); font-size: 11.5px; }
+html[data-lattice-theme] #settings-dialog .st-module .st-row { min-height: 40px; padding: 8px 12px; }
+html[data-lattice-theme] #settings-dialog .st-module .st-row + .st-row::before { left: 12px; }
+
+/* Module chips (History) */
+html[data-lattice-theme] #settings-dialog .st-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
+html[data-lattice-theme] #settings-dialog .st-chip { position: relative; cursor: pointer; }
+html[data-lattice-theme] #settings-dialog .st-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+html[data-lattice-theme] #settings-dialog .st-chip span { display: block; padding: 5px 11px; border-radius: 999px; background: var(--fill); color: var(--text-2); font: 500 12.5px var(--sans); box-shadow: inset 0 0 0 0.5px var(--border-strong); }
+html[data-lattice-theme] #settings-dialog .st-chip input:checked + span { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+html[data-lattice-theme] #settings-dialog .st-chip input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  html[data-lattice-theme] #settings-dialog .st-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-lattice-theme] #settings-dialog .st-modules { grid-template-columns: minmax(0, 1fr); }
+  html[data-lattice-theme] #settings-dialog label.st-row:has(.st-select) { flex-wrap: wrap; row-gap: 8px; }
+  html[data-lattice-theme] #settings-dialog label.st-row:has(.st-select) .st-row-text { flex: 1 1 100%; }
+  html[data-lattice-theme] #settings-dialog .st-select { width: 100%; max-width: 100%; }
+  html[data-lattice-theme] #settings-dialog .st-pane-head-row { flex-direction: column; gap: 10px; }
+  html[data-lattice-theme] #settings-dialog .st-saved { left: 12px; }
+  html[data-lattice-theme] #settings-dialog .st-feature { padding: 14px; }
+}

@@ -1,0 +1,172 @@
+'use strict';
+// Settings > Search and the Veriphone card in a real browser against the real
+// local server (temporary data folder). Every request that would leave the
+// machine is blocked or answered by a fixture; identifiers are synthetic.
+const test = require('node:test'), assert = require('node:assert/strict'), { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), net = require('node:net'), { spawn } = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+let browser, child, base, dataDir;
+const UPSTREAM = /^\/(proxy|probe|probe-page|integrated-probe|wmn-probe|lookup\/email|rdap-domain|ftc-check|platform-footprint|holehe-check|nvidia-summary|exiftool|username-scan)$/;
+const VP_KEY = '0123456789abcdef0123456789abcdef';
+
+test.before(async () => {
+  const s = net.createServer(); await new Promise((r) => s.listen(0, '127.0.0.1', r)); const port = s.address().port; await new Promise((r) => s.close(r));
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-settings-ui-'));
+  child = spawn(process.execPath, ['local-proxy.cjs'], { cwd: root, env: { ...process.env, PORT: String(port), LATTICE_DATA_DIR: dataDir, LATTICE_CREDENTIAL_BACKEND: 'file' }, stdio: 'ignore' });
+  base = 'http://127.0.0.1:' + port;
+  for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 50)); }
+  const launch = { headless: true, args: ['--no-sandbox'] }; if (process.env.CHROMIUM_PATH) launch.executablePath = process.env.CHROMIUM_PATH;
+  browser = await chromium.launch(launch);
+});
+test.after(async () => { await browser?.close(); child?.kill(); await new Promise((r) => (child ? child.once('exit', r) : r())); fs.rmSync(dataDir, { recursive: true, force: true }); });
+
+async function open(width = 1280, routes = {}) {
+  const c = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 860 } }), p = await c.newPage(), errors = [], hits = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.route('**/*', async (r) => {
+    const u = new URL(r.request().url());
+    if (u.origin !== base) return r.abort();
+    if (UPSTREAM.test(u.pathname)) {
+      hits.push({ path: u.pathname, body: r.request().postData() });
+      if (routes[u.pathname]) return routes[u.pathname](r, JSON.parse(r.request().postData() || '{}'));
+      return r.abort();
+    }
+    return r.continue();
+  });
+  await p.goto(base + '/#workbench');
+  await p.locator('#module-nav').waitFor({ state: 'visible' });
+  await p.waitForFunction(() => window.LatticeInsights?.getHistoryAccess() === 'held');
+  return { c, p, errors, hits };
+}
+async function openSettings(p, tab, width = 1280) {
+  await p.locator(width < 500 ? '#settings-mobile' : '#settings-btn').click();
+  await p.locator('#settings-dialog[open]').waitFor();
+  if (tab) await p.locator('#settings-tab-' + tab).click();
+}
+
+test('Search settings are saved with the settings storage, survive a reload and reach the username scan', async () => {
+  const a = await open();
+  await openSettings(a.p, 'search');
+  assert.equal(await a.p.locator('#settings-pane-search').isVisible(), true);
+  await a.p.locator('#settings-pane-search label:has(input[name="search-usernameTier"][value="quick"])').click();
+  await a.p.locator('#search-usernameConcurrency').selectOption('64');
+  await a.p.locator('#search-usernameTimeoutMs').selectOption('3000');
+  await a.p.locator('#search-requestTimeoutMs').selectOption('30000');
+  await a.p.locator('#search-resultView').selectOption('hide-not-found');
+  await a.p.locator('#settings-pane-search label:has(input[name="search-minConfidence"][value="medium"])').click();
+  await a.p.locator('#search-exportFormat').selectOption('csv');
+  await a.p.locator('label[for="search-provider-phone-veriphone"]').click();
+  await a.p.locator('label[for="search-candidateLeads"]').click();
+  await a.p.locator('label:has(input[data-history-module="text"])').click();
+  assert.match(await a.p.locator('#settings-saved').textContent(), /Saved/);
+  const saved = await a.p.evaluate(() => JSON.parse(window.LatticeStore.getItem('lattice.searchPrefs.v1')));
+  assert.deepEqual(saved, { usernameTier: 'quick', usernameConcurrency: 64, usernameTimeoutMs: 3000, requestTimeoutMs: 30000, resultView: 'hide-not-found', minConfidence: 'medium', sourceFilter: 'all', exportFormat: 'csv', pivotHopCap: 6, candidateLeads: false, pivotHop: false, disabledProviders: ['phone:veriphone'], historySkip: ['text'] });
+  assert.equal(await a.p.evaluate(() => window.LatticeStore.backend), true, 'saved through the local server');
+  await a.c.close();
+  // A fresh browser profile reads the same values back from state.json.
+  const b = await open(1280, { '/username-scan': (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }) });
+  await openSettings(b.p, 'search');
+  assert.equal(await b.p.locator('input[name="search-usernameTier"][value="quick"]').isChecked(), true);
+  assert.equal(await b.p.locator('#search-usernameConcurrency').inputValue(), '64');
+  assert.equal(await b.p.locator('#search-requestTimeoutMs').inputValue(), '30000');
+  assert.equal(await b.p.locator('#search-provider-phone-veriphone').isChecked(), false);
+  assert.equal(await b.p.locator('#search-provider-phone-numverify').isChecked(), true);
+  assert.equal(await b.p.locator('#search-candidateLeads').isChecked(), false);
+  assert.equal(await b.p.locator('input[data-history-module="text"]').isChecked(), false);
+  assert.match(await b.p.locator('#settings-overview').textContent(), /Username scan\s*Quick/);
+  await b.p.locator('#settings-close').click();
+  // The username lookup sends the scan settings to the local server.
+  await b.p.locator('#module-nav [data-module-id="username"]').click();
+  await b.p.locator('#target-input').fill('synthetic_user');
+  await b.p.locator('#scan-button').click();
+  await b.p.waitForFunction(() => !window.LatticeWorkbench.isRunning() && !document.getElementById('results').hidden, null, { timeout: 90000 });
+  const scanReq = b.hits.find((h) => h.path === '/username-scan');
+  assert.ok(scanReq, 'username scan was requested');
+  const body = JSON.parse(scanReq.body);
+  assert.equal(body.quickOnly, true);
+  assert.equal(body.concurrency, 64);
+  assert.equal(body.timeoutMs, 3000);
+  assert.equal(await b.p.locator('.result-head-action[data-export-format="csv"]').count(), 1, 'Export button uses the chosen format');
+  assert.deepEqual(b.errors, []);
+  // Restore defaults clears every Search setting.
+  await openSettings(b.p, 'search');
+  await b.p.locator('#search-reset').click();
+  assert.deepEqual(await b.p.evaluate(() => JSON.parse(window.LatticeStore.getItem('lattice.searchPrefs.v1'))), await b.p.evaluate(() => window.LatticeSearchPrefs.normalize(null)));
+  assert.equal(await b.p.locator('#search-provider-phone-veriphone').isChecked(), true);
+  await b.c.close();
+});
+
+test('provider switch and History module switch change what a lookup does', async () => {
+  const { c, p, errors, hits } = await open(1280, { '/ftc-check': (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }) });
+  await p.evaluate((k) => { window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ disabledProviders: ['phone:veriphone'], historySkip: ['phone'] })); }, VP_KEY);
+  await openSettings(p, 'keys');
+  await p.locator('#key-veriphone').fill(VP_KEY);
+  await p.locator('#settings-form button[type="submit"]').click();
+  const before = await p.evaluate(() => window.LatticeInsights.getRuns().length);
+  await p.locator('#module-nav [data-module-id="phone"]').click();
+  await p.locator('#target-input').fill('+1 702 555 0100');
+  await p.locator('#scan-button').click();
+  await p.waitForFunction(() => !window.LatticeWorkbench.isRunning() && !document.getElementById('results').hidden, null, { timeout: 90000 });
+  const src = await p.evaluate(() => window.__latticeLatestResult.data.sources.find((s) => s.name === 'Veriphone validation (static)'));
+  assert.equal(src.status, 'not_checked');
+  assert.match(src.message, /Settings > Search/);
+  assert.equal(hits.some((h) => h.path === '/proxy' && /veriphone/.test(h.body || '')), false, 'nothing was sent to Veriphone');
+  assert.equal(await p.evaluate(() => window.LatticeInsights.getRuns().length), before, 'Phone lookups are not saved to History');
+  assert.deepEqual(errors, []);
+  await c.close();
+});
+
+test('Veriphone card: key format hint, Test key states, key never shown in results', async () => {
+  let answer = { status: 200, body: { email: 'x@example.com', counter: 1, active: true, payg: 0, limit: 1000, plan: 'FREE' } };
+  const proxied = [];
+  const { c, p, errors } = await open(1280, { '/proxy': (r, body) => { proxied.push(body); return answer ? r.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) }) : r.abort(); } });
+  await openSettings(p, 'keys');
+  assert.equal(await p.locator('#veriphone-card #key-veriphone').count(), 1, 'the Veriphone key field lives in its card');
+  assert.equal(await p.locator('#key-list #key-veriphone').count(), 0);
+  assert.equal(await p.locator('#veriphone-card .st-feature-actions a[href="https://veriphone.io"]').count(), 1);
+  assert.equal(await p.locator('#veriphone-state').textContent(), 'Not set');
+  await p.locator('#key-veriphone').fill('not-a-key');
+  assert.equal(await p.locator('#veriphone-state').textContent(), 'Check format');
+  await p.locator('#key-veriphone').fill(VP_KEY.toUpperCase());
+  assert.equal(await p.locator('#veriphone-state').textContent(), 'Unsaved', 'upper-case hex is a valid format');
+  await p.locator('#veriphone-test').click();
+  await p.waitForFunction(() => /^Valid/.test(document.getElementById('veriphone-test-status').textContent));
+  assert.equal(proxied.at(-1).url, 'https://api.veriphone.io/v3/credits');
+  assert.equal(proxied.at(-1).headers.Authorization, 'Bearer ' + VP_KEY.toUpperCase());
+  answer = { status: 401, body: { status: 'error', code: 401, type: 'Unauthorized', message: 'API key or token required' } };
+  await p.locator('#veriphone-test').click();
+  await p.waitForFunction(() => /^Invalid/.test(document.getElementById('veriphone-test-status').textContent));
+  answer = null; // network failure
+  await p.locator('#veriphone-test').click();
+  await p.waitForFunction(() => /^Unknown/.test(document.getElementById('veriphone-test-status').textContent));
+  assert.match(await p.locator('#veriphone-test-status').textContent(), /not a verdict on the key/);
+  assert.equal(await p.locator('#veriphone-test-status').getAttribute('data-state'), 'unknown');
+  assert.doesNotMatch(await p.locator('#settings-dialog').innerText(), new RegExp(VP_KEY, 'i'), 'the key is never printed');
+  await p.locator('#settings-form button[type="submit"]').click();
+  await openSettings(p, 'keys');
+  assert.equal(await p.locator('#veriphone-state').textContent(), 'Key set');
+  assert.deepEqual(errors, []);
+  await c.close();
+});
+
+test('Settings at 390px: sections scroll sideways, panes fit, sidebar search narrows sections', async () => {
+  const { c, p, errors } = await open(390);
+  await openSettings(p, null, 390);
+  const box = await p.locator('#settings-dialog').boundingBox();
+  assert.ok(box.width <= 390 && box.x >= 0, 'dialog fits the screen');
+  for (const tab of ['search', 'keys', 'general']) {
+    await p.locator('#settings-tab-' + tab).scrollIntoViewIfNeeded();
+    await p.locator('#settings-tab-' + tab).click();
+    const fit = await p.evaluate(() => { const e = document.querySelector('#settings-dialog .settings-panes'); return e.scrollWidth <= e.clientWidth + 1; });
+    assert.equal(fit, true, tab + ' pane has no sideways overflow');
+  }
+  await p.locator('#settings-find').fill('veriphone');
+  const visible = await p.locator('#settings-dialog [data-settings-tab]:visible').evaluateAll((els) => els.map((e) => e.dataset.settingsTab));
+  assert.deepEqual(visible.sort(), ['keys', 'search']);
+  await p.locator('#settings-find').fill('zzzz');
+  assert.equal(await p.locator('#settings-find-empty').isVisible(), true);
+  await p.locator('#settings-find').fill('');
+  assert.equal(await p.locator('#settings-dialog [data-settings-tab]:visible').count(), 8);
+  assert.deepEqual(errors, []);
+  await c.close();
+});

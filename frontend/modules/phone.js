@@ -355,7 +355,7 @@
             lineType: d.phone_type,
             carrier: d.carrier,
             mode: d.mode,
-            note: "Static mode reports the original allocation, not necessarily the current carrier or subscriber.",
+            note: "Numbering-plan information (Veriphone static mode): the carrier and line type the number range was allocated to. Not the current carrier after porting, not the subscriber, and not a live location.",
           };
         },
       ),
@@ -382,6 +382,38 @@
     ctx.notes.push(
       "Numbering-plan validity is not proof that the number is assigned, reachable, or owned by anyone. The numbering-plan location is the allocation/registration area of the number's prefix (area code), not an exact address or the subscriber's live location; numbers can be ported and mobile/VoIP numbers move with their users. Lattice does not perform live network (HLR/SS7) location lookups. The bundled area-code reference may lag new overlays. FTC complaints are unverified and caller ID can be spoofed. The FCC portal is a public dataset reference rather than a phone-ownership or breach verdict.",
     );
+  };
+  // Settings > API keys > Veriphone > Test key. Asks Veriphone's credits
+  // endpoint (no lookup credit is used) through the same transport as
+  // lookups. "valid" and "invalid" come only from Veriphone's own answer;
+  // anything else (network, local server, provider error) is "unknown",
+  // never a verdict on the key.
+  __lattice_env.testVeriphoneKey = async function testVeriphoneKey(key, options = {}) {
+    const k = String(key || "").trim();
+    if (!k) return { state: "unknown", message: "Enter a Veriphone key first." };
+    if (!__lattice_env.isLocalPage) return { state: "unknown", message: "Testing a key needs the local server. Start Lattice with start.bat, start.sh or node launch.cjs." };
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), Math.min(30000, Math.max(3000, Number(options.timeoutMs) || 10000)));
+    try {
+      const r = await __lattice_env.transport("https://api.veriphone.io/v3/credits", { headers: { Authorization: "Bearer " + k } }, ctrl.signal);
+      let d = null;
+      try { d = await r.json(); } catch (_) {}
+      if (r.status === 200 && d && typeof d === "object" && !Array.isArray(d) && ("active" in d || "limit" in d || "counter" in d)) {
+        if (d.active === false) return { state: "unknown", httpStatus: 200, message: "Veriphone recognised the key but reports the account as inactive." };
+        const limit = Number(d.limit), used = Number(d.counter), payg = Number(d.payg) || 0;
+        const left = Number.isFinite(limit) && Number.isFinite(used) ? Math.max(0, limit - used) + payg : null;
+        return { state: "valid", httpStatus: 200, plan: typeof d.plan === "string" ? d.plan.slice(0, 40) : null, creditsLeft: left, message: "Key accepted by Veriphone" + (typeof d.plan === "string" ? " · " + d.plan.slice(0, 40) + " plan" : "") + (left !== null ? " · " + left + " lookups left this period" : "") + "." };
+      }
+      // Only Veriphone's own Unauthorized body counts; a bare 401 from
+      // anywhere else stays unknown.
+      if (r.status === 401 && d && typeof d === "object" && (d.type === "Unauthorized" || d.code === 401 || d.status === "error")) return { state: "invalid", httpStatus: 401, message: "Veriphone rejected this key (HTTP 401). Check it on veriphone.io." };
+      if (r.status === 402) return { state: "valid", httpStatus: 402, message: "Key accepted, but Veriphone reports no credits left (HTTP 402)." };
+      return { state: "unknown", httpStatus: r.status, message: "Could not confirm the key (HTTP " + r.status + "). This is not a verdict on the key; try again later." };
+    } catch (_) {
+      return { state: "unknown", message: "Could not reach Veriphone. This is not a verdict on the key; try again later." };
+    } finally {
+      clearTimeout(timer);
+    }
   };
     return function initializeSection() {
 

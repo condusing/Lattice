@@ -206,6 +206,15 @@
   // every value stays in the JSON and the other exports.
   const OWN_VIEW_KEYS = ["catalogScan", "investigation", "graph", "siteSummary", "registeredOn", "graphLinks", "entityLinks", "entities", "numberProfile", "numberingPlanLocation", "metadataSummary", "breachContext", "cooccurrenceLinks", "pivots"];
 
+  __lattice_env.exportAs = function exportAs(fmt, r) {
+    if (fmt === "redacted" && window.LatticeUI?.exportRedacted) return window.LatticeUI.exportRedacted(r);
+    if (fmt === "csv") return __lattice_env.download("csv", __lattice_env.toCSV(r), "text/csv");
+    if (fmt === "txt") return __lattice_env.download("txt", __lattice_env.prettyText(r), "text/plain");
+    if (fmt === "md") return __lattice_env.download("md", __lattice_env.toMarkdown(r), "text/markdown");
+    if (fmt === "html" && window.LatticeUI?.exportHtmlReport) return window.LatticeUI.exportHtmlReport(r);
+    return __lattice_env.download("json", JSON.stringify(r, null, 2), "application/json");
+  };
+
   __lattice_env.renderResult = function renderResult(r) {
     __lattice_env.current = r;
     const root = __lattice_env.$("results");
@@ -235,8 +244,12 @@
     };
     const exportBtn = __lattice_env.node("button", "result-head-action", "Export");
     exportBtn.type = "button";
-    exportBtn.title = "Export this result as JSON";
-    exportBtn.onclick = () => __lattice_env.download("json", JSON.stringify(r, null, 2), "application/json");
+    // Default export format from Settings > Search.
+    const fmt = (__lattice_env.searchPrefs ? __lattice_env.searchPrefs().exportFormat : "json") || "json";
+    const FORMAT_LABEL = { json: "JSON", redacted: "redacted JSON", csv: "CSV", txt: "plain text", md: "Markdown", html: "an HTML report" };
+    exportBtn.title = "Export this result as " + (FORMAT_LABEL[fmt] || "JSON") + " (change the default in Settings > Search)";
+    exportBtn.dataset.exportFormat = fmt;
+    exportBtn.onclick = () => __lattice_env.exportAs(fmt, r);
     const headActions = __lattice_env.node("div", "result-head-actions");
     const caseBtn = __lattice_env.node("button", "result-head-action", "Add to case");
     caseBtn.type = "button";

@@ -462,6 +462,10 @@
   };
 
   __lattice_env.keyed = async function keyed(ctx, id, name, url, headers = {}, transform = (x) => x) {
+    if (__lattice_env.providerDisabled(ctx, id)) {
+      __lattice_env.skippedBySettings(ctx, name);
+      return null;
+    }
     if (!__lattice_env.isLocalPage) {
       __lattice_env.omitted(
         ctx,
@@ -493,6 +497,10 @@
   };
 
   __lattice_env.keyedPost = async function keyedPost(ctx, id, name, url, body, transform = (x) => x) {
+    if (__lattice_env.providerDisabled(ctx, id)) {
+      __lattice_env.skippedBySettings(ctx, name);
+      return null;
+    }
     if (!__lattice_env.isLocalPage) {
       __lattice_env.omitted(
         ctx,

@@ -7,7 +7,7 @@
   const keys = new Set([
     'lattice.analytics.v1', 'lattice.historyPrefs.v1', 'lattice.cases.v1',
     'lattice.pins.v1', 'lattice.riskRules.v1', 'lattice.theme.v1', 'lattice.investigations.v1',
-    'lattice.historyPins.v1',
+    'lattice.historyPins.v1', 'lattice.searchPrefs.v1',
   ]);
   // A loopback origin alone is not proof that the Lattice backend is present:
   // fixture servers and other local HTTP servers are intentionally browser-only.

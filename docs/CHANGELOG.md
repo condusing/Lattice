@@ -2,6 +2,29 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- Settings > Search: a new section with controls that change how lookups run, saved on this device with the other settings (`lattice.searchPrefs.v1` in `state.json`) and applied to the next lookup. **Restore defaults** puts them back.
+  - Username **Scan depth**: Quick checks the highest-signal sites (about 1,400) and stops; Deep (default) keeps checking the rest of the catalogs in the background. Sites a quick scan skips are reported as unknown, not absent.
+  - **Parallel site checks** (32, 64, 96, 128) and **Per-site timeout** (3, 5, 8, 10 s) for the username scan. The local server clamps both again (8 to 128, 2 to 10 s).
+  - **Provider request timeout** (8 to 60 s, 14 s default) for every provider API request; a request that runs out of time is unknown.
+  - **Accounts list shows** (Everything, Hide not found, Only hits) and **Minimum confidence to list** (Low, Medium, High) for the username Accounts list. Hidden rows stay counted and the result says what was hidden.
+  - **Sources list opens on** (All sources, Found only).
+  - Deep Dive: **Include candidate leads from provider responses** (on by default; off leaves payload-harvested identifiers out), **Run the extra pivot hop by default**, and **Most identifiers in the extra hop** (1 to 10). Candidates are never promoted to identity.
+  - **Providers by module**: switch a source off for one module (catalogs and Holehe, and each keyed provider). A switched-off source gets no request and is listed as not checked.
+  - **Export button format** (JSON, Redacted JSON, CSV, Plain text, Markdown, HTML report) for the Export button in a result header.
+  - **Save lookups to History automatically**, per module, while History saving is on.
+- Veriphone card at the top of API keys: what it adds (carrier and line type from numbering-plan data, not live location), the key field, a link to veriphone.io and **Test key**, which asks Veriphone's credits endpoint (no lookup credit) and shows Valid, Invalid or Unknown. Only Veriphone's own answer gives Valid or Invalid; any failure is Unknown, never a verdict on the key.
+- Settings sidebar search (**Search settings**) narrows the section list, and General opens with an overview of version, mode, keys set and scan depth.
+
+### Changed
+
+- Settings is redesigned in the style of macOS System Settings: a wider window, a grouped sidebar (Workspace, Lookups, Data), grouped inset lists with right-aligned controls, a two-column provider grid, and a scrolling section row at 390 px. It keeps the Apple light and graphite dark tokens; the status dot next to set values is gone.
+- The Veriphone key check accepts 32 hexadecimal characters in either case, and the Veriphone result note says it is numbering-plan information, not the current carrier after porting, the subscriber or a live location.
+- The in-app guide's Settings section covers the new sections and controls.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

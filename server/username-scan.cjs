@@ -180,18 +180,23 @@ function profileUrlFor(def, username) {
 }
 
 // Runs the plan and calls `emit(line)` for each event. Returns the summary.
-async function scan({ username, sources = SOURCES, withUrlCatalog = false, withApi = false, variants = [], signal, send, emit, concurrency, timeoutMs, bodyBytes }) {
+async function scan({ username, sources = SOURCES, withUrlCatalog = false, withApi = false, variants = [], quickOnly = false, signal, send, emit, concurrency, timeoutMs, bodyBytes }) {
   if (typeof username !== 'string' || !USERNAME.test(username)) throw Object.assign(new Error('Invalid username'), { status: 400 });
   sources = (Array.isArray(sources) ? sources : SOURCES).filter((s) => SOURCES.includes(s));
   const opts = { concurrency: Math.max(1, Math.min(256, Number(concurrency) || DEFAULTS.concurrency)), timeoutMs: Math.max(1000, Math.min(15000, Number(timeoutMs) || DEFAULTS.timeoutMs)), bodyBytes: Number(bodyBytes) || DEFAULTS.bodyBytes };
   const p = plan({ sources, withUrlCatalog, withApi });
   const vlist = (Array.isArray(variants) ? variants : []).filter((v) => typeof v === 'string' && USERNAME.test(v) && v !== username).slice(0, DEFAULTS.maxVariants);
   // Quick-tier checks first, then the deep tier, then variant handles.
-  const work = p.jobs.map((def) => [def, username, def.tier]);
+  // quickOnly (Settings > Search, quick scan): the deep tier of the main
+  // handle is left out and reported as skipped; those sites stay unknown.
+  // Variant handles, an explicit per-run choice, still run.
+  let work = p.jobs.map((def) => [def, username, def.tier]);
+  const skippedDeep = quickOnly === true ? work.filter((w) => w[2] !== 'quick').length : 0;
+  if (quickOnly === true) work = work.filter((w) => w[2] === 'quick');
   if (sources.includes('wmn')) for (const v of vlist) for (const def of p.jobs) if (def.source === 'wmn') work.push([def, v, 'deep']);
   const quickTotal = work.filter((w) => w[2] === 'quick').length;
   const started = Date.now();
-  emit({ type: 'plan', username, sources, withUrlCatalog, withApi, variants: vlist, stats: p.stats, uniqueSites: p.uniqueSites, total: work.length, tiers: { quick: quickTotal, deep: work.length - quickTotal }, concurrency: opts.concurrency, timeoutMs: opts.timeoutMs });
+  emit({ type: 'plan', username, sources, withUrlCatalog, withApi, variants: vlist, stats: p.stats, uniqueSites: p.uniqueSites, total: work.length, tiers: { quick: quickTotal, deep: work.length - quickTotal }, skippedDeep, concurrency: opts.concurrency, timeoutMs: opts.timeoutMs });
   const counts = { candidate: 0, not_found: 0, unknown: 0, not_checked: 0 };
   let next = 0, done = 0, quickDone = 0, quickSent = false;
   const quickCounts = { candidate: 0, not_found: 0, unknown: 0, not_checked: 0 };

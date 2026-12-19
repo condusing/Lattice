@@ -21,7 +21,7 @@
     hunter: { group: "Email & phone", modules: "Email", site: "https://hunter.io/api-keys", note: "Email deliverability verification.", format: /^[a-f0-9]{40}$/i },
     abstract: { group: "Email & phone", modules: "Phone", site: "https://www.abstractapi.com/api/phone-validation-api", note: "Carrier and line-type validation.", format: /^[a-f0-9]{32}$/i },
     numverify: { group: "Email & phone", modules: "Phone", site: "https://numverify.com/product", note: "Carrier and line-type validation (APILayer).", format: /^[a-f0-9]{32}$/i },
-    veriphone: { group: "Email & phone", modules: "Phone", site: "https://veriphone.io", note: "Phone validation.", format: /^[A-F0-9]{32}$/i },
+    veriphone: { group: "Email & phone", modules: "Phone", site: "https://veriphone.io", note: "Carrier and line type (mobile, fixed line, VoIP) for Phone lookups, from numbering-plan data; not live location or the current subscriber.", format: /^[a-f0-9]{32}$/i },
     shodan: { group: "Infrastructure", modules: "IP / Domain", site: "https://account.shodan.io", note: "Open ports, banners and host history.", format: /^[A-Za-z0-9]{32}$/ },
     abuseipdb: { group: "Infrastructure", modules: "IP / Domain", site: "https://www.abuseipdb.com/account/api", note: "Abuse reports for an IP address.", format: /^[a-f0-9]{80}$/i },
     virustotal: { group: "Infrastructure", modules: "IP / Domain", site: "https://www.virustotal.com/gui/my-apikey", note: "Reputation and passive DNS.", format: /^[a-f0-9]{64}$/i },
@@ -124,6 +124,7 @@
     else if (value) { state = "set"; text = "Set " + __lattice_env.maskKey(value); }
     status.dataset.state = state;
     status.textContent = text;
+    if (id === "veriphone") __lattice_env.refreshVeriphoneCard?.();
     if (value && p.format && !p.format.test(value)) {
       hint.hidden = false;
       hint.textContent = "This does not look like a typical " + (__lattice_env.fields.find(f => f[0] === id)?.[1] || "provider") + " key. It will still be sent if you save it.";
@@ -142,7 +143,7 @@
 
   __lattice_env.applyKeyFilter = function applyKeyFilter() {
     const q = (__lattice_env.$("byok-filter")?.value || "").trim().toLowerCase(), show = __lattice_env.$("byok-show")?.value || "all";
-    __lattice_env.$$(".byok-row").forEach((row) => {
+    __lattice_env.$$("#key-list .byok-row").forEach((row) => {
       const textMatch = !q || row.dataset.search.includes(q);
       const setMatch = show === "all" || (show === "set") === (row.dataset.set === "true");
       row.hidden = !(textMatch && setMatch);
@@ -295,6 +296,7 @@
     __lattice_env.renderSettingsAbout();
     __lattice_env.renderSettingsPanes();
     __lattice_env.refreshKeySummary();
+    __lattice_env.onSettingsOpen?.();
     __lattice_env.selectSettingsTab(typeof tab === "string" ? tab : "keys");
     __lattice_env.$("settings-dialog").showModal();
   };
@@ -423,7 +425,10 @@
     hint.hidden = true;
     inp.addEventListener("input", () => __lattice_env.refreshKeyRow(id));
     row.append(head, meta, line, hint);
-    groups.get(p.group).append(row);
+    // Veriphone has its own card at the top of API keys; its key row lives there.
+    const slot = id === "veriphone" ? __lattice_env.$("veriphone-key-slot") : null;
+    if (slot) slot.append(row);
+    else groups.get(p.group).append(row);
   }
 
   __lattice_env.restoreStoredKeys();

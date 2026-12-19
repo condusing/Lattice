@@ -247,6 +247,8 @@
     // in JSON are usually IDs, and treating them as phone numbers would
     // manufacture false leads.
     function harvestPayloadEntities(f, child, roundNow, discoveries) {
+      // Settings > Search can leave payload-harvested candidate leads out.
+      if (ctx.options.deepHarvestCandidates === false) return;
       if (ctx.sources.length >= budgetCap) return;
       let scanned = 0;
       for (const s of child.sources) {
@@ -824,6 +826,7 @@
       })(),
       sweep,
       pivotHop,
+      payloadHarvest: { enabled: ctx.options.deepHarvestCandidates !== false, note: ctx.options.deepHarvestCandidates === false ? "Payload-harvested candidate leads were turned off in Settings > Search; structured pivots still ran." : "Identifiers reported inside provider payloads are recorded as candidate leads, never as identity." },
       concurrency,
       refang: { applied: refanged.replacements > 0, replacements: refanged.replacements },
       graph: buildDeepGraph(),

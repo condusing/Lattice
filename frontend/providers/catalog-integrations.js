@@ -19,6 +19,7 @@
   __lattice_env.holeheLookup = async function holeheLookup(ctx) {
     try {
       if (!ctx.options.useHolehe || ctx.options.localOnly || !__lattice_env.isLocalPage) return;
+      if (__lattice_env.providerDisabled?.(ctx, "holehe")) { __lattice_env.skippedBySettings(ctx, "Holehe email checks"); return; }
       const rec={name:"Holehe email checks",requestedAt:__lattice_env.stamp(),status:"pending",data:null};ctx.sources.push(rec);
       ctx.log?.("Holehe: checking which sites report a signup for this address (up to about two minutes)…");
       try {const r=await fetch("/holehe-check",{method:"POST",credentials:"same-origin",signal:ctx.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({email:ctx.query})});const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||"Holehe unavailable"),{code:d.code});rec.data=d;const hhCounts={reported:0,negative:0,unknown:0};for(const x of d.results||[])if(x&&hhCounts[x.state]!==undefined)hhCounts[x.state]++;const hhInterpretable=hhCounts.reported+hhCounts.negative>0;rec.status=hhInterpretable?"ok":"unavailable";rec.message=hhInterpretable?("Unverified signup indicators: "+hhCounts.reported+" reported registered, "+hhCounts.negative+" reported not registered, "+hhCounts.unknown+" unknown or not checked. A match is not proof of ownership; failures are unknown. Recovery requests may generate notices."):("No check produced an interpretable result: "+hhCounts.unknown+" results remain unknown or not checked; no negative conclusion can be drawn.");}
@@ -48,6 +49,7 @@
 
   __lattice_env.wmnLookup = async function wmnLookup(ctx) {
     if(!ctx.options.useWmn||ctx.options.localOnly||!__lattice_env.isLocalPage)return;
+    if(__lattice_env.providerDisabled?.(ctx,"wmn")){__lattice_env.skippedBySettings(ctx,"WhatsMyName content checks");return;}
     const rec={name:"WhatsMyName content checks",requestedAt:__lattice_env.stamp(),status:"pending",data:null};ctx.sources.push(rec);
     let sites=null,d=null;
     try {const r=await fetch("/wmn-catalog",{signal:ctx.signal,headers:dedupeHeaders(ctx)});if(!r.ok)throw Error("Catalog unavailable");d=await r.json();sites=d.sites;const {results,attempted}=await wmnPass(ctx,sites,[ctx.query],"WhatsMyName content checks");
@@ -68,6 +70,7 @@
     try {
     if(!ctx.options[source === "maigret" ? "useMaigret" : "useSherlock"] || ctx.options.localOnly || !__lattice_env.isLocalPage)return;
     const label=source === "maigret" ? "Maigret catalog checks" : "Sherlock catalog checks";
+    if(__lattice_env.providerDisabled?.(ctx,source)){__lattice_env.skippedBySettings(ctx,label);return;}
     const rec={name:label,requestedAt:__lattice_env.stamp(),status:"pending",data:null};ctx.sources.push(rec);
     try {const r=await fetch("/integrated-catalog?source="+source,{signal:ctx.signal,headers:dedupeHeaders(ctx)});if(!r.ok)throw Error("Catalog unavailable");const d=await r.json(),sites=d.sites,results=[];let attempted=0;
       const evidenceFor=x=>x.evidence||(x.checkType==="message"?"content_marker":x.checkType==="response_url"?"redirect":"status_only");
@@ -93,21 +96,28 @@
   __lattice_env.usernameCatalogScan = async function usernameCatalogScan(ctx, opts = {}) {
     const o = ctx.options || {};
     if (o.localOnly || !__lattice_env.isLocalPage) return "skipped";
-    const sources = [["wmn", o.useWmn], ["maigret", o.useMaigret], ["sherlock", o.useSherlock]].filter((x) => x[1]).map((x) => x[0]);
+    const offBySettings = [["wmn", o.useWmn], ["maigret", o.useMaigret], ["sherlock", o.useSherlock]].filter((x) => x[1] && __lattice_env.providerDisabled?.(ctx, x[0])).map((x) => x[0]);
+    const sources = [["wmn", o.useWmn], ["maigret", o.useMaigret], ["sherlock", o.useSherlock]].filter((x) => x[1] && !offBySettings.includes(x[0])).map((x) => x[0]);
+    // Catalogs switched off in Settings > Search are recorded as not checked.
+    for (const id of offBySettings) __lattice_env.skippedBySettings(ctx, SCAN_LABEL[id]);
     const q = String(ctx.query || "").trim().replace(/^@/, "");
     if (!sources.length || !/^[A-Za-z0-9_.-]{1,64}$/.test(q)) return "skipped";
     const variants = sources.includes("wmn") && o.usernameVariants && window.LatticeUsernameIntel ? window.LatticeUsernameIntel.generateVariants(q, { max: VARIANT_LIMIT }).map((x) => x.username) : [];
     // Tiered mode (the Username module): the quick tier is the main result;
     // the deep tier keeps streaming afterwards on its own controller and is
     // reported through ctx.deepScan and options.onDeep.
-    const tiered = opts.tiered === true;
+    // Settings > Search: quick scan skips the deep tier entirely (its sites
+    // stay unknown); concurrency and per-site timeout go to the server, which
+    // clamps them again.
+    const quickOnly = o.usernameScanTier === "quick";
+    const tiered = opts.tiered === true && !quickOnly;
     const ac = new AbortController();
     const relay = () => ac.abort();
     if (ctx.signal?.aborted) ac.abort(); else ctx.signal?.addEventListener("abort", relay, { once: true });
     let res;
     try {
       res = await fetch("/username-scan", { method: "POST", signal: ac.signal, credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-        body: JSON.stringify({ username: q, sources, variants, withUrlCatalog: opts.withUrlCatalog === true, withApi: opts.withApi === true }) });
+        body: JSON.stringify({ username: q, sources, variants, withUrlCatalog: opts.withUrlCatalog === true, withApi: opts.withApi === true, ...(quickOnly ? { quickOnly: true } : {}), ...(Number(o.usernameConcurrency) > 0 ? { concurrency: Math.max(8, Math.min(128, Number(o.usernameConcurrency))) } : {}), ...(Number(o.usernameTimeoutMs) > 0 ? { timeoutMs: Math.max(2000, Math.min(10000, Number(o.usernameTimeoutMs))) } : {}) }) });
     } catch (_) { return ctx.signal?.aborted ? "streamed" : "fallback"; }
     if (!res || !res.ok || !res.body || typeof res.body.getReader !== "function" || !/ndjson/i.test(String(res.headers?.get?.("content-type") || ""))) return "fallback";
     const recs = {}, live = o.onLive, onDeep = typeof o.onDeep === "function" ? o.onDeep : null;
@@ -125,7 +135,7 @@
         d.notAttempted = Math.max(0, d.eligible - d.attempted);
         rec.message = message || (k === "variants"
           ? "Variant guesses are different handles. A match is the weakest signal: another person often holds a similar name."
-          : "Checked once per site across catalogs" + (d.deduplicated ? " (" + d.deduplicated + " definitions here were covered by another catalog in this lookup and were not checked twice)" : "") + ". Timeouts, blocks, rate limits and errors are unknown, never not found; candidates are unverified." + (typeof d.limited === "number" && d.limited > 0 ? " " + d.limited + " marker-only rules can report not-found but never turn a generic page into a candidate." : ""));
+          : (plan && plan.skippedDeep > 0 ? "Quick scan (Settings > Search): the " + plan.skippedDeep + " deep-tier checks were skipped and those sites are unknown, not absent. " : "") + "Checked once per site across catalogs" + (d.deduplicated ? " (" + d.deduplicated + " definitions here were covered by another catalog in this lookup and were not checked twice)" : "") + ". Timeouts, blocks, rate limits and errors are unknown, never not found; candidates are unverified." + (typeof d.limited === "number" && d.limited > 0 ? " " + d.limited + " marker-only rules can report not-found but never turn a generic page into a candidate." : ""));
         rec.completedAt = __lattice_env.stamp();
         try { o.log?.({ name: rec.name, status: rec.status }); } catch (_) {}
       }

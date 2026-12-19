@@ -120,8 +120,14 @@
       : __lattice_env.selected === "username" && __lattice_env.isLocal
         ? "Checking APIs and the highest-signal catalog sites first; the rest of the catalog continues in the background."
         : __lattice_env.selected === "email" && __lattice_env.isLocal ? "Checking email sources and automatic Holehe modules; this may take several minutes." : __lattice_env.selected === "deep" ? "Running chained checks; the source-record threshold is soft and catalog calls are additional. Watch the log for progress." : "This can take a moment.";
+    // Settings > Search: timeouts, scan tier, switched-off providers and
+    // Deep Dive pivot rules for this run.
+    const searchPrefs = __lattice_env.searchPrefs ? __lattice_env.searchPrefs() : null;
+    const SP = window.LatticeSearchPrefs;
+    const searchOptions = searchPrefs && SP ? SP.toEngineOptions(searchPrefs) : {};
     try {
       const result = await LatticeEngine.run(__lattice_env.selected, val, {
+        ...searchOptions,
         signal: __lattice_env.controller.signal,
         getKey: async (id) => __lattice_env.keys[id] || "",
         useFootprint: online && __lattice_env.isLocal && __lattice_env.$("opt-keyed")?.checked === true,
@@ -131,7 +137,7 @@
         deepWebSearch: __lattice_env.$("deep-web-search")?.value !== "off",
         deepConcurrency: Number(__lattice_env.$("deep-concurrency")?.value || 3),
         deepPivotHop: __lattice_env.$("deep-pivot-hop")?.value === "on",
-        deepPivotHopCap: 6,
+        deepPivotHopCap: searchOptions.deepPivotHopCap || 6,
         deepCatalog: false,
         deepSweep: __lattice_env.selected === "deep" ? (__lattice_env.$("deep-catalogs")?.value || "off") : "off",
         deepExcluded: [...__lattice_env.deepExcluded],
@@ -181,7 +187,7 @@
       else if (__lattice_env.deepScan?.owner === runToken) __lattice_env.deepScan = null;
       __lattice_env.current = result;
       window.LatticeInsights?.recordCompleted?.(result);
-      __lattice_env.filter = "all";
+      __lattice_env.filter = searchPrefs && searchPrefs.sourceFilter === "data" ? "data" : "all";
       __lattice_env.renderResult(result);
       __lattice_env.$("results").hidden = false;
       // Move to the results: fold the picker and form into a summary bar.

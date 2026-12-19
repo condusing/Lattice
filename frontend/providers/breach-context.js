@@ -253,6 +253,10 @@
       __lattice_env.omitted(ctx, name, "A compatible local server is required.");
       return;
     }
+    if (__lattice_env.providerDisabled(ctx, "footprint")) {
+      __lattice_env.skippedBySettings(ctx, name);
+      return;
+    }
     const key = await ctx.key("footprint");
     if (!key) {
       __lattice_env.omitted(

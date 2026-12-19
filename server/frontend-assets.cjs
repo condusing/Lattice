@@ -5,6 +5,7 @@ module.exports = Object.freeze({
   "/frontend/runtime/capability.js": "frontend/runtime/capability.js",
   "/shared/provider-adapters.js": "shared/provider-adapters.js",
   "/shared/sanitize.js": "shared/sanitize.js",
+  "/frontend/runtime/search-prefs.js": "frontend/runtime/search-prefs.js",
   "/shared/correlation/entities.js": "shared/correlation/entities.js",
   "/shared/correlation/relationships.js": "shared/correlation/relationships.js",
   "/shared/correlation/graph.js": "shared/correlation/graph.js",
@@ -113,6 +114,7 @@ module.exports = Object.freeze({
   "/frontend/workbench/result-layout.js": "frontend/workbench/result-layout.js",
   "/frontend/workbench/run-summary.js": "frontend/workbench/run-summary.js",
   "/frontend/workbench/settings.js": "frontend/workbench/settings.js",
+  "/frontend/workbench/search-settings.js": "frontend/workbench/search-settings.js",
   "/frontend/workbench/start.js": "frontend/workbench/start.js",
   "/frontend/workbench/state.js": "frontend/workbench/state.js",
 });

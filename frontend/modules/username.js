@@ -176,10 +176,19 @@
       if (hint) d.append(h("p", "result-note", hint));
       return d;
     }
+    // Settings > Search result view: minimum confidence and which groups to
+    // list. Hidden rows keep their counts above; hiding never makes them
+    // negatives.
+    const SP = window.LatticeSearchPrefs;
+    let view = null;
+    try { view = SP ? SP.load(window.LatticeStore || window.localStorage) : null; } catch (_) { view = null; }
+    const shows = (x) => !view || SP.siteVisible(view, x);
+    const hiddenBySettings = view ? { found: strong.concat(weak).filter((x) => !shows(x)).length, unknown: Math.max(unknown.length, Number(c.unknown || 0)) > 0 && !shows({ status: "unknown" }), notFound: notFoundCount > 0 && !shows({ status: "not_found" }) } : null;
+    if (hiddenBySettings) sec.dataset.resultView = view.resultView + ":" + view.minConfidence;
     const refresh = () => {
       body.replaceChildren();
       const q = search.value.trim().toLowerCase();
-      const match = (x) => !q || x.site.toLowerCase().includes(q) || String(x.categoryLabel || "").toLowerCase().includes(q);
+      const match = (x) => (!q || x.site.toLowerCase().includes(q) || String(x.categoryLabel || "").toLowerCase().includes(q)) && shows(x);
       const s1 = strong.filter(match), w1 = weak.filter(match), u1 = unknown.filter(match), n1 = notFound.filter(match);
       // Confirmed and likely accounts, grouped by category.
       const primary = h("div", "ua-primary");
@@ -195,7 +204,7 @@
         primary.append(h("p", "ua-empty", q ? "No confirmed or likely account matches this filter." : Number(c.found || 0) ? "No match reached medium confidence. The low-confidence candidates below need checking by hand." : "No source confirmed an account for this handle. Unknown and blocked checks are not negatives."));
       }
       body.append(primary);
-      if (w1.length || (!q && weak.length)) { const d = group("low", "Low-confidence candidates", w1.length, "HTTP status, redirect or disputed matches from catalogs. Open each one and verify it yourself; none is treated as an account.", !!q); d.append(list(w1)); body.append(d); }
+      if (w1.length || (!q && weak.filter(shows).length)) { const d = group("low", "Low-confidence candidates", w1.length, "HTTP status, redirect or disputed matches from catalogs. Open each one and verify it yourself; none is treated as an account.", !!q); d.append(list(w1)); body.append(d); }
       if (sum.variantHits?.length && (!q || sum.variantHits.some((x) => x.site.toLowerCase().includes(q)))) {
         const vh = sum.variantHits.filter((x) => !q || x.site.toLowerCase().includes(q));
         const d = group("variants", "Variant handles", vh.length, "Different handles (separators, digits, suffixes) that matched; the weakest signal.", false);
@@ -203,8 +212,17 @@
         vh.forEach((x) => { const li = h("li", "ua-row"); const href = x.url && safeHref(x.url), t = href ? h("a", "ua-site", x.site) : h("span", "ua-site", x.site); if (href) { t.href = href; t.target = "_blank"; t.rel = "noopener noreferrer"; } const m = h("div", "ua-main"); m.append(t, h("small", "ua-url", x.username)); li.append(m, h("small", "ua-why", "Variant guess · " + x.category)); ul.append(li); });
         d.append(ul); body.append(d);
       }
-      if (u1.length || (!q && Number(c.unknown || 0))) { const d = group("unknown", "Unknown", q ? u1.length : Math.max(u1.length, Number(c.unknown || 0)), "Blocked, rate-limited or unavailable checks. Unknown is not a negative.", !!q && u1.length > 0); d.append(u1.length ? list(u1) : h("p", "result-note", "Unknown sites are counted but not listed in this saved result.")); body.append(d); }
-      if (n1.length || (!q && notFoundCount)) { const d = group("not-found", "Not found", q ? n1.length : notFoundCount, "Sites that answered with no account for this handle. Markers can be outdated, so a not-found can be wrong.", !!q && n1.length > 0); d.append(n1.length ? list(n1) : h("p", "result-note", "Not-found sites are counted only in saved history; open Catalog details on a fresh run for the list.")); body.append(d); }
+      if (u1.length || (!q && Number(c.unknown || 0) && !(hiddenBySettings && hiddenBySettings.unknown))) { const d = group("unknown", "Unknown", q ? u1.length : Math.max(u1.length, Number(c.unknown || 0)), "Blocked, rate-limited or unavailable checks. Unknown is not a negative.", !!q && u1.length > 0); d.append(u1.length ? list(u1) : h("p", "result-note", "Unknown sites are counted but not listed in this saved result.")); body.append(d); }
+      if (n1.length || (!q && notFoundCount && !(hiddenBySettings && hiddenBySettings.notFound))) { const d = group("not-found", "Not found", q ? n1.length : notFoundCount, "Sites that answered with no account for this handle. Markers can be outdated, so a not-found can be wrong.", !!q && n1.length > 0); d.append(n1.length ? list(n1) : h("p", "result-note", "Not-found sites are counted only in saved history; open Catalog details on a fresh run for the list.")); body.append(d); }
+      if (hiddenBySettings && (hiddenBySettings.found || hiddenBySettings.unknown || hiddenBySettings.notFound)) {
+        const parts = [];
+        if (hiddenBySettings.found) parts.push(hiddenBySettings.found + " match" + (hiddenBySettings.found === 1 ? "" : "es") + " below " + view.minConfidence + " confidence");
+        if (hiddenBySettings.unknown) parts.push("unknown sites");
+        if (hiddenBySettings.notFound) parts.push("not-found sites");
+        const hn = h("p", "result-note ua-hidden-note", "Hidden by your result view in Settings > Search: " + parts.join(", ") + ". They are still counted above; hidden is not absent.");
+        hn.dataset.hiddenBySettings = "true";
+        body.append(hn);
+      }
       body.append(note);
     };
     search.oninput = refresh;
