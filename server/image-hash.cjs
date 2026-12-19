@@ -10,7 +10,10 @@
 const zlib = require('node:zlib');
 const jpegDecode = require('./vendor/jpeg-js-decoder.cjs');
 
-const LIMITS = Object.freeze({ maxPixels: 4 * 1000 * 1000, maxSide: 4096, jpegMemoryMB: 96 });
+// Decoding is synchronous on the server's event loop, so the pixel budget is
+// kept to what an avatar or a social preview image needs (2.5 MP, e.g.
+// 1580 x 1580 or 2048 x 1220); a larger image is not decoded (unknown).
+const LIMITS = Object.freeze({ maxPixels: 2500 * 1000, maxSide: 4096, jpegMemoryMB: 64 });
 
 function sniff(buf) {
   if (!buf || buf.length < 12) return null;
@@ -97,6 +100,9 @@ function decodeGif(buf) {
     } else if (b === 0x2c) {
       const ix = buf.readUInt16LE(pos), iy = buf.readUInt16LE(pos + 2), iw = buf.readUInt16LE(pos + 4), ih = buf.readUInt16LE(pos + 6), f = buf[pos + 8];
       pos += 9;
+      // The frame's own size is checked too: a tiny file must not declare a
+      // 65535 x 65535 frame and make the decoder allocate and loop over it.
+      if (!sizeOk(iw, ih)) return null;
       let table = global;
       if (f & 0x80) { const n = 3 * (1 << ((f & 7) + 1)); table = buf.slice(pos, pos + n); pos += n; }
       if (!table) return null;
@@ -124,22 +130,33 @@ function decodeGif(buf) {
   }
   return null;
 }
+// GIF LZW with flat prefix/suffix tables: memory and time are bounded by
+// the 4096-entry dictionary and the output count, whatever the input.
 function lzw(data, minCode, count) {
   const clear = 1 << minCode, eoi = clear + 1, out = new Uint8Array(count);
-  let size = minCode + 1, dict = [], next = eoi + 1, prev = null, n = 0, bits = 0, acc = 0, i = 0;
-  const reset = () => { dict = []; for (let k = 0; k < clear; k++) dict[k] = [k]; size = minCode + 1; next = eoi + 1; prev = null; };
-  reset();
+  const prefix = new Int16Array(4096), suffix = new Uint8Array(4096), first = new Uint8Array(4096), len = new Uint16Array(4096);
+  for (let k = 0; k < clear; k++) { prefix[k] = -1; suffix[k] = k; first[k] = k; len[k] = 1; }
+  let size = minCode + 1, next = eoi + 1, prev = -1, n = 0, bits = 0, acc = 0, i = 0;
   while (n < count) {
     while (bits < size) { if (i >= data.length) return n ? out : null; acc |= data[i++] << bits; bits += 8; }
     const code = acc & ((1 << size) - 1); acc >>>= size; bits -= size;
-    if (code === clear) { reset(); continue; }
+    if (code === clear) { size = minCode + 1; next = eoi + 1; prev = -1; continue; }
     if (code === eoi) break;
     let entry;
-    if (code < next && dict[code]) entry = dict[code];
-    else if (code === next && prev) entry = prev.concat(prev[0]);
+    if (code < next && (code < clear || code > eoi)) entry = code;
+    else if (code === next && prev >= 0) entry = -1; // KwKwK: prev + first(prev)
     else return null;
-    for (const v of entry) { if (n >= count) break; out[n++] = v; }
-    if (prev && next < 4096) { dict[next++] = prev.concat(entry[0]); if (next === 1 << size && size < 12) size++; }
+    if (prev >= 0 && next < 4096) {
+      const fc = entry === -1 ? first[prev] : first[entry];
+      prefix[next] = prev; suffix[next] = fc; first[next] = first[prev]; len[next] = len[prev] + 1;
+      if (entry === -1) entry = next;
+      next++;
+      if (next === 1 << size && size < 12) size++;
+    } else if (entry === -1) return null;
+    // Write the entry backwards from its last byte.
+    const l = len[entry], end = n + l;
+    for (let c = entry, pos = end - 1; c >= 0; c = prefix[c], pos--) if (pos < count) out[pos] = suffix[c];
+    n = Math.min(count, end);
     prev = entry;
   }
   return out;

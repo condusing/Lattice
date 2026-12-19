@@ -19,7 +19,8 @@
     return rows.slice(0, cap || 40).map((x) => ({ site: x.site, url: x.url, confidence: x.confidence || null, agreeingSources: x.agreeingSources || 0, status: "found" }));
   }
 
-  // Graph links: one edge per matching pair, labelled with its reasons.
+  // Graph links: one edge per matching pair, labelled with its reasons. A
+  // pair that involves an unverified catalog candidate stays a candidate edge.
   function graphLinks(fp) {
     const out = [];
     if (!fp || !Array.isArray(fp.matches) || !Array.isArray(fp.profiles)) return out;
@@ -28,7 +29,8 @@
     for (const m of fp.matches.slice(0, 100)) {
       const a = node(byId.get(m.a)), b = node(byId.get(m.b));
       if (!a || !b) continue;
-      out.push({ from: a, to: b, label: "fingerprint: " + m.signals.map((s) => s.label).join(", "), kind: "observed", source: SOURCE, strength: m.strength });
+      const cand = !!(byId.get(m.a)?.candidate || byId.get(m.b)?.candidate);
+      out.push({ from: a, to: b, label: "fingerprint: " + m.signals.map((s) => s.label).join(", "), kind: cand ? "candidate" : "observed", source: SOURCE, strength: m.strength });
     }
     return out;
   }
@@ -85,7 +87,7 @@
     sec.append(h("h3", null, "Profile fingerprints"));
     const c = fp.counts || {};
     const counts = h("div", "lr-counts ua-counts fp-counts");
-    [["profiles read", c.read], ["avatars compared", c.avatars], ["default avatars ignored", c.defaultAvatars], ["unknown", c.unknown], ["matches", c.matches]].forEach(([l, v]) => { const s = h("span", "lr-count"); s.append(h("strong", null, String(v || 0)), document.createTextNode(" " + l)); counts.append(s); });
+    [["profile read", "profiles read", c.read], ["avatar compared", "avatars compared", c.avatars], ["default avatar ignored", "default avatars ignored", c.defaultAvatars], ["unknown", "unknown", c.unknown], ["match", "matches", c.matches]].forEach(([one, many, v]) => { const n = Number(v) || 0; const s = h("span", "lr-count"); s.append(h("strong", null, String(n)), document.createTextNode(" " + (n === 1 ? one : many))); counts.append(s); });
     sec.append(counts);
     const notes = [];
     if (fp.capped > 0) notes.push(fp.capped + " lower-confidence hit" + (fp.capped === 1 ? " was" : "s were") + " not read (cap of " + ((fp.limits && fp.limits.maxProfiles) || 40) + " per lookup).");

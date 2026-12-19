@@ -145,8 +145,20 @@
       result.data.summary.usernameDeepScan = { state: "running", total: ctx.deepScan.total };
       const deep = ctx.deepScan;
       // A macrotask later, so the caller has shown the quick result first.
-      deep.done.then(() => new Promise((r) => setTimeout(r, 0))).then(() => {
+      deep.done.then(() => new Promise((r) => setTimeout(r, 0))).then(async () => {
         __lattice_env.finalizeUsernameIntel?.(ctx);
+        // Profile fingerprints for hits the deep tier added (read once more
+        // with the full hit list so new and earlier profiles are compared;
+        // earlier reads come from the server's short cache). Skipped when the
+        // user stopped the deep scan or nothing new made the top hits.
+        try {
+          const state = ctx.sources.find((x) => x.data?.deepScan)?.data.deepScan?.state;
+          if (__lattice_env.profileFingerprints && window.LatticeFingerprints && ctx.local?.siteSummary && state !== "stopped" && !options.signal?.aborted) {
+            const hits = window.LatticeFingerprints.hitsFromSummary(ctx.local.siteSummary, 40);
+            const read = new Set((ctx.local.profileFingerprints?.profiles || []).map((p) => p.url));
+            if (hits.some((x) => !read.has(x.url))) await __lattice_env.profileFingerprints(ctx, { hits, usernames: [ctx.query] });
+          }
+        } catch (_) {}
         const next = build();
         next.id = result.id;
         const rec = ctx.sources.find((x) => x.data?.deepScan);

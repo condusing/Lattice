@@ -219,7 +219,7 @@ const server = http.createServer(async (req,res)=>{
       if(!Array.isArray(d.hits)&&!Array.isArray(d.emails)) throw fail(400,'hits or emails required');
       if((Array.isArray(d.hits)&&d.hits.length>500)||(Array.isArray(d.emails)&&d.emails.length>20)) throw fail(413,'Too many hits');
       const send=(url,opts)=>tracked('Profile fingerprints',null,()=>request(url,opts));
-      try { return json(res,200,await profileFingerprint.fingerprints({ hits:d.hits, emails:d.emails, usernames:d.usernames, timeoutMs:d.timeoutMs, send, signal })); }
+      try { return json(res,200,await profileFingerprint.fingerprints({ hits:d.hits, emails:d.emails, usernames:d.usernames, timeoutMs:d.timeoutMs, send, signal, cache:profileFingerprint.sharedCache })); }
       catch(e){ if(signal.aborted) throw e; return json(res,e.status||502,errorBody(e)); }
     }
     if(req.method==='POST' && pathname==='/integrated-probe') {

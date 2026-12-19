@@ -665,7 +665,7 @@
             if (s.name !== "WhatsMyName content checks" && s.name !== "Maigret catalog checks" && s.name !== "Sherlock catalog checks") continue;
             const cands = s.data.results.filter((x) => x && (x.status === "candidate" || x.status === "found"));
             sweep.candidates += cands.length;
-            for (const c of cands) if (fpHits.length < 200 && typeof (c.profileUrl || c.url) === "string" && !c.username) fpHits.push({ site: String(c.name || c.id || "site"), url: c.profileUrl || c.url, confidence: s.name === "WhatsMyName content checks" ? "medium" : "low", status: "found" });
+            for (const c of cands) if (fpHits.length < 200 && typeof (c.profileUrl || c.url) === "string" && !c.username) fpHits.push({ site: String(c.name || c.id || "site"), url: c.profileUrl || c.url, confidence: s.name === "WhatsMyName content checks" ? "medium" : "low", status: "candidate" });
             if (cands.length) {
               for (const c of cands.slice(0, 12)) {
                 if (attributes.length >= 200) break;
@@ -774,7 +774,7 @@
         for (const l of window.LatticeFingerprints.graphLinks(ctx.local.profileFingerprints)) {
           const a = g.entity(l.from.type, l.from.value, { ...(l.from.props || {}), source: l.source });
           const b = g.entity(l.to.type, l.to.value, { ...(l.to.props || {}), source: l.source });
-          if (a && b) g.link(a, b, l.label, { kind: "observed", source: l.source });
+          if (a && b) g.link(a, b, l.label, { kind: l.kind === "candidate" ? "candidate" : "observed", source: l.source });
         }
       }
       for (const mg of moduleGraphs) {

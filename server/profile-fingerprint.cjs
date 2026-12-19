@@ -28,6 +28,7 @@
 
 const crypto = require('node:crypto');
 const ih = require('./image-hash.cjs');
+const { usernameSubdomainSuffixes } = require('./catalog/username.cjs');
 
 const LIMITS = Object.freeze({
   maxProfiles: 40,        // hits read per request, highest confidence first
@@ -51,12 +52,12 @@ const DEFAULT_AVATAR_URL = /(?:^|[\/_.=-])(?:default|defaults|placeholder|no[-_]
 // here is a public image CDN; the request is HTTPS, no cookies, no
 // credentials, and still goes through the private-address checks.
 const AVATAR_HOSTS = new Set([
-  'avatars.githubusercontent.com', 'gravatar.com', 'secure.gravatar.com', '0.gravatar.com', '1.gravatar.com', '2.gravatar.com', 's.gravatar.com',
+  'avatars.githubusercontent.com', 'gravatar.com', 'www.gravatar.com', 'en.gravatar.com', 'secure.gravatar.com', '0.gravatar.com', '1.gravatar.com', '2.gravatar.com', 's.gravatar.com',
   'pbs.twimg.com', 'abs.twimg.com', 'styles.redditmedia.com', 'i.redd.it', 'preview.redd.it', 'a.thumbs.redditmedia.com', 'b.thumbs.redditmedia.com',
   'cdn.discordapp.com', 'avatars.steamstatic.com', 'avatars.akamai.steamstatic.com', 'avatars.cloudflare.steamstatic.com', 'steamcdn-a.akamaihd.net',
   'yt3.ggpht.com', 'yt3.googleusercontent.com', 'lh3.googleusercontent.com', 'i.pinimg.com', 'i.imgur.com', 'cdn.bsky.app', 'files.mastodon.social',
   'media.dev.to', 'res.cloudinary.com', 'images.chesscomfiles.com', 'tr.rbxcdn.com', 'secure.gitlab.com', 'gitlab.com', 'static-cdn.jtvnw.net',
-  'i.scdn.co', 'image-cdn-ak.spotifycdn.com', 'cdn.myanimelist.net', 'a.ltrbxd.com', 'avatars.dicebear.com', 'miro.medium.com', 'cdn-images-1.medium.com',
+  'i.scdn.co', 'image-cdn-ak.spotifycdn.com', 'cdn.myanimelist.net', 'a.ltrbxd.com', 'miro.medium.com', 'cdn-images-1.medium.com',
   'substackcdn.com', 'storage.ko-fi.com', 'c10.patreonusercontent.com', 'img.itch.zone', 'p16-sign-va.tiktokcdn.com', 'i1.sndcdn.com',
 ]);
 const MULTI_PART_SUFFIX = /^(?:co|com|net|org|gov|edu|ac|or|ne|go)\.[a-z]{2}$/;
@@ -66,9 +67,31 @@ function siteOf(host) {
   const last2 = parts.slice(-2).join('.');
   return MULTI_PART_SUFFIX.test(last2) ? parts.slice(-3).join('.') : last2;
 }
+// A profile on a shared-hosting suffix (user.github.io, user.tumblr.com and
+// the other username-subdomain sites in the catalog) belongs to whoever owns
+// that one subdomain, not to the parent site, so "same site" there means the
+// exact host only; another user's subdomain is never fetched as an avatar.
+function sharedSuffixOf(host) {
+  const h = String(host || '').toLowerCase().replace(/\.$/, '');
+  for (const suffix of usernameSubdomainSuffixes) if (h === suffix || h.endsWith('.' + suffix)) return suffix;
+  return null;
+}
 function avatarHostAllowed(avatarHost, pageHost) {
-  const h = String(avatarHost || '').toLowerCase();
-  return AVATAR_HOSTS.has(h) || (!!pageHost && siteOf(h) === siteOf(pageHost));
+  const h = String(avatarHost || '').toLowerCase().replace(/\.$/, '');
+  if (AVATAR_HOSTS.has(h)) return true;
+  if (!pageHost) return false;
+  const page = String(pageHost).toLowerCase().replace(/\.$/, '');
+  if (sharedSuffixOf(page) || sharedSuffixOf(h)) return h === page;
+  return siteOf(h) === siteOf(page);
+}
+// A Gravatar URL's d= parameter is only the fallback for an address with no
+// Gravatar; ask for d=404 instead so a real Gravatar is hashed and a missing
+// one is reported as none (never mistaken for a default image).
+function gravatarNoDefault(u) {
+  if (!/(?:^|\.)gravatar\.com$/i.test(u.hostname) || !/^\/avatar\//.test(u.pathname)) return u;
+  const x = new URL(u.href);
+  x.searchParams.delete('default'); x.searchParams.set('d', '404');
+  return x;
 }
 
 // ---- HTML reading ----
@@ -210,6 +233,28 @@ function createRegistry(max = LIMITS.registryMax) {
 }
 const sharedRegistry = createRegistry();
 
+// ---- Short-lived read cache (per process, opt-in) ----
+// A Deep Dive or a username lookup whose deep tier adds hits asks again for
+// profiles it already read; a cached read answers without another request.
+// Only complete reads are kept (never an unknown, and never one whose avatar
+// failed for a reason that may pass next time), for 10 minutes.
+const SETTLED_AVATAR_UNKNOWN = /^(?:host_not_allowed|bad_url|not_https|unsupported_)/;
+function createCache({ ttlMs = 10 * 60 * 1000, max = 1000 } = {}) {
+  const map = new Map();
+  return {
+    get(key) { const e = map.get(key); if (!e) return null; if (e.expires <= Date.now()) { map.delete(key); return null; } return structuredClone(e.value); },
+    set(key, value) {
+      if (!key || !value || value.status !== 'read') return;
+      if (value.avatar && value.avatar.status === 'unknown' && !SETTLED_AVATAR_UNKNOWN.test(String(value.avatar.reason || ''))) return;
+      if (map.size >= max) map.delete(map.keys().next().value);
+      map.set(key, { expires: Date.now() + ttlMs, value: structuredClone(value) });
+    },
+    clear() { map.clear(); }, size: () => map.size,
+  };
+}
+const sharedCache = createCache();
+const cacheKey = (job) => (job.kind === 'email' ? 'e:' + job.email : job.url ? 'u:' + normLink(job.url) : null);
+
 // ---- Fetching ----
 function isGithubProfile(u) {
   try { const x = new URL(u); const m = x.pathname.match(/^\/([A-Za-z0-9-]{1,39})\/?$/); return (x.hostname === 'github.com' || x.hostname === 'www.github.com') && m && !/^(about|features|pricing|login|join|orgs|settings|topics|explore|marketplace|sponsors)$/i.test(m[1]) ? m[1] : null; } catch { return null; }
@@ -257,8 +302,11 @@ async function readAvatar(avatarUrl, pageUrl, ctx) {
   if (u.protocol !== 'https:') return { url: avatarUrl, status: 'unknown', reason: 'not_https' };
   let pageHost = null; try { pageHost = new URL(pageUrl).hostname; } catch {}
   if (!avatarHostAllowed(u.hostname, pageHost)) return { url: avatarUrl, status: 'unknown', reason: 'host_not_allowed' };
-  if (DEFAULT_AVATAR_URL.test(u.pathname + u.search)) return { url: avatarUrl, status: 'default', reason: 'default_url' };
-  const up = await ctx.send(u.href, { method: 'GET', probe: true, lane: 'scan', allowHost: (h) => avatarHostAllowed(h, pageHost), headers: { accept: 'image/png,image/jpeg,image/gif;q=0.9,image/*;q=0.5' }, timeoutMs: ctx.timeoutMs, maxRedirects: 2, maxResponseBytes: LIMITS.imageBytes, signal: ctx.signal });
+  u = gravatarNoDefault(u);
+  if (DEFAULT_AVATAR_URL.test(u.pathname + u.search.replace(/[?&]d=404\b/, ''))) return { url: avatarUrl, status: 'default', reason: 'default_url' };
+  // Egress: the provider catalog plus exactly the avatar hosts allowed for
+  // this page (no probe-catalog widening); redirects stay same-origin.
+  const up = await ctx.send(u.href, { method: 'GET', lane: 'scan', allowHost: (h) => avatarHostAllowed(h, pageHost), headers: { accept: 'image/png,image/jpeg,image/gif;q=0.9,image/*;q=0.5' }, timeoutMs: ctx.timeoutMs, maxRedirects: 2, maxResponseBytes: LIMITS.imageBytes, signal: ctx.signal });
   if (up.status === 404 && /gravatar\.com$/.test(u.hostname)) return { url: avatarUrl, status: 'none', reason: 'no_gravatar' };
   if (up.status !== 200) return { url: avatarUrl, status: 'unknown', reason: 'http_' + up.status };
   if (DEFAULT_AVATAR_URL.test(String(up.finalUrl || ''))) return { url: avatarUrl, status: 'default', reason: 'default_url' };
@@ -269,7 +317,15 @@ async function readAvatar(avatarUrl, pageUrl, ctx) {
 }
 
 async function readOne(job, ctx) {
-  const base = { id: job.id, site: job.site, url: job.url, kind: job.kind, confidence: job.confidence || null };
+  const base = { id: job.id, site: job.site, url: job.url, kind: job.kind, confidence: job.confidence || null, ...(job.candidate ? { candidate: true } : {}) };
+  const key = ctx.cache ? cacheKey(job) : null;
+  const hit = key ? ctx.cache.get(key) : null;
+  if (hit) return { ...hit, ...base, url: job.kind === 'email' ? hit.url : base.url, cached: true };
+  const out = await readFresh(job, base, ctx);
+  if (key) ctx.cache.set(key, out);
+  return out;
+}
+async function readFresh(job, base, ctx) {
   try {
     let p;
     if (job.kind === 'email') p = await readGravatar(job.email, ctx);
@@ -309,7 +365,7 @@ function compare(profiles, handles) {
       const s = nameSimilarity(a.displayName, b.displayName);
       if (s >= LIMITS.nameThreshold) {
         const multi = normName(a.displayName).tokens.length >= 2 && normName(b.displayName).tokens.length >= 2;
-        signals.push({ type: 'display_name', label: s === 1 ? 'same display name' : 'similar display name', strength: s === 1 && multi ? 'medium' : 'weak', score: Math.round(s * 100) / 100, detail: a.displayName + ' / ' + b.displayName });
+        signals.push({ type: 'display_name', label: s === 1 ? 'same display name' : 'similar display name', strength: s === 1 && multi ? 'medium' : 'weak', score: Math.round(s * 100) / 100, detail: a.displayName === b.displayName ? a.displayName : a.displayName + ' / ' + b.displayName });
       }
     }
     const la = new Map((a.links || []).map((u) => [normLink(u), u])), shared = (b.links || []).map(normLink).filter((k) => k && la.has(k));
@@ -336,18 +392,18 @@ function selectJobs({ hits, emails }) {
   const em = [...new Set((Array.isArray(emails) ? emails : []).filter((e) => typeof e === 'string' && /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e)).map((e) => e.trim().toLowerCase()))].slice(0, LIMITS.maxEmails);
   const room = Math.max(0, LIMITS.maxProfiles - em.length);
   const jobs = em.map((e, i) => ({ id: 'e' + i, kind: 'email', site: 'Gravatar', email: e, url: null, confidence: 'high' }))
-    .concat(uniq.slice(0, room).map((h, i) => ({ id: 'p' + i, kind: 'account', site: h.site.slice(0, 120), url: h.url.slice(0, 600), confidence: RANK[h.confidence] ? h.confidence : null })));
+    .concat(uniq.slice(0, room).map((h, i) => ({ id: 'p' + i, kind: 'account', site: h.site.slice(0, 120), url: h.url.slice(0, 600), confidence: RANK[h.confidence] ? h.confidence : null, ...(h.status === 'candidate' ? { candidate: true } : {}) })));
   return { jobs, capped: Math.max(0, uniq.length - room), eligible: uniq.length + em.length, ignored: (Array.isArray(hits) ? hits.length : 0) - valid.length };
 }
 
-async function fingerprints({ hits = [], emails = [], usernames = [], send, signal, timeoutMs, concurrency, registry = sharedRegistry, overallMs = LIMITS.overallMs } = {}) {
+async function fingerprints({ hits = [], emails = [], usernames = [], send, signal, timeoutMs, concurrency, registry = sharedRegistry, cache = null, overallMs = LIMITS.overallMs } = {}) {
   if (typeof send !== 'function') throw new Error('send is required');
   const handles = [...new Set((Array.isArray(usernames) ? usernames : []).filter((u) => typeof u === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(u)))].slice(0, 8);
   const { jobs, capped, eligible, ignored } = selectJobs({ hits, emails });
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), Math.max(1000, overallMs));
   const both = AbortSignal.any ? AbortSignal.any([signal, deadline.signal].filter(Boolean)) : deadline.signal;
-  const ctx = { send, signal: both, deadline: deadline.signal, timeoutMs: clampTimeout(timeoutMs) };
+  const ctx = { send, signal: both, deadline: deadline.signal, timeoutMs: clampTimeout(timeoutMs), cache: cache && typeof cache.get === 'function' ? cache : null };
   const started = Date.now(), profiles = new Array(jobs.length);
   let next = 0;
   const lanes = Math.max(1, Math.min(LIMITS.concurrency, Number(concurrency) || LIMITS.concurrency, jobs.length));
@@ -377,4 +433,4 @@ async function fingerprints({ hits = [], emails = [], usernames = [], send, sign
   };
 }
 
-module.exports = { LIMITS, AVATAR_HOSTS, DEFAULT_AVATAR_URL, siteOf, avatarHostAllowed, extractProfile, titleName, normName, nameSimilarity, nameIsHandle, normLink, tidyLinks, createRegistry, sharedRegistry, selectJobs, compare, readAvatar, fingerprints, isGithubProfile };
+module.exports = { createCache, sharedCache, gravatarNoDefault, LIMITS, AVATAR_HOSTS, DEFAULT_AVATAR_URL, siteOf, avatarHostAllowed, extractProfile, titleName, normName, nameSimilarity, nameIsHandle, normLink, tidyLinks, createRegistry, sharedRegistry, selectJobs, compare, readAvatar, fingerprints, isGithubProfile };

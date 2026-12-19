@@ -10,7 +10,7 @@ Lattice's own code is dual-licensed under the Apache License 2.0 or the GNU GPL 
 | Sherlock data | bundled site snapshot | MIT |
 | exifr | `frontend/vendor` | MIT |
 | libphonenumber-js | `frontend/vendor` | MIT |
-| jpeg-js JPEG decoder | `server/vendor/jpeg-js-decoder.cjs` (lib/decoder.js from jpeg-js 0.4.4, unmodified; decodes avatar images for profile fingerprints) | Apache-2.0 (decoder, Copyright 2011 notmasteryet) and BSD-3-Clause (package, Copyright (c) 2014 Eugene Ware; `licenses/jpeg-js-LICENSE.txt`) |
+| jpeg-js JPEG decoder | `server/vendor/jpeg-js-decoder.cjs` (lib/decoder.js from jpeg-js 0.4.4, unmodified; decodes avatar images for profile fingerprints) | Apache-2.0 (decoder, Copyright 2011 notmasteryet; license text in `LICENSE-APACHE`) and BSD-3-Clause (package, Copyright (c) 2014 Eugene Ware; `licenses/jpeg-js-LICENSE.txt`) |
 | javascript-obfuscator | tooling | BSD-2-Clause |
 | apple-design-skill | design reference | MIT |
 

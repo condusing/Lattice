@@ -148,6 +148,10 @@ test('profile fingerprints: read for hits when on, shown on Accounts and as Matc
   assert.match(await row.innerText(), /Builds things\./);
   assert.match(await row.locator('img.fp-thumb').getAttribute('src'), /^data:image\/png;base64,/, 'thumbnail is the locally re-encoded data URI, never the site URL');
   assert.match(await p.locator('.ua-row[data-site="Gamma"] .ua-fp').innerText(), /not read \(timed out\)\. Unknown, not negative/);
+  const countsText = (await p.locator('.fp-section .fp-counts').innerText()).replace(/\s+/g, ' ');
+  assert.match(countsText, /\b2 profiles read\b/);
+  assert.match(countsText, /\b1 match\b(?!es)/, 'singular count reads "1 match"');
+  assert.match(countsText, /\b0 default avatars ignored\b/);
   const match = p.locator('.fp-section .fp-match');
   assert.equal(await match.count(), 1);
   assert.match(await match.innerText(), /Alpha[\s\S]*Beta/);

@@ -347,7 +347,8 @@ test('graph: fingerprint matches are observed edges from "profile fingerprint" a
   assert.ok(nodes.every((n) => n.type !== 'person'), 'no person node is created');
   // Deep Dive adds the same observed edges and leaves findings alone.
   const deep = read('frontend/modules/deep-dive.js');
-  assert.match(deep, /g\.link\(a, b, l\.label, \{ kind: "observed", source: l\.source \}\)/);
+  assert.match(deep, /g\.link\(a, b, l\.label, \{ kind: l\.kind === "candidate" \? "candidate" : "observed", source: l\.source \}\)/, 'observed, or candidate when an unverified catalog candidate is involved; never anything stronger');
+  assert.match(deep, /status: "candidate" \}\);/, 'Deep Dive sends unverified catalog candidates as candidates, not as found');
   assert.doesNotMatch(deep.slice(deep.indexOf('---- Profile fingerprints ----'), deep.indexOf('function buildDeepGraph')), /confidence\s*=/, 'the fingerprint pass assigns no confidence');
   // hitsFromSummary reads only found rows with a profile URL, catch-alls excluded.
   const hs = box.LatticeFingerprints.hitsFromSummary({ sites: [{ site: 'A', url: 'https://a.example/u', status: 'found', confidence: 'low' }, { site: 'B', url: 'https://b.example/u', status: 'unknown' }, { site: 'C', url: 'https://c.example/u', status: 'found', confidence: 'high' }, { site: 'D', url: 'https://d.example/u', status: 'found', catchAll: true }, { site: 'E', status: 'found' }] });
@@ -373,4 +374,98 @@ test('route: same-origin POST, bounded input, and avatar hosts gated in the tran
   assert.match(read('THIRD_PARTY_NOTICES.txt'), /jpeg-js/);
   assert.ok(fs.existsSync(path.join(root, 'licenses/jpeg-js-LICENSE.txt')));
   assert.match(read('server/vendor/jpeg-js-decoder.cjs'), /Licensed under the Apache License, Version 2\.0/);
+});
+
+test('review: malformed and oversized images are refused fast (GIF frame bomb, pixel budget, truncated files)', () => {
+  // A 30-byte GIF whose 10x10 screen holds a 65535x65535 frame.
+  const b = Buffer.alloc(64); b.write('GIF89a', 0, 'latin1'); b.writeUInt16LE(10, 6); b.writeUInt16LE(10, 8); b[10] = 0x80;
+  let p = 13 + 6; b[p++] = 0x2c; b.writeUInt16LE(0, p); b.writeUInt16LE(0, p + 2); b.writeUInt16LE(65535, p + 4); b.writeUInt16LE(65535, p + 6); b[p + 8] = 0; p += 9;
+  b[p++] = 2; b[p++] = 2; b[p++] = 0x4c; b[p++] = 0x01; b[p++] = 0; b[p++] = 0x3b;
+  let t = Date.now();
+  assert.equal(ih.decode(b.slice(0, p)), null, 'frame larger than the pixel budget is not decoded');
+  assert.ok(Date.now() - t < 200, 'refused without allocating or looping over the declared frame');
+  // A large frame made of a long LZW stream stays bounded in time.
+  const big = Buffer.alloc(600000); big.write('GIF89a', 0, 'latin1'); big.writeUInt16LE(1500, 6); big.writeUInt16LE(1500, 8); big[10] = 0x87;
+  p = 13 + 768; big[p++] = 0x2c; big.writeUInt16LE(0, p); big.writeUInt16LE(0, p + 2); big.writeUInt16LE(1500, p + 4); big.writeUInt16LE(1500, p + 6); big[p + 8] = 0; p += 9; big[p++] = 8;
+  while (p < big.length - 300) { big[p++] = 255; for (let k = 0; k < 255; k++) big[p++] = (k * 37) & 255; }
+  big[p++] = 0; big[p++] = 0x3b;
+  t = Date.now(); ih.fingerprintImage(big.slice(0, p));
+  assert.ok(Date.now() - t < 3000, 'LZW decode of a 2.25 MP frame is bounded');
+  // The fixture GIF still decodes to the same pixels as the JPEG drawing.
+  const g = ih.decode(fs.readFileSync(path.join(__dirname, 'fixtures/avatar-a.gif')));
+  assert.ok(g && g.width > 0 && g.data.length === g.width * g.height * 4);
+  // Pixel budget: a PNG over it is not decoded (unknown), one under it is.
+  const side = Math.ceil(Math.sqrt(ih.LIMITS.maxPixels)) + 1;
+  assert.equal(ih.decode(ih.encodePng(side, side, new Uint8Array(side * side * 3).fill(90), 3)), null);
+  assert.ok(ih.decode(ih.encodePng(64, 64, new Uint8Array(64 * 64 * 3).fill(90), 3)));
+  // Truncated and garbage inputs never throw.
+  const jpg = fs.readFileSync(path.join(__dirname, 'fixtures/avatar-a.jpg'));
+  for (const bad of [jpg.slice(0, 200), Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), Buffer.alloc(40, 255)]), Buffer.from('GIF89a\x01\x00\x01\x00\x80'), Buffer.alloc(0)]) {
+    assert.doesNotThrow(() => ih.fingerprintImage(bad));
+    assert.equal(ih.fingerprintImage(bad).decoded || false, false);
+  }
+});
+
+test('review: avatar egress on shared hosting, Gravatar fallbacks, candidates and the read cache', async () => {
+  // Shared-hosting subdomains: only the profile's own host, never a neighbour's.
+  assert.equal(pf.avatarHostAllowed('alice.github.io', 'alice.github.io'), true);
+  assert.equal(pf.avatarHostAllowed('mallory.github.io', 'alice.github.io'), false);
+  assert.equal(pf.avatarHostAllowed('64.media.tumblr.com', 'alice.tumblr.com'), false);
+  assert.equal(pf.avatarHostAllowed('avatars.dicebear.com', 'example.com'), false, 'generated identicon service is not an avatar source');
+  assert.equal(pf.avatarHostAllowed('www.gravatar.com', 'example.com'), true);
+  // A Gravatar embedded with a d= fallback is asked with d=404: a real one is
+  // hashed, a missing one is "none", and neither is called a default image.
+  const A = png(drawA(80), 80);
+  const s = stub({
+    'https://one.example/jdoe': page('Jane Doe | One', 'https://www.gravatar.com/avatar/abc123?s=80&d=mp'),
+    'https://www.gravatar.com/avatar/abc123?s=80&d=404': { body: A },
+    'https://two.example/jdoe': page('J | Two', 'https://secure.gravatar.com/avatar/def456?d=identicon'),
+    'https://secure.gravatar.com/avatar/def456?d=404': { status: 404, body: '' },
+    'https://three.example/jdoe': page('Three', 'https://cdn.three.example/a.png'),
+    'https://cdn.three.example/a.png': { body: png(drawA(64), 64) },
+  });
+  const cache = pf.createCache();
+  const hits = [
+    { site: 'One', url: 'https://one.example/jdoe', confidence: 'high', status: 'found' },
+    { site: 'Two', url: 'https://two.example/jdoe', confidence: 'medium', status: 'found' },
+    { site: 'Three', url: 'https://three.example/jdoe', confidence: 'low', status: 'candidate' },
+  ];
+  const out = await pf.fingerprints({ usernames: ['jdoe'], hits, send: s.send, registry: pf.createRegistry(), cache });
+  const by = (site) => out.profiles.find((p) => p.site === site);
+  assert.equal(by('One').avatar.status, 'hashed');
+  assert.equal(by('Two').avatar.status, 'none');
+  assert.ok(!s.log.some((c) => /d=(?:mp|identicon)/.test(c.url)), 'the fallback image itself is never fetched');
+  for (const c of s.log.filter((c) => c.opts.allowHost)) assert.notEqual(c.opts.probe, true, 'avatar requests are not widened to the probe catalog');
+  assert.equal(by('Three').candidate, true, 'an unverified catalog candidate stays marked as one');
+  assert.equal(by('One').candidate, undefined);
+  const m = out.matches.find((x) => [x.siteA, x.siteB].sort().join() === 'One,Three');
+  assert.ok(m, 'same avatar on One and the candidate Three');
+  // Frontend: that pair is a candidate edge, a verified pair stays observed.
+  const { box } = sandbox(async () => ({ ok: true, json: async () => ({}) }));
+  const links = JSON.parse(JSON.stringify(box.LatticeFingerprints.graphLinks(out)));
+  const edge = links.find((l) => [l.from.value, l.to.value].includes('https://three.example/jdoe'));
+  assert.equal(edge.kind, 'candidate');
+  assert.equal(JSON.parse(JSON.stringify(box.LatticeFingerprints.graphLinks(FP)))[0].kind, 'observed');
+  // Cache: a second pass (e.g. after the deep tier) reads only what is new.
+  const before = s.log.length;
+  const again = await pf.fingerprints({ usernames: ['jdoe'], hits, send: s.send, registry: pf.createRegistry(), cache });
+  assert.equal(s.log.length, before, 'cached reads send no request');
+  assert.deepEqual(again.matches.map((x) => x.strength), out.matches.map((x) => x.strength));
+  assert.equal(again.profiles.find((p) => p.site === 'Three').candidate, true);
+  // Unknown results are never cached.
+  const s2 = stub({});
+  const c2 = pf.createCache();
+  await pf.fingerprints({ hits: hits.slice(0, 1), send: s2.send, registry: pf.createRegistry(), cache: c2 });
+  assert.equal(c2.size(), 0);
+  // Not cached unless asked (tests and other callers get fresh reads); the server route opts in.
+  assert.match(read('local-proxy.cjs'), /cache:profileFingerprint\.sharedCache/);
+});
+
+test('review: deep-tier hits are fingerprinted after the deep scan unless it was stopped', () => {
+  const run = read('frontend/engine/run.js');
+  const i = run.indexOf('deep.done.then(');
+  const tail = run.slice(i, run.indexOf('options.onDeepDone', i));
+  assert.match(tail, /finalizeUsernameIntel[\s\S]*profileFingerprints\(ctx, \{ hits, usernames: \[ctx\.query\] \}\)[\s\S]*const next = build\(\)/, 'summary rebuilt, then fingerprints, then the result');
+  assert.match(tail, /state !== "stopped"/, 'a stopped deep scan sends nothing more');
+  assert.match(tail, /hits\.some\(\(x\) => !read\.has\(x\.url\)\)/, 'only when the deep tier added a hit to the top list');
 });
