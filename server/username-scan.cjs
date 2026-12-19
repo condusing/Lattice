@@ -23,6 +23,11 @@
 const integrated = require('./integrated-catalogs.cjs');
 const wmn = require('./wmn.cjs');
 const urlStatus = require('./catalog/username.cjs');
+const canaryMod = require('./canary.cjs');
+
+// Per-process canary verdicts (server/canary.cjs): one control request per
+// hit site, reused for 6 h across scans.
+const sharedCanary = canaryMod.createCanary();
 
 const USERNAME = /^[A-Za-z0-9_.-]{1,64}$/;
 const SOURCES = ['wmn', 'maigret', 'sherlock'];
@@ -180,7 +185,18 @@ function profileUrlFor(def, username) {
 }
 
 // Runs the plan and calls `emit(line)` for each event. Returns the summary.
-async function scan({ username, sources = SOURCES, withUrlCatalog = false, withApi = false, variants = [], quickOnly = false, signal, send, emit, concurrency, timeoutMs, bodyBytes }) {
+// Canary calibration of one positive row. The control check runs in the
+// same worker slot (so the pool size still bounds requests in flight) with
+// the same per-site timeout. A catch-all site's row becomes unknown with a
+// reason; a failed control keeps the hit as it was.
+async function calibrate(r, def, send, signal, opts, canary) {
+  const v = await canary.check(def.source + ':' + def.id, async (control) => (await checkOne(def, control, send, signal, opts)).status);
+  if (signal?.aborted || !v || !v.catchAll) return r;
+  const { profileUrl, url, tags, ...rest } = r;
+  return { ...rest, status: 'inconclusive', reason: canaryMod.REASON, reasonText: canaryMod.REASON_TEXT, calibrated: true };
+}
+
+async function scan({ username, sources = SOURCES, withUrlCatalog = false, withApi = false, variants = [], quickOnly = false, calibrate: calibrateHits = true, canary = sharedCanary, signal, send, emit, concurrency, timeoutMs, bodyBytes }) {
   if (typeof username !== 'string' || !USERNAME.test(username)) throw Object.assign(new Error('Invalid username'), { status: 400 });
   sources = (Array.isArray(sources) ? sources : SOURCES).filter((s) => SOURCES.includes(s));
   const opts = { concurrency: Math.max(1, Math.min(256, Number(concurrency) || DEFAULTS.concurrency)), timeoutMs: Math.max(1000, Math.min(15000, Number(timeoutMs) || DEFAULTS.timeoutMs)), bodyBytes: Number(bodyBytes) || DEFAULTS.bodyBytes };
@@ -196,19 +212,24 @@ async function scan({ username, sources = SOURCES, withUrlCatalog = false, withA
   if (sources.includes('wmn')) for (const v of vlist) for (const def of p.jobs) if (def.source === 'wmn') work.push([def, v, 'deep']);
   const quickTotal = work.filter((w) => w[2] === 'quick').length;
   const started = Date.now();
-  emit({ type: 'plan', username, sources, withUrlCatalog, withApi, variants: vlist, stats: p.stats, uniqueSites: p.uniqueSites, total: work.length, tiers: { quick: quickTotal, deep: work.length - quickTotal }, skippedDeep, concurrency: opts.concurrency, timeoutMs: opts.timeoutMs });
+  emit({ type: 'plan', username, sources, withUrlCatalog, withApi, variants: vlist, stats: p.stats, uniqueSites: p.uniqueSites, total: work.length, tiers: { quick: quickTotal, deep: work.length - quickTotal }, skippedDeep, calibrate: calibrateHits !== false, concurrency: opts.concurrency, timeoutMs: opts.timeoutMs });
   const counts = { candidate: 0, not_found: 0, unknown: 0, not_checked: 0 };
+  // Catch-all sites set to unknown by the canary (a subset of unknown).
+  let catchAll = 0, quickCatchAll = 0;
   let next = 0, done = 0, quickDone = 0, quickSent = false;
   const quickCounts = { candidate: 0, not_found: 0, unknown: 0, not_checked: 0 };
   // Sent once, when the last quick-tier check has answered (deep-tier
   // checks may already be running in the free pool slots).
-  const quickTier = () => { if (quickSent) return; quickSent = true; emit({ type: 'tier', tier: 'quick', done: quickTotal, total: quickTotal, elapsedMs: Date.now() - started, counts: { ...quickCounts } }); };
+  const quickTier = () => { if (quickSent) return; quickSent = true; emit({ type: 'tier', tier: 'quick', done: quickTotal, total: quickTotal, elapsedMs: Date.now() - started, counts: { ...quickCounts }, catchAll: quickCatchAll }); };
   if (quickTotal === 0) quickTier();
   async function worker() {
     while (next < work.length && !signal?.aborted) {
       const [def, u, tier] = work[next++];
       let r;
-      try { r = await checkOne(def, u, send, signal, opts); } catch (e) { if (signal?.aborted) return; r = { s: def.source, id: def.id, name: def.name, status: 'unavailable', reason: 'error' }; }
+      try {
+        r = await checkOne(def, u, send, signal, opts);
+        if (calibrateHits !== false && r.status === 'candidate') r = await calibrate(r, def, send, signal, opts, canary);
+      } catch (e) { if (signal?.aborted) return; r = { s: def.source, id: def.id, name: def.name, status: 'unavailable', reason: 'error' }; }
       if (signal?.aborted) return;
       if (u !== username) { r.s = 'variants'; r.username = u; }
       done++;
@@ -216,15 +237,16 @@ async function scan({ username, sources = SOURCES, withUrlCatalog = false, withA
       else if (r.status === 'not_found') counts.not_found++;
       else if (r.status === 'not_checked') counts.not_checked++;
       else counts.unknown++;
+      if (r.calibrated) { catchAll++; if (tier === 'quick') quickCatchAll++; }
       if (tier === 'quick') { r.tier = 'quick'; const k = r.status === 'candidate' || r.status === 'not_found' || r.status === 'not_checked' ? r.status : 'unknown'; quickCounts[k]++; }
       emit({ type: 'r', ...r });
       if (tier === 'quick' && ++quickDone === quickTotal) quickTier();
     }
   }
   await Promise.all(Array.from({ length: Math.min(opts.concurrency, work.length) }, worker));
-  const summary = { type: 'done', cancelled: !!signal?.aborted, elapsedMs: Date.now() - started, attempted: Math.min(next, work.length), completed: done, total: work.length, counts };
+  const summary = { type: 'done', cancelled: !!signal?.aborted, elapsedMs: Date.now() - started, attempted: Math.min(next, work.length), completed: done, total: work.length, counts, catchAll };
   emit(summary);
   return summary;
 }
 
-module.exports = { siteKey, plan, scan, checkOne, catalogIndex, LABEL, SOURCES, DEFAULTS, QUICK_TIER, PLAIN_404_RESULT };
+module.exports = { siteKey, plan, scan, checkOne, calibrate, catalogIndex, sharedCanary, LABEL, SOURCES, DEFAULTS, QUICK_TIER, PLAIN_404_RESULT };

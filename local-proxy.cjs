@@ -198,7 +198,7 @@ const server = http.createServer(async (req,res)=>{
       res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
       const emit=(line)=>{ if(!res.writableEnded&&!res.destroyed) res.write(JSON.stringify(line)+'\n'); };
       const send=(url,opts)=>tracked('Username catalogs (scan)',null,()=>request(url,opts));
-      try { await usernameScan.scan({ username:d.username, sources:d.sources, withUrlCatalog:d.withUrlCatalog===true, withApi:d.withApi===true, variants:d.variants, quickOnly:d.quickOnly===true, concurrency:Math.max(8,Math.min(128,Number(d.concurrency)||128)), timeoutMs:Math.max(2000,Math.min(10000,Number(d.timeoutMs)||5000)), signal:ac.signal, send, emit }); }
+      try { await usernameScan.scan({ username:d.username, sources:d.sources, withUrlCatalog:d.withUrlCatalog===true, withApi:d.withApi===true, variants:d.variants, calibrate:d.calibrate!==false, quickOnly:d.quickOnly===true, concurrency:Math.max(8,Math.min(128,Number(d.concurrency)||128)), timeoutMs:Math.max(2000,Math.min(10000,Number(d.timeoutMs)||5000)), signal:ac.signal, send, emit }); }
       catch(e){ if(!ac.signal.aborted) emit({type:'error',message:'Scan failed; unfinished sites stay unknown.'}); }
       finally { if(activeUsernameScan===ac) activeUsernameScan=null; if(ac.signal.aborted) emit({type:'cancelled'}); if(!res.writableEnded) res.end(); }
       return;

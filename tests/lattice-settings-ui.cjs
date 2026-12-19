@@ -51,6 +51,8 @@ test('Search settings are saved with the settings storage, survive a reload and 
   await a.p.locator('#settings-pane-search label:has(input[name="search-usernameTier"][value="quick"])').click();
   await a.p.locator('#search-usernameConcurrency').selectOption('64');
   await a.p.locator('#search-usernameTimeoutMs').selectOption('3000');
+  assert.equal(await a.p.locator('#search-calibrateHits').isChecked(), true, 'hit calibration is on by default');
+  await a.p.locator('label[for="search-calibrateHits"]').click();
   await a.p.locator('#search-requestTimeoutMs').selectOption('30000');
   await a.p.locator('#search-resultView').selectOption('hide-not-found');
   await a.p.locator('#settings-pane-search label:has(input[name="search-minConfidence"][value="medium"])').click();
@@ -60,7 +62,7 @@ test('Search settings are saved with the settings storage, survive a reload and 
   await a.p.locator('label:has(input[data-history-module="text"])').click();
   assert.match(await a.p.locator('#settings-saved').textContent(), /Saved/);
   const saved = await a.p.evaluate(() => JSON.parse(window.LatticeStore.getItem('lattice.searchPrefs.v1')));
-  assert.deepEqual(saved, { usernameTier: 'quick', usernameConcurrency: 64, usernameTimeoutMs: 3000, requestTimeoutMs: 30000, resultView: 'hide-not-found', minConfidence: 'medium', sourceFilter: 'all', exportFormat: 'csv', pivotHopCap: 6, candidateLeads: false, pivotHop: false, disabledProviders: ['phone:veriphone'], historySkip: ['text'] });
+  assert.deepEqual(saved, { usernameTier: 'quick', usernameConcurrency: 64, usernameTimeoutMs: 3000, calibrateHits: false, requestTimeoutMs: 30000, resultView: 'hide-not-found', minConfidence: 'medium', sourceFilter: 'all', exportFormat: 'csv', pivotHopCap: 6, candidateLeads: false, pivotHop: false, disabledProviders: ['phone:veriphone'], historySkip: ['text'] });
   assert.equal(await a.p.evaluate(() => window.LatticeStore.backend), true, 'saved through the local server');
   await a.c.close();
   // A fresh browser profile reads the same values back from state.json.
@@ -72,6 +74,7 @@ test('Search settings are saved with the settings storage, survive a reload and 
   assert.equal(await b.p.locator('#search-provider-phone-veriphone').isChecked(), false);
   assert.equal(await b.p.locator('#search-provider-phone-numverify').isChecked(), true);
   assert.equal(await b.p.locator('#search-candidateLeads').isChecked(), false);
+  assert.equal(await b.p.locator('#search-calibrateHits').isChecked(), false);
   assert.equal(await b.p.locator('input[data-history-module="text"]').isChecked(), false);
   assert.match(await b.p.locator('#settings-overview').textContent(), /Username scan\s*Quick/);
   await b.p.locator('#settings-close').click();
@@ -86,6 +89,7 @@ test('Search settings are saved with the settings storage, survive a reload and 
   assert.equal(body.quickOnly, true);
   assert.equal(body.concurrency, 64);
   assert.equal(body.timeoutMs, 3000);
+  assert.equal(body.calibrate, false, 'calibration off reaches the server');
   assert.equal(await b.p.locator('.result-head-action[data-export-format="csv"]').count(), 1, 'Export button uses the chosen format');
   assert.deepEqual(b.errors, []);
   // Restore defaults clears every Search setting.
@@ -93,6 +97,7 @@ test('Search settings are saved with the settings storage, survive a reload and 
   await b.p.locator('#search-reset').click();
   assert.deepEqual(await b.p.evaluate(() => JSON.parse(window.LatticeStore.getItem('lattice.searchPrefs.v1'))), await b.p.evaluate(() => window.LatticeSearchPrefs.normalize(null)));
   assert.equal(await b.p.locator('#search-provider-phone-veriphone').isChecked(), true);
+  assert.equal(await b.p.locator('#search-calibrateHits').isChecked(), true, 'restore defaults turns calibration back on');
   await b.c.close();
 });
 

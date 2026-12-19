@@ -117,7 +117,7 @@
     let res;
     try {
       res = await fetch("/username-scan", { method: "POST", signal: ac.signal, credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-        body: JSON.stringify({ username: q, sources, variants, withUrlCatalog: opts.withUrlCatalog === true, withApi: opts.withApi === true, ...(quickOnly ? { quickOnly: true } : {}), ...(Number(o.usernameConcurrency) > 0 ? { concurrency: Math.max(8, Math.min(128, Number(o.usernameConcurrency))) } : {}), ...(Number(o.usernameTimeoutMs) > 0 ? { timeoutMs: Math.max(2000, Math.min(10000, Number(o.usernameTimeoutMs))) } : {}) }) });
+        body: JSON.stringify({ username: q, sources, variants, withUrlCatalog: opts.withUrlCatalog === true, withApi: opts.withApi === true, ...(quickOnly ? { quickOnly: true } : {}), ...(o.usernameCalibrate === false ? { calibrate: false } : {}), ...(Number(o.usernameConcurrency) > 0 ? { concurrency: Math.max(8, Math.min(128, Number(o.usernameConcurrency))) } : {}), ...(Number(o.usernameTimeoutMs) > 0 ? { timeoutMs: Math.max(2000, Math.min(10000, Number(o.usernameTimeoutMs))) } : {}) }) });
     } catch (_) { return ctx.signal?.aborted ? "streamed" : "fallback"; }
     if (!res || !res.ok || !res.body || typeof res.body.getReader !== "function" || !/ndjson/i.test(String(res.headers?.get?.("content-type") || ""))) return "fallback";
     const recs = {}, live = o.onLive, onDeep = typeof o.onDeep === "function" ? o.onDeep : null;
@@ -135,11 +135,13 @@
         d.notAttempted = Math.max(0, d.eligible - d.attempted);
         rec.message = message || (k === "variants"
           ? "Variant guesses are different handles. A match is the weakest signal: another person often holds a similar name."
-          : (plan && plan.skippedDeep > 0 ? "Quick scan (Settings > Search): the " + plan.skippedDeep + " deep-tier checks were skipped and those sites are unknown, not absent. " : "") + "Checked once per site across catalogs" + (d.deduplicated ? " (" + d.deduplicated + " definitions here were covered by another catalog in this lookup and were not checked twice)" : "") + ". Timeouts, blocks, rate limits and errors are unknown, never not found; candidates are unverified." + (typeof d.limited === "number" && d.limited > 0 ? " " + d.limited + " marker-only rules can report not-found but never turn a generic page into a candidate." : ""));
+          : (plan && plan.skippedDeep > 0 ? "Quick scan (Settings > Search): the " + plan.skippedDeep + " deep-tier checks were skipped and those sites are unknown, not absent. " : "") + "Checked once per site across catalogs" + (d.deduplicated ? " (" + d.deduplicated + " definitions here were covered by another catalog in this lookup and were not checked twice)" : "") + ". Timeouts, blocks, rate limits and errors are unknown, never not found; candidates are unverified." + (typeof d.limited === "number" && d.limited > 0 ? " " + d.limited + " marker-only rules can report not-found but never turn a generic page into a candidate." : "") + catchAllNote(d));
         rec.completedAt = __lattice_env.stamp();
         try { o.log?.({ name: rec.name, status: rec.status }); } catch (_) {}
       }
     };
+    // Canary calibration: hits a random control handle also got.
+    const catchAllNote = (d) => { const n = d.results.filter((x) => x.reason === "catch_all").length; return n ? " " + n + " catch-all site" + (n === 1 ? "" : "s") + " set to unknown (" + (n === 1 ? "it answers" : "they answer") + " positively for any username)." : ""; };
     const onPlan = (p) => {
       plan = p;
       const add = (key) => {

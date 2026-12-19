@@ -46,6 +46,7 @@
     usernameTier: "deep",
     usernameConcurrency: 128,
     usernameTimeoutMs: 5000,
+    calibrateHits: true,
     requestTimeoutMs: 14000,
     disabledProviders: Object.freeze([]),
     resultView: "all",
@@ -73,6 +74,7 @@
     for (const [key, list] of Object.entries(CHOICES)) out[key] = pick(list, p[key], DEFAULTS[key]);
     const cap = Math.round(Number(p.pivotHopCap));
     out.pivotHopCap = Number.isFinite(cap) ? Math.min(BOUNDS.pivotHopCap[1], Math.max(BOUNDS.pivotHopCap[0], cap)) : DEFAULTS.pivotHopCap;
+    out.calibrateHits = typeof p.calibrateHits === "boolean" ? p.calibrateHits : DEFAULTS.calibrateHits;
     out.candidateLeads = typeof p.candidateLeads === "boolean" ? p.candidateLeads : DEFAULTS.candidateLeads;
     out.pivotHop = typeof p.pivotHop === "boolean" ? p.pivotHop : DEFAULTS.pivotHop;
     out.disabledProviders = [...new Set((Array.isArray(p.disabledProviders) ? p.disabledProviders : []).filter((x) => typeof x === "string" && VALID_PROVIDER.has(x)))].sort();
@@ -109,6 +111,7 @@
       usernameScanTier: p.usernameTier,
       usernameConcurrency: p.usernameConcurrency,
       usernameTimeoutMs: p.usernameTimeoutMs,
+      usernameCalibrate: p.calibrateHits,
       deepPivotHopCap: p.pivotHopCap,
       deepHarvestCandidates: p.candidateLeads,
     };

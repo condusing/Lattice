@@ -28,6 +28,7 @@
   const API_SITES = { "GitHub": "GitHub", "GitLab": "GitLab", "Reddit": "Reddit", "Chess.com": "Chess.com", "Hacker News": "Hacker News", "Bluesky handle candidate": "Bluesky", "DEV Community": "DEV Community", "Lichess": "Lichess", "Codeberg": "Codeberg", "Mastodon.social candidate": "Mastodon.social", "Keybase": "Keybase", "Codewars": "Codewars", "Wikipedia user": "Wikipedia", "Docker Hub public profile": "Docker Hub", "Roblox username lookup": "Roblox", "Speedrun.com runner lookup": "Speedrun.com" };
   const EVIDENCE_SCORE = { api: 3, content_marker: 2, page_verified: 2, redirect: 1, status_only: 1, absence_marker: 1 };
   const EVIDENCE_LABEL = { api: "provider API", content_marker: "page content marker", page_verified: "page fetched and verified", redirect: "redirect rule only", status_only: "HTTP status only", absence_marker: "absence marker only" };
+  const CATCH_ALL_TEXT = "site answers positively for any username";
   function key(name) { return window.LatticeSiteCategories ? window.LatticeSiteCategories.siteKey(name) : String(name || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
   function hostOf(u) { try { const h = new URL(u).hostname.toLowerCase().replace(/^www\./, ""); return /^api\.|^api-/.test(h) ? null : h; } catch (_) { return null; } }
   function profileUrlOf(d) { for (const k of ["url", "profile", "profileUrl", "html_url"]) if (typeof d?.[k] === "string" && /^https:\/\//i.test(d[k])) return d[k]; return null; }
@@ -46,7 +47,7 @@
       if (catRaw != null) r.categoryRaw = r.categoryRaw.concat(catRaw);
       return r;
     };
-    const report = (r, source, status, evidence) => { if (!r.reports.some((x) => x.source === source)) r.reports.push({ source, status, evidence }); };
+    const report = (r, source, status, evidence, reason) => { if (!r.reports.some((x) => x.source === source)) r.reports.push(reason ? { source, status, evidence, reason } : { source, status, evidence }); };
     // Keyless provider APIs (exact-handle lookups).
     for (const s of sources) {
       const site = API_SITES[s?.name];
@@ -67,7 +68,9 @@
         if (!x || typeof x.name !== "string") continue;
         const status = x.status === "candidate" ? "found" : x.status === "not_found" ? "not_found" : ["blocked", "rate_limited", "inconclusive", "unavailable"].includes(x.status) ? "unknown" : null;
         if (!status) continue;
-        report(row(x.name, status === "found" ? (x.profileUrl || x.url) : null, x.tags || x.category || null), label, status, x.evidence || defaultEvidence);
+        // Canary calibration (server/canary.cjs): a site that also answered
+        // positively for a random control handle is a catch-all; unknown.
+        report(row(x.name, status === "found" ? (x.profileUrl || x.url) : null, x.tags || x.category || null), label, status, x.evidence || defaultEvidence, status === "unknown" && x.reason === "catch_all" ? "catch_all" : null);
       }
     };
     cat("WhatsMyName content checks", "WhatsMyName", "content_marker");
@@ -87,7 +90,8 @@
         confidence = tiers[t];
       }
       const c = window.LatticeSiteCategories ? window.LatticeSiteCategories.normalize(r.categoryRaw, r.site) : { id: "other", label: "Other" };
-      out.push({ site: r.site, url: r.url, category: c.id, categoryLabel: c.label, status, confidence, agreeingSources: found.length, disagreeingSources: neg.length, conflict, bestEvidence: best, evidenceLabel: best ? EVIDENCE_LABEL[best] || best : null, statusOnly: !!best && (EVIDENCE_SCORE[best] || 0) < 2, sources: r.reports.map((x) => ({ source: x.source, status: x.status, evidence: x.evidence })) });
+      const catchAll = status === "unknown" && r.reports.some((x) => x.reason === "catch_all");
+      out.push({ site: r.site, url: r.url, ...(catchAll ? { catchAll: true, reason: CATCH_ALL_TEXT } : {}), category: c.id, categoryLabel: c.label, status, confidence, agreeingSources: found.length, disagreeingSources: neg.length, conflict, bestEvidence: best, evidenceLabel: best ? EVIDENCE_LABEL[best] || best : null, statusOnly: !!best && (EVIDENCE_SCORE[best] || 0) < 2, sources: r.reports.map((x) => (x.reason ? { source: x.source, status: x.status, evidence: x.evidence, reason: x.reason } : { source: x.source, status: x.status, evidence: x.evidence })) });
     }
     out.sort((a, b) => (b.status === "found") - (a.status === "found") || tiers.indexOf(b.confidence) - tiers.indexOf(a.confidence) || b.agreeingSources - a.agreeingSources || a.site.localeCompare(b.site));
     const found = out.filter((x) => x.status === "found");
@@ -97,7 +101,7 @@
     found.forEach((x) => { (groups[x.category] = groups[x.category] || { id: x.category, label: x.categoryLabel, count: 0 }).count++; });
     return {
       handle: input?.query || null,
-      counts: { sites: out.length, found: found.length, high: found.filter((x) => x.confidence === "high").length, medium: found.filter((x) => x.confidence === "medium").length, low: found.filter((x) => x.confidence === "low").length, statusOnly: found.filter((x) => x.statusOnly).length, conflicts: found.filter((x) => x.conflict).length, notFound: out.filter((x) => x.status === "not_found").length, unknown: out.filter((x) => x.status === "unknown").length, variantHits: variantHits.length },
+      counts: { sites: out.length, found: found.length, high: found.filter((x) => x.confidence === "high").length, medium: found.filter((x) => x.confidence === "medium").length, low: found.filter((x) => x.confidence === "low").length, statusOnly: found.filter((x) => x.statusOnly).length, conflicts: found.filter((x) => x.conflict).length, notFound: out.filter((x) => x.status === "not_found").length, unknown: out.filter((x) => x.status === "unknown").length, catchAll: out.filter((x) => x.catchAll).length, variantHits: variantHits.length },
       groups: Object.values(groups).sort((a, b) => b.count - a.count),
       // Found rows in full; unknown rows capped; not-found rows are counted only
       // (thousands of them would bloat saved history for no display value).
@@ -142,6 +146,9 @@
     const counts = h("div", "lr-counts ua-counts");
     [["confirmed or likely", strong.length, "found"], ["low-confidence candidates", weak.length, "low"], ["unknown", Math.max(Number(c.unknown || 0), unknown.length), "unknown"], ["not found", notFoundCount, "not-found"]].forEach(([l, v, k]) => { const s = h("span", "lr-count"); s.dataset.count = k; s.append(h("strong", null, String(v || 0)), document.createTextNode(" " + l)); counts.append(s); });
     sec.append(counts);
+    // Canary calibration summary: catch-all sites are unknown, not hits.
+    const catchAll = Math.max(Number(c.catchAll || 0), all.filter((x) => x.catchAll).length);
+    if (catchAll > 0) { const n = h("p", "result-note ua-catch-all", catchAll + " catch-all site" + (catchAll === 1 ? "" : "s") + " set to unknown: " + (catchAll === 1 ? "it" : "each") + " also answered positively for a random control username, so a hit there proves nothing."); n.dataset.catchAll = String(catchAll); sec.append(n); }
     const tools = h("div", "source-tools ua-tools"), search = h("input", "source-search");
     search.type = "search"; search.placeholder = "Filter sites or categories…"; search.setAttribute("aria-label", "Filter account results");
     tools.append(search);
@@ -160,7 +167,8 @@
         li.append(h("span", "ua-conf ua-conf-" + (x.confidence || "low"), (x.confidence || "low") + (x.conflict ? " · disputed" : "")));
         li.append(h("small", "ua-why", agree.length + " source" + (agree.length === 1 ? "" : "s") + " (" + agree.join(", ") + ") · " + (x.evidenceLabel || "status only")));
       } else {
-        const why = (x.sources || []).map((s) => s.source + ": " + String(s.status).replace(/_/g, " ")).join(" · ");
+        const why = (x.sources || []).map((s) => s.source + ": " + String(s.status).replace(/_/g, " ") + (s.reason === "catch_all" ? " (" + CATCH_ALL_TEXT + ")" : "")).join(" · ");
+        if (x.catchAll) li.dataset.reason = "catch_all";
         li.append(h("small", "ua-why", why || (x.status === "unknown" ? "Check blocked or unavailable" : "Reported not found")));
       }
       return li;
@@ -212,7 +220,7 @@
         vh.forEach((x) => { const li = h("li", "ua-row"); const href = x.url && safeHref(x.url), t = href ? h("a", "ua-site", x.site) : h("span", "ua-site", x.site); if (href) { t.href = href; t.target = "_blank"; t.rel = "noopener noreferrer"; } const m = h("div", "ua-main"); m.append(t, h("small", "ua-url", x.username)); li.append(m, h("small", "ua-why", "Variant guess · " + x.category)); ul.append(li); });
         d.append(ul); body.append(d);
       }
-      if (u1.length || (!q && Number(c.unknown || 0) && !(hiddenBySettings && hiddenBySettings.unknown))) { const d = group("unknown", "Unknown", q ? u1.length : Math.max(u1.length, Number(c.unknown || 0)), "Blocked, rate-limited or unavailable checks. Unknown is not a negative.", !!q && u1.length > 0); d.append(u1.length ? list(u1) : h("p", "result-note", "Unknown sites are counted but not listed in this saved result.")); body.append(d); }
+      if (u1.length || (!q && Number(c.unknown || 0) && !(hiddenBySettings && hiddenBySettings.unknown))) { const d = group("unknown", "Unknown", q ? u1.length : Math.max(u1.length, Number(c.unknown || 0)), "Blocked, rate-limited, unavailable or catch-all checks. Unknown is not a negative.", !!q && u1.length > 0); d.append(u1.length ? list(u1) : h("p", "result-note", "Unknown sites are counted but not listed in this saved result.")); body.append(d); }
       if (n1.length || (!q && notFoundCount && !(hiddenBySettings && hiddenBySettings.notFound))) { const d = group("not-found", "Not found", q ? n1.length : notFoundCount, "Sites that answered with no account for this handle. Markers can be outdated, so a not-found can be wrong.", !!q && n1.length > 0); d.append(n1.length ? list(n1) : h("p", "result-note", "Not-found sites are counted only in saved history; open Catalog details on a fresh run for the list.")); body.append(d); }
       if (hiddenBySettings && (hiddenBySettings.found || hiddenBySettings.unknown || hiddenBySettings.notFound)) {
         const parts = [];
