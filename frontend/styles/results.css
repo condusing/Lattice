@@ -303,3 +303,30 @@ html[data-lattice-theme] a.run-live-site:hover { border-color: var(--accent); co
   html[data-lattice-theme] .status-box { flex-wrap: wrap; }
   html[data-lattice-theme] .status-box > div { flex-basis: calc(100% - 40px); }
 }
+
+/* Independent-source score (shared/source-families.js): a chip that opens
+   to the contributing source families. Used on graph links, Deep Dive,
+   findings and case links. */
+.lt-indep { display: inline-block; max-width: 100%; vertical-align: middle; }
+.lt-indep > summary { list-style: none; cursor: pointer; display: inline-flex; border-radius: var(--r-pill); }
+.lt-indep > summary::-webkit-details-marker { display: none; }
+.lt-indep > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lt-indep-chip { font-size: 11px; font-weight: 600; line-height: 1.35; padding: 2px 8px; border-radius: var(--r-pill); background: var(--unknown-soft); color: var(--text-2); border: 1px solid var(--border); white-space: nowrap; }
+.lt-indep-two .lt-indep-chip { background: var(--accent-soft); color: var(--accent-strong); }
+.lt-indep-three-plus .lt-indep-chip { background: var(--positive-soft); color: var(--positive); }
+.lt-indep-none .lt-indep-chip { color: var(--text-3); }
+.lt-indep-pop { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 12px; color: var(--text-body); max-width: 340px; text-align: left; }
+.lt-indep-pop ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.lt-indep-pop li b { display: block; font-weight: 600; color: var(--text); font-size: 12px; }
+.lt-indep-pop li small { display: block; color: var(--text-3); font-size: 11px; overflow-wrap: anywhere; }
+.lt-indep-pop li.lt-indep-excl b { color: var(--text-3); font-weight: 500; }
+.lt-indep-pop p { margin: 6px 0 0; color: var(--text-3); font-size: 11px; line-height: 1.4; }
+.deep-indep-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; margin: 0 0 10px; }
+.deep-indep-k { font-size: 11px; color: var(--text-3); padding-top: 3px; }
+.deep-attr-row > .lt-indep { margin-left: 6px; }
+.lg-d-links li > .lt-indep { display: block; margin: 2px 0 6px 18px; }
+.ws-table td > .lt-indep { display: block; margin-top: 4px; }
+@media (max-width: 480px) {
+  .lt-indep-pop { max-width: 100%; }
+  .lt-indep-chip { white-space: normal; }
+}

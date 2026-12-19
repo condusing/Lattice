@@ -171,11 +171,27 @@
     return { graph: out, dropped: g.nodes.length - out.nodes.length };
   }
 
+  // Independent-source score of a link (shared/source-families.js): distinct
+  // source families among its sources. Descriptive; never changes the kind.
+  // A link that ends on a URL names the site, so catalog, Holehe and Digital
+  // Footprint sources narrow to that site's family (a catalog probe of
+  // github.com and the GitHub API are one family).
+  function independence(e, g) {
+    var SF = (typeof window !== 'undefined' && window.LatticeSourceFamilies) || null;
+    if (!SF || !e) return null;
+    var url = null;
+    if (g && Array.isArray(g.nodes)) {
+      for (var i = 0; i < g.nodes.length && !url; i++) { var n = g.nodes[i]; if ((n.id === e.to || n.id === e.from) && n.type === 'url') url = n.label; }
+    }
+    return SF.score((e.sources || []).map(function (s) { return url ? { name: s, url: url } : s; }));
+  }
+  function indepBrief(sc) { return sc ? { count: sc.count, strength: sc.strength, label: sc.label, families: sc.families.map(function (f) { return f.label; }) } : null; }
+
   function toJSON(g) {
     return {
       format: 'lattice.entity-graph.v1', meta: g.meta || {},
       entities: g.nodes.map(function (n) { return { id: n.id, type: n.type, typeLabel: typeMeta(n.type).label, value: n.label, root: n.root, properties: n.props }; }),
-      links: g.edges.map(function (e) { return { id: e.id, from: e.from, to: e.to, label: e.label, kind: e.kind, weight: e.weight, sources: e.sources, properties: e.props }; })
+      links: g.edges.map(function (e) { return { id: e.id, from: e.from, to: e.to, label: e.label, kind: e.kind, weight: e.weight, sources: e.sources, independence: indepBrief(independence(e, g)), properties: e.props }; })
     };
   }
 
@@ -714,7 +730,9 @@
       var line = svg('path', { 'marker-end': 'url(#' + marker.id + ')', fill: 'none' });
       line.setAttribute('stroke-width', String(Math.min(4, 1 + Math.log2(e.weight))));
       var lab = svg('text', { class: 'lg-edge-label' }); lab.textContent = e.label.length > 28 ? e.label.slice(0, 27) + '…' : e.label;
-      var title = svg('title', {}); title.textContent = e.label + (e.sources.length ? ' · source: ' + e.sources.join(', ') : '') + ' · ' + e.kind;
+      var ind = independence(e, g), SFx = window.LatticeSourceFamilies;
+      if (ind) grp.setAttribute('data-independent', String(ind.count));
+      var title = svg('title', {}); title.textContent = e.label + (e.sources.length ? ' · source: ' + e.sources.join(', ') : '') + ' · ' + e.kind + (ind ? ' · ' + SFx.summary(ind) : '');
       grp.append(line, lab, title); gEdges.append(grp); edgeEls.push({ e: e, g: grp, line: line, lab: lab });
     });
     g.nodes.forEach(function (n) {
@@ -837,9 +855,13 @@
           if (!x.n) return;
           var li = el('li'), b = el('button', 'lg-d-link'); b.type = 'button';
           b.append(el('span', 'lg-d-rel', (x.dir === 'out' ? '→ ' : '← ') + x.e.label), el('span', 'lg-d-to', x.n.label));
-          b.title = typeMeta(x.n.type).label + (x.e.sources.length ? ' · source: ' + x.e.sources.join(', ') : '') + ' · ' + x.e.kind;
+          var li2 = independence(x.e, g);
+          b.title = typeMeta(x.n.type).label + (x.e.sources.length ? ' · source: ' + x.e.sources.join(', ') : '') + ' · ' + x.e.kind + (li2 ? ' · ' + window.LatticeSourceFamilies.summary(li2) : '');
           b.onclick = function () { select(x.n.id); var ne = nodeEls[x.n.id]; if (ne && ne.focus) ne.focus(); };
-          li.append(b); ul.append(li);
+          li.append(b);
+          var pop = li2 ? window.LatticeSourceFamilies.element(li2) : null;
+          if (pop) li.append(pop);
+          ul.append(li);
         });
         ls.append(ul); side.append(ls);
       }
@@ -937,7 +959,7 @@
     typeFor: typeFor, typeMeta: typeMeta, transformsFor: transformsFor, moduleRootType: moduleRootType,
     create: create, addNode: addNode, addEdge: addEdge, stats: stats, limit: limit, degrees: degrees,
     fromDeep: fromDeep, fromRun: fromRun, fromRuns: fromRuns, fromCase: fromCase, addEntities: addEntities, addBreaches: addBreaches,
-    toJSON: toJSON, toGraphML: toGraphML, toCSV: toCSV,
+    toJSON: toJSON, toGraphML: toGraphML, toCSV: toCSV, independence: independence,
     layout: { organic: layoutOrganic, hierarchy: layoutHierarchy, circular: layoutCircular }, sanitize: sanitize, components: components, frameFor: frameFor, labelBox: footprint,
     mount: mount, setPivot: setPivot
   });

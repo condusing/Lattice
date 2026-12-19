@@ -728,7 +728,7 @@
             }
             if (negative.length)
               f.via.push({
-                module: "email", source: "Holehe",
+                module: "email", source: "Holehe", supports: false,
                 status: negative.length + " platform(s) reported not registered; " + unknown.length + " unknown — unknown is not negative",
               });
           }
@@ -823,6 +823,15 @@
       events.sort((x, y) => String(x.at || "").localeCompare(String(y.at || "")));
       return events.slice(0, 300);
     }
+    // ---- Independent-source score ----
+    // Distinct source families behind each finding and each discovery link.
+    // Sources sharing upstream data count once, repeated payloads never add,
+    // unknown sources add nothing. Descriptive only: no confidence changes.
+    const SF = window.LatticeSourceFamilies;
+    if (SF) {
+      for (const f of findings) f.independence = SF.score(f.via || []);
+      for (const ed of edges) ed.independence = SF.score([{ name: ed.via || ed.module, providerId: ed.providerId, status: ed.requestStatus }]);
+    }
     ctx.local.investigation = {
       seeds: seeds.map((f) => f.id),
       findings, attributes, edges, log,
@@ -852,7 +861,7 @@
       graph: buildDeepGraph(),
       timeline: buildDeepTimeline(),
       stoppedReason,
-      honesty: "Chained identifiers are research candidates with their discovery path recorded. Provider family, host and dataset independence is not assumed; correlated sources are not counted as independent corroboration. In this review, nothing here proves one identifier belongs to the same person, and differing values are kept side by side rather than merged.",
+      honesty: "Chained identifiers are research candidates with their discovery path recorded. Sources are grouped into families by shared upstream data (provider, site, dataset); correlated sources are not counted as independent corroboration. In this review, nothing here proves one identifier belongs to the same person, and differing values are kept side by side rather than merged.",
     };
     ctx.notes.push(
       "Deep investigation chains modules on discovered identifiers. A discovered identifier (for example a handle guessed from an email's local part) is a lead to verify — not a confirmed link between accounts.",

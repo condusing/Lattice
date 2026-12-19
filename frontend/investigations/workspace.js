@@ -48,7 +48,9 @@
       var r = inv.relationships[id], a = map[r.source], b = map[r.target];
       if (!a || !b) return;
       var c = R.confidence(r);
-      LG.addEdge(g, a, b, r.type, { kind: CLASS_KIND[r.classification], source: (r.provenance[0] && (r.provenance[0].provider || r.provenance[0].method)) || null, classification: R.LABELS[r.classification], confidence: c.label + ' (' + c.score + ')' });
+      var ed = LG.addEdge(g, a, b, r.type, { kind: CLASS_KIND[r.classification], source: (r.provenance[0] && (r.provenance[0].provider || r.provenance[0].method)) || null, classification: R.LABELS[r.classification], confidence: c.label + ' (' + c.score + ')' });
+      // Every provenance source rides on the link so its independent-source score is complete.
+      if (ed && Array.isArray(ed.sources)) r.provenance.slice(1).forEach(function (q) { var nm = q.provider || q.method; if (nm && ed.sources.indexOf(nm) < 0 && ed.sources.length < 12) ed.sources.push(String(nm)); });
     });
     return g;
   }
@@ -242,7 +244,7 @@
       p.append(f);
       var ids = Object.keys(inv.relationships);
       if (!ids.length) { p.append(el('p', 'case-note ws-empty', 'No links yet.')); return; }
-      var legend = el('p', 'case-note', 'Confidence summarises the recorded evidence (classification, independent sources, evidence count, age). It is not a probability. Inferred and candidate links are possibilities until you confirm them.');
+      var legend = el('p', 'case-note', 'Confidence summarises the recorded evidence (classification, independent source families, evidence count, age). Sources that share upstream data count once. It is not a probability. Inferred and candidate links are possibilities until you confirm them.');
       p.append(legend);
       var wrap = el('div', 'ws-table-wrap'), table = el('table', 'ws-table'), hr = el('tr');
       ['From', 'Link', 'To', 'Classification', 'Confidence', 'Provenance', ''].forEach(function (h) { hr.append(el('th', null, h)); });
@@ -252,7 +254,9 @@
         row.append(el('td', null, entLabel(inv, r.source)), el('td', null, r.type), el('td', null, entLabel(inv, r.target)));
         var ct = el('td'); ct.append(pill(r.classification)); if (r.analyst) ct.append(el('small', 'ws-muted', ' ' + r.analyst.by)); row.append(ct);
         var cf = el('td'); var lab = el('span', 'ws-conf ws-conf-' + c.label, c.label + ' · ' + c.score); lab.title = c.factors.map(function (x) { return (x.delta >= 0 ? '+' : '') + x.delta.toFixed(2) + ' ' + x.detail; }).join('\n'); cf.append(lab);
-        var det = el('details', 'ws-why'); det.append(el('summary', null, 'Why'), el('p', null, c.factors.map(function (x) { return (x.delta >= 0 ? '+' : '') + x.delta.toFixed(2) + ' ' + x.detail; }).join('; '))); cf.append(det); row.append(cf);
+        var det = el('details', 'ws-why'); det.append(el('summary', null, 'Why'), el('p', null, c.factors.map(function (x) { return (x.delta >= 0 ? '+' : '') + x.delta.toFixed(2) + ' ' + x.detail; }).join('; '))); cf.append(det);
+        var SF = root.LatticeSourceFamilies, ip = SF && c.independence ? SF.element(c.independence) : null; if (ip) cf.append(ip);
+        row.append(cf);
         var pv = el('td', 'ws-muted', r.provenance.map(function (q) { return (q.provider || q.method) + ' · ' + fmtTime(q.observedAt).split(',')[0]; }).join('; ')); pv.title = r.evidence.map(function (e) { return e.summary; }).join('\n'); row.append(pv);
         var act = el('td', 'ws-actions');
         if (r.classification !== 'analyst-confirmed') act.append(btn('Confirm', 'link-button', function () { var why = prompt('Confirm this link. What evidence did you check?'); if (why != null) s.update(function (w) { M.setClassification(w, id, 'confirm', { by: 'analyst', note: why }); }, 'Link confirmed'); }));

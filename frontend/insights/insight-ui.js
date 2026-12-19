@@ -36,6 +36,12 @@
           "</dd></div><div><dt>Limitations</dt><dd>" +
           __lattice_env.esc(x.limitations) +
           "</dd></div>" +
+          // Independent-source score: source families behind this finding.
+          (window.LatticeSourceFamilies
+            ? '<div class="finding-indep"><dt>Evidence strength</dt><dd>' +
+              window.LatticeSourceFamilies.html(window.LatticeSourceFamilies.score(Array.isArray(x.sources) && x.sources.length ? x.sources : [x.source])) +
+              "</dd></div>"
+            : "") +
           (Array.isArray(x.links) && x.links.length
             ? '<div><dt>Inspect</dt><dd class="finding-links">' +
               x.links

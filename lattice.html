@@ -706,8 +706,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <p>Each round uses the keys of the lookups it runs. Settings lists Digital Footprint, GitHub and Etherscan as serving Deep Dive.</p>
 
 <h3>How to read the output</h3>
-<p><b>Deep investigation — chained findings</b> opens with tiles: identifiers found, reported attributes, values reported by two or more named sources, source records used against the threshold, catalog attempts outside the threshold, rounds run, and sweep candidates.</p>
-<p><b>Explore the discovery graph</b> draws up to 40 findings. Filter it with <b>Find identifier</b>, <b>Identifier group</b>, <b>Provider/source</b> and <b>Evidence status</b>. Filters dim nodes and links. They don't remove evidence. Select a node to see its full value, discovery path, confidence and attributes.</p>
+<p><b>Deep investigation — chained findings</b> opens with tiles: identifiers found, reported attributes, identifiers backed by two or more independent source families, source records used against the threshold, catalog attempts outside the threshold, rounds run, and sweep candidates.</p>
+<p><b>Explore the discovery graph</b> draws up to 40 findings. Filter it with <b>Find identifier</b>, <b>Identifier group</b>, <b>Provider/source</b> and <b>Evidence status</b>. Filters dim nodes and links. They don't remove evidence. Select a node to see its full value, independent sources, discovery path, confidence and attributes. Select a link to see its evidence strength.</p>
 <p><b>Everything reported about these identifiers</b> lists provider values with their source. Differing values are kept side by side, never merged.</p>
 <p><b>Run log · every step, in order</b> records each step of the run.</p>
 <p>A JSON export also contains a timeline of when each identifier was discovered and any dates providers reported, such as account creation.</p>
@@ -715,7 +715,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <h3>Limits</h3>
 <ul>
 <li>A discovered identifier is a lead, never a confirmed link.</li>
-<li>Agreement between sources can support a lead. Lattice does not check whether the sources are independent.</li>
+<li>Agreement between independent source families can support a lead, never confirm it. Sources that share upstream data count once (see <b>Independent sources</b> in The graph).</li>
 <li>Automated search-engine use sits outside DuckDuckGo's published terms, and the phrase is sent to DuckDuckGo.</li>
 </ul>
 </section>
@@ -737,6 +737,16 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 </tbody>
 </table>
 <p>Links show where a value appeared. They do not show that two identifiers belong to the same person.</p>
+
+<h3 id="g-independent">Independent sources</h3>
+<p>Each link, each Deep Dive finding, each Findings card and each case link shows an evidence-strength chip: <b>Single source</b>, <b>2 independent sources</b> or <b>3 independent sources</b> and up. Hover a link for the same text, or open the chip to see the source families behind it.</p>
+<ul>
+<li><b>Families, not names.</b> Sources that share upstream data count once. WhatsMyName, Maigret, Sherlock and the URL catalog probing github.com, and the GitHub API, are all the GitHub family. HIBP, IntelBase.is, LeakCheck and XposedOrNot index overlapping breach dumps, so they are one family. Google and Cloudflare DNS are one family, and so are blockchain explorers reading the same chain.</li>
+<li><b>Repeats never add.</b> The same payload seen twice, or the same family reporting again, is not corroboration.</li>
+<li><b>Unknown adds nothing.</b> Unavailable, blocked, rate-limited, catch-all and not-checked sources are left out. They never count against a value.</li>
+<li><b>Not counted.</b> Your own input, Lattice-generated guesses and correlation rules are listed in the chip but never counted.</li>
+<li><b>Descriptive only.</b> The count never promotes a candidate, never changes a classification and never confirms identity.</li>
+</ul>
 
 <h3>Interacting with the graph</h3>
 <ul>
@@ -1483,7 +1493,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div class="dialog-actions"><button type="button" class="secondary" id="settings-clear">Remove all keys</button><button type="submit" class="primary">Save</button></div>
 <p class="dialog-foot">Keys stay in memory unless you turn on Remember keys on this device.</p>
 </form></dialog>
-<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
+<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/source-families.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
 <script src="frontend/landing/landing.js"></script><script src="frontend/landing/hero-lattice.js"></script><script src="frontend/landing/hero-graph.js" defer></script><script src="frontend/catalog/username-catalog.js"></script><script src="frontend/vendor/exifr.js"></script><script src="frontend/vendor/libphonenumber.js"></script><script src="frontend/loader.js"></script><script src="frontend/graph/entity-graph.js"></script>
 <script src="frontend/engine/phone-numbering.js"></script>
 <script src="frontend/engine/core-transport.js"></script>

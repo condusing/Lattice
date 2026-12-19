@@ -5,6 +5,7 @@ module.exports = Object.freeze({
   "/frontend/runtime/capability.js": "frontend/runtime/capability.js",
   "/shared/provider-adapters.js": "shared/provider-adapters.js",
   "/shared/sanitize.js": "shared/sanitize.js",
+  "/shared/source-families.js": "shared/source-families.js",
   "/frontend/runtime/search-prefs.js": "frontend/runtime/search-prefs.js",
   "/shared/correlation/entities.js": "shared/correlation/entities.js",
   "/shared/correlation/relationships.js": "shared/correlation/relationships.js",

@@ -147,9 +147,11 @@
     factors.push({ id: 'classification', delta: base, detail: LABELS[rel.classification] + ' relationship' });
     var score = base;
     if (rel.classification !== 'disputed') {
-      var independent = Object.create(null);
-      (rel.provenance || []).forEach(function (p) { independent[(p.provider || p.method || '').toLowerCase()] = true; });
-      var n = Object.keys(independent).filter(Boolean).length;
+      // Corroboration counts source families, not provider names: sources
+      // that share upstream data (catalogs probing one site, breach indexes
+      // carrying one dump) count once. See shared/source-families.js.
+      var indep = independenceOf(rel);
+      var n = indep.count;
       if (n > 1) { var c = Math.min(0.2, (n - 1) * 0.08); score += c; factors.push({ id: 'corroboration', delta: c, detail: n + ' independent sources reported it' }); }
       var evidenceCount = (rel.evidence || []).filter(function (e) { return e.kind !== 'analyst-note'; }).length;
       if (evidenceCount >= 2) { var e2 = Math.min(0.06, (evidenceCount - 1) * 0.02); score += e2; factors.push({ id: 'evidence', delta: e2, detail: evidenceCount + ' supporting evidence items' }); }
@@ -163,10 +165,27 @@
       score = 0.45;
     }
     score = Math.max(0, Math.min(1, Math.round(score * 100) / 100));
-    return { score: score, label: score >= 0.7 ? 'high' : score >= 0.4 ? 'moderate' : 'low', factors: factors };
+    return { score: score, label: score >= 0.7 ? 'high' : score >= 0.4 ? 'moderate' : 'low', factors: factors, independence: independenceOf(rel) };
+  }
+
+  function sourceFamilies() {
+    if (typeof module === 'object' && module.exports) { try { return require('../source-families.js'); } catch (_) { return null; } }
+    var g = typeof globalThis === 'object' ? globalThis : typeof self === 'object' ? self : null;
+    return g && g.LatticeSourceFamilies || null;
+  }
+  /* Independent-source score of a relationship: distinct source families in
+     its provenance. Descriptive only; it never changes the classification. */
+  function independenceOf(rel) {
+    var names = (rel.provenance || []).map(function (p) { return p.provider || p.method || null; }).filter(Boolean);
+    var SF = sourceFamilies();
+    if (SF) return SF.score(names);
+    var seen = Object.create(null);
+    names.forEach(function (x) { seen[String(x).toLowerCase()] = true; });
+    var k = Object.keys(seen).length;
+    return { count: k, strength: k >= 3 ? 'three-plus' : k === 2 ? 'two' : k ? 'single' : 'none', label: k >= 2 ? k + ' independent sources' : k ? 'Single source' : 'No independent source', families: [], excluded: [], descriptive: true };
   }
 
   return { CLASSIFICATIONS: CLASSIFICATIONS, LABELS: LABELS, create: create, merge: merge, confirm: confirm, dispute: dispute,
-    confidence: confidence, fromLegacyKind: fromLegacyKind, relationshipId: relationshipId, isSymmetric: isSymmetric,
+    confidence: confidence, independence: independenceOf, fromLegacyKind: fromLegacyKind, relationshipId: relationshipId, isSymmetric: isSymmetric,
     isIdentityType: isIdentityType, hashId: hashId, normEvidence: normEvidence, isoTime: isoTime };
 });

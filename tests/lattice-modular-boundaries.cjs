@@ -7,7 +7,7 @@ test('document references exactly the explicitly listed assets, in bootstrap ord
   const frontend=refs.filter(x=>x.startsWith('/frontend/'));
   assert.equal(new Set(frontend).size,frontend.length,'asset loaded once');
   assert.deepEqual([...frontend].sort(),Object.keys(assets).filter(x=>x.startsWith('/frontend/')).sort());
-  for(const [url,file] of Object.entries(assets)){assert.equal(url,'/'+file);assert.ok(fs.statSync(path.join(root,file)).isFile());assert.match(file,/^(?:frontend\/[a-z0-9-]+\/[a-z0-9-]+\.(?:js|css)|frontend\/loader\.js|shared\/(?:provider-adapters|sanitize)\.js|shared\/correlation\/[a-z]+\.js|local-storage\.js)$/);}
+  for(const [url,file] of Object.entries(assets)){assert.equal(url,'/'+file);assert.ok(fs.statSync(path.join(root,file)).isFile());assert.match(file,/^(?:frontend\/[a-z0-9-]+\/[a-z0-9-]+\.(?:js|css)|frontend\/loader\.js|shared\/(?:provider-adapters|sanitize|source-families)\.js|shared\/correlation\/[a-z]+\.js|local-storage\.js)$/);}
   const script=frontend.filter(x=>x.endsWith('.js'));
   assert.ok(script.indexOf('/frontend/loader.js')>script.indexOf('/frontend/vendor/libphonenumber.js'));
   assert.ok(script.indexOf('/frontend/loader.js')<script.indexOf('/frontend/engine/phone-numbering.js'));

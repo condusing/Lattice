@@ -17,24 +17,19 @@
       __lattice_env.node(
         "p",
         "deep-honesty",
-        "Chained identifiers are research candidates with their discovery path recorded. Agreement across truly independent sources may strengthen a lead, but source independence is not checked. Nothing here proves two identifiers belong to the same person, and conflicting values are shown side by side — never merged.",
+        "Chained identifiers are research candidates with their discovery path recorded. Agreement across independent source families may strengthen a lead: sources that share upstream data count once, and unknown sources add nothing. Nothing here proves two identifiers belong to the same person, and conflicting values are shown side by side — never merged.",
       ),
     );
     sec.append(head);
     // Stat tiles.
     const tiles = __lattice_env.node("div", "deep-tiles");
-    const corroborated = (() => {
-      const groups = {};
-      for (const a of inv.attributes || []) {
-        const k = a.label + "\u0000" + a.value.toLowerCase();
-        (groups[k] ||= new Set()).add(a.source);
-      }
-      return Object.values(groups).filter((s) => s.size >= 2).length;
-    })();
+    const SF = window.LatticeSourceFamilies;
+    const indepOf = (f) => f.independence || (SF ? SF.score(f.via || []) : null);
+    const corroborated = inv.findings.filter((f) => !f.excluded && (indepOf(f)?.count || 0) >= 2).length;
     const tileDefs = [
       [String(inv.findings.length), "identifiers found" + (inv.findings.length > 40 ? " · first 40 drawn" : "")],
       [String((inv.attributes || []).length), "reported attributes"],
-      [String(corroborated), "reported by 2+ named sources · independence unverified"],
+      [String(corroborated), "identifiers backed by 2+ independent source families"],
       [inv.budget.used + " / " + inv.budget.cap, "source records / soft threshold (includes skipped records; checked between batches, may exceed)"],
       [String(inv.budget.urlCatalog?.attempted || 0), "URL-status logical site attempts outside threshold (option " + (inv.budget.urlCatalog?.enabled ? "on" : "off") + ") · " + (inv.budget.urlCatalog?.completed || 0) + " responses · " + (inv.budget.urlCatalog?.notAttempted || 0) + " eligible not attempted · " + (inv.budget.urlCatalog?.pageFetchAttempts || 0) + " candidate/control page fetch attempts; retries and other requests not counted"],
       [String(inv.sweep?.adapterRecords || 0), "sweep adapter records outside threshold · " + (inv.sweep?.sitesAttempted || 0) + " site attempts / " + (inv.sweep?.sitesCompleted || 0) + " results returned, " + (inv.sweep?.sitesUnknown || 0) + " unknown, " + (inv.sweep?.sitesNotRun || 0) + " eligible not run, " + (inv.sweep?.sitesUnsupported || 0) + " unsupported · Holehe " + (inv.sweep?.holeheAttempted || 0) + " modules attempted, " + (inv.sweep?.holeheInterpretable || 0) + " interpretable, " + (inv.sweep?.holeheUnknown || 0) + " unknown, " + (inv.sweep?.holeheNotRun || 0) + " not run, " + (inv.sweep?.holeheUnspecified || 0) + " unspecified attempt status; " + (inv.sweep?.unknownAdapters || 0) + " adapters without results (totals incomplete); backend HTTP calls not tallied"],
@@ -123,10 +118,12 @@
         path.dataset.from=e.from;path.dataset.to=e.to;
         path.tabIndex = 0;
         path.setAttribute("role", "button");
-        path.setAttribute("aria-label", "Evidence edge: " + String(e.type || "discovered-by") + " via " + String(e.via || "unknown source"));
+        const eIndep = e.independence || (SF ? SF.score([{ name: e.via || e.module, providerId: e.providerId, status: e.requestStatus }]) : null);
+        if (eIndep) path.dataset.independent = String(eIndep.count);
+        path.setAttribute("aria-label", "Evidence edge: " + String(e.type || "discovered-by") + " via " + String(e.via || "unknown source") + (eIndep ? ", " + eIndep.label : ""));
         path.style.setProperty("--i", String(edgeIndex++));
         const title = document.createElementNS(svgNS, "title");
-        title.textContent = (byId[e.from]?.value || e.from) + " → " + (target?.value || e.to) + " · " + e.via;
+        title.textContent = (byId[e.from]?.value || e.from) + " → " + (target?.value || e.to) + " · " + e.via + (eIndep ? " · " + SF.summary(eIndep) : "");
         path.appendChild(title);
         const selectEdge = () => {
           svgEl.querySelectorAll(".ig-edge").forEach((edge) => edge.classList.toggle("is-related", edge === path));
@@ -137,6 +134,7 @@
             __lattice_env.node("p", null, "Source record: " + String(e.sourceRecordId || "unknown") + " · exact match: " + (e.exactMatch === true ? "yes" : "no")),
             __lattice_env.node("p", "deep-detail-note", String(e.evidenceSummary || "Redacted provenance summary only.")),
           );
+          if (eIndep && SF) { const row = __lattice_env.node("div", "deep-indep-row"); row.append(__lattice_env.node("span", "deep-indep-k", "Evidence strength"), SF.element(eIndep)); detailBox.append(row); }
         };
         path.addEventListener("click", selectEdge);
         path.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectEdge(); } });
@@ -161,7 +159,9 @@
           __lattice_env.node("span", "ig-conf", conf.icon + " " + conf.word),
         );
         if (f.round > 1) n.append(__lattice_env.node("span", "ig-round", "round " + f.round));
-        n.setAttribute("aria-label", (__lattice_env.DEEP_SEED_META[f.kind]?.[1] || f.kind) + " " + f.value + ", " + conf.word + ", round " + f.round);
+        const nIndep = indepOf(f);
+        if (nIndep) n.dataset.independent = String(nIndep.count);
+        n.setAttribute("aria-label", (__lattice_env.DEEP_SEED_META[f.kind]?.[1] || f.kind) + " " + f.value + ", " + conf.word + ", round " + f.round + (nIndep ? ", " + nIndep.label : ""));
         n.setAttribute("aria-pressed","false");
         n.onclick = () => {
           if(n.classList.contains("sel")){clearGraphSelection();return;}
@@ -197,7 +197,7 @@
       }
       const prof = __lattice_env.node("div", "deep-profile");
       prof.append(__lattice_env.node("h3", null, "Everything reported about these identifiers"));
-      prof.append(__lattice_env.node("p", "deep-profile-note", "Provider-reported values with their source. Disagreements are kept side by side. Agreement across genuinely independent sources may provide corroboration, not proof; source independence is not checked."));
+      prof.append(__lattice_env.node("p", "deep-profile-note", "Provider-reported values with their source. Disagreements are kept side by side. Agreement across independent source families may provide corroboration, not proof; sources that share upstream data count once."));
       for (const [label, items] of groups) {
         const byVal = new Map();
         for (const a of items) {
@@ -210,12 +210,14 @@
         for (const [, parts] of byVal) {
           const row = __lattice_env.node("div", "deep-attr-row");
           const srcSet = new Set(parts.map((p) => p.source));
-          const corrob = srcSet.size >= 2;
           const valEl = __lattice_env.node("b", null, parts[0].value);
-          if (corrob) {
-            const chip = __lattice_env.node("span", "ig-conf c-reported", "✓ reported by " + srcSet.size + " named sources · independence unverified");
-            row.append(valEl, chip);
-          } else row.append(valEl);
+          row.append(valEl);
+          if (srcSet.size >= 2 && SF) {
+            const sc = SF.score(parts.map((p) => ({ name: p.source, providerId: p.providerId, status: p.requestStatus })));
+            const el = SF.element(sc);
+            if (sc.count < 2) el.querySelector(".lt-indep-chip").textContent = srcSet.size + " named sources · " + (sc.count === 1 ? "1 source family" : "no independent family");
+            row.append(el);
+          }
           const srcs = __lattice_env.node("small", null, parts.map((p) => p.source + " (r" + p.round + (p.seedValue && p.seedValue.toLowerCase() !== parts[0].value.toLowerCase() ? " · " + (p.seedValue.length > 18 ? p.seedValue.slice(0, 17) + "…" : p.seedValue) : "") + ")").join(" · "));
           row.append(srcs);
           g.append(row);
@@ -260,6 +262,13 @@
     );
     box.append(head);
     const body = __lattice_env.node("div", "deep-detail-body");
+    const SF = window.LatticeSourceFamilies;
+    const indep = f.independence || (SF ? SF.score(f.via || []) : null);
+    if (indep && SF) {
+      const row = __lattice_env.node("div", "deep-indep-row");
+      row.append(__lattice_env.node("span", "deep-indep-k", "Independent sources"), SF.element(indep));
+      body.append(row);
+    }
     body.append(__lattice_env.node("h5", null, "Discovery path"));
     const path = __lattice_env.node("ul", "deep-via");
     if (!f.via.length) path.append(__lattice_env.node("li", null, "No source has reported this identifier yet."));
