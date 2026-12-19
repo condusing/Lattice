@@ -157,7 +157,8 @@
     // Recomputed from the query (saved history may predate rarity); the scan
     // signal comes from the saved rarity, else the saved counts.
     try { rar = RU ? RU.score(r.query, { scan: sum.rarity ? sum.rarity.scan : sum }) : null; } catch (_) { rar = null; }
-    if (rar) { const rr = h("div", "ua-rarity"); rr.dataset.usernameRarity = rar.id; const chip = RU.element(rar); if (chip) rr.append(chip); sec.append(rr); }
+    const SX = window.LatticeScoreExplain;
+    if (rar) { const rr = h("div", "ua-rarity"); rr.dataset.usernameRarity = rar.id; const chip = RU.element(rar); if (chip) rr.append(chip); const w = SX && SX.element(SX.fromRarity(rar)); if (w) rr.append(w); sec.append(rr); }
     const weakHandle = rar && (rar.id === "common" || rar.id === "moderate") ? (rar.id === "common" ? "common handle, weak on its own" : "fairly common handle") : null;
     // Canary calibration summary: catch-all sites are unknown, not hits.
     const catchAll = Math.max(Number(c.catchAll || 0), all.filter((x) => x.catchAll).length);
@@ -180,6 +181,9 @@
         li.append(h("span", "ua-conf ua-conf-" + (x.confidence || "low"), (x.confidence || "low") + (x.conflict ? " · disputed" : "")));
         li.append(h("small", "ua-why", agree.length + " source" + (agree.length === 1 ? "" : "s") + " (" + agree.join(", ") + ") · " + (x.evidenceLabel || "status only") + (weakHandle ? " · " + weakHandle : "")));
         if (weakHandle) li.dataset.weakHandle = rar.id;
+        // Why? breakdown of this row's confidence tier (shared/score-explain.js).
+        const w = SX && SX.element(SX.fromAccountRow(x, { rarity: rar }));
+        if (w) li.append(w);
         // Public profile fingerprint (Settings > Search > Read public profile details on hits).
         const fpd = window.LatticeFingerprints?.rowDetail?.(r, x.url);
         if (fpd) { li.append(fpd); li.classList.add("ua-row-fp"); }
@@ -187,6 +191,7 @@
         const why = (x.sources || []).map((s) => s.source + ": " + String(s.status).replace(/_/g, " ") + (s.reason === "catch_all" ? " (" + CATCH_ALL_TEXT + ")" : "")).join(" · ");
         if (x.catchAll) li.dataset.reason = "catch_all";
         li.append(h("small", "ua-why", why || (x.status === "unknown" ? "Check blocked or unavailable" : "Reported not found")));
+        if (x.status === "unknown") { const w = SX && SX.element(SX.fromAccountRow(x)); if (w) li.append(w); }
       }
       return li;
     }

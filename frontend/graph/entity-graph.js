@@ -891,6 +891,9 @@
           li.append(b);
           var pop = li2 ? window.LatticeSourceFamilies.element(li2) : null;
           if (pop) li.append(pop);
+          // Why? breakdown of the link strength (shared/score-explain.js).
+          var SX = window.LatticeScoreExplain, why = li2 && SX ? SX.element(SX.fromIndependence(li2, { title: 'Link strength: ' + String(x.e.label || x.e.kind).slice(0, 60), url: x.n.type === 'url' ? x.n.label : null, notes: x.e.kind === 'candidate' ? ['Candidate link: shown for review, never promoted to identity.'] : [] })) : null;
+          if (why) li.append(why);
           ul.append(li);
         });
         ls.append(ul); side.append(ls);

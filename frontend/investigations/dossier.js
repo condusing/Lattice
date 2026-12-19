@@ -10,9 +10,9 @@
  * stated as fact. Exports pass through LatticeSanitize.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../shared/correlation/relationships.js'), require('../../shared/correlation/engine.js'), require('../../shared/sanitize.js'), require('./model.js'));
-  else { var C = root.LatticeCorrelation, ns = root.LatticeInvestigations = root.LatticeInvestigations || {}; ns.dossier = factory(C.relationships, C.engine, root.LatticeSanitize, ns.model); }
-})(typeof globalThis === 'object' ? globalThis : this, function (R, Eng, S, M) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../shared/correlation/relationships.js'), require('../../shared/correlation/engine.js'), require('../../shared/sanitize.js'), require('./model.js'), require('../../shared/score-explain.js'));
+  else { var C = root.LatticeCorrelation, ns = root.LatticeInvestigations = root.LatticeInvestigations || {}; ns.dossier = factory(C.relationships, C.engine, root.LatticeSanitize, ns.model, root.LatticeScoreExplain || null); }
+})(typeof globalThis === 'object' ? globalThis : this, function (R, Eng, S, M, SX) {
   var FORMAT = 'lattice.dossier.v1';
   var STANDARD_LIMITATIONS = [
     'Provider results are reports from third parties, not verified facts. A match is a lead, not proof of identity or ownership.',
@@ -60,7 +60,7 @@
       }),
       relationships: rels.map(function (x) {
         var r = x.r; return { id: r.id, source: r.source, target: r.target, type: r.type, classification: r.classification, classificationLabel: R.LABELS[r.classification],
-          confidence: x.c, provenance: r.provenance, evidence: r.evidence, firstObservedAt: r.firstObservedAt, observedAt: r.observedAt, analyst: r.analyst || null, annotations: annotationsBy[r.id] || [] };
+          confidence: x.c, explanation: SX ? SX.fromRelationship(x.c, r) : null, provenance: r.provenance, evidence: r.evidence, firstObservedAt: r.firstObservedAt, observedAt: r.observedAt, analyst: r.analyst || null, annotations: annotationsBy[r.id] || [] };
       }),
       graph: { nodes: ents.map(function (e) { return { id: e.key, type: e.type, label: e.display || e.value }; }), edges: rels.map(function (x) { return { id: x.r.id, source: x.r.source, target: x.r.target, type: x.r.type, classification: x.r.classification }; }), structure: { components: analysis.componentCount, largest: analysis.largestComponent, clusters: analysis.clusters.length, central: analysis.top } },
       evidence: inv.evidence.map(function (e) { return { id: e.id, runId: e.runId, module: e.module, query: e.query, capturedAt: e.capturedAt, status: e.status, digest: e.digest, summary: e.summary, providers: e.providers }; }),
@@ -96,7 +96,7 @@
     var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><title>' + e(d.metadata.title) + ' — Lattice dossier</title><style>' +
       'body{font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d1d1f;margin:32px auto;max-width:960px;padding:0 20px}h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid #d2d2d7;padding-bottom:4px}' +
       'table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;vertical-align:top;padding:5px 6px;border-bottom:1px solid #ececf0;word-break:break-word}th{color:#6e6e73;font-weight:600}.muted{color:#6e6e73}.pill{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;color:#fff}' +
-      '.warn{background:#fff8e6;border:1px solid #f0d58a;padding:10px 12px;border-radius:8px}svg{width:100%;height:auto;border:1px solid #ececf0;border-radius:8px;background:#fafafa}@media print{body{margin:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>' +
+      '.warn{background:#fff8e6;border:1px solid #f0d58a;padding:10px 12px;border-radius:8px}svg{width:100%;height:auto;border:1px solid #ececf0;border-radius:8px;background:#fafafa}.lt-why-block{margin-top:6px;font-size:11.5px}.lt-why-block h5{margin:4px 0 2px;font-size:10.5px;text-transform:uppercase;color:#6e6e73}.lt-why-block ul{margin:0;padding-left:16px}.lt-why-d{font-weight:600;margin-right:4px}.lt-why-note,.lt-why-head{margin:2px 0}.lt-why-items{display:block;color:#6e6e73}@media print{body{margin:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>' +
       '<h1>' + e(d.metadata.title) + '</h1><p class="muted">Lattice investigation dossier · generated ' + e(d.generatedAt) + ' · case ' + e(d.metadata.id) + ' · created ' + e(d.metadata.createdAt) + ' · last change ' + e(d.metadata.updatedAt) + '</p>' +
       '<p class="warn">This dossier records what sources reported and how. Relationships marked inferred or candidate are possibilities, not findings. Unavailable sources are unknown, not negative.</p>' +
       '<h2>Executive summary</h2>' + d.executiveSummary.map(function (s) { return '<p>' + e(s) + '</p>'; }).join('') +
@@ -108,7 +108,7 @@
       '<h2>Relationships and confidence (' + d.relationships.length + ')</h2><table><tr><th>From</th><th>Link</th><th>To</th><th>Classification</th><th>Confidence</th><th>Provenance and evidence</th></tr>' +
       rows(d.relationships, [function (x) { return e(label(x.source)); }, function (x) { return e(x.type); }, function (x) { return e(label(x.target)); },
         function (x) { return '<span class="pill" style="background:' + (CLASS_STYLE[x.classification] || '#888') + '">' + e(x.classificationLabel) + '</span>' + (x.analyst ? '<br><span class="muted">' + e(x.analyst.by + ', ' + String(x.analyst.at).slice(0, 10)) + '</span>' : ''); },
-        function (x) { return e(x.confidence.label + ' (' + x.confidence.score + ')') + '<br><span class="muted">' + e(x.confidence.factors.map(function (f) { return f.detail; }).join('; ')) + '</span>'; },
+        function (x) { return e(x.confidence.label + ' (' + x.confidence.score + ')') + '<br><span class="muted">' + e(x.confidence.factors.map(function (f) { return f.detail; }).join('; ')) + '</span>' + (SX && x.explanation ? SX.htmlBlock(x.explanation) : ''); },
         function (x) { return e(x.provenance.map(function (p) { return (p.provider || p.method) + (p.runId ? ' · run ' + p.runId : '') + ' · ' + String(p.observedAt).slice(0, 10); }).join('; ')) + '<br><span class="muted">' + e(x.evidence.map(function (v) { return v.summary; }).join('; ')) + '</span>'; }]) + '</table>' +
       '<h2>Evidence (' + d.evidence.length + ')</h2><table><tr><th>Captured</th><th>Lookup</th><th>Sources</th><th>Digest</th></tr>' +
       rows(d.evidence, [function (x) { return e(x.capturedAt); }, function (x) { return e(x.module + ': ' + x.query) + '<br><span class="muted">run ' + e(x.runId) + ' · ' + e(x.status) + '</span>'; }, function (x) { return e(x.summary); }, function (x) { return '<code>' + e(x.digest) + '</code>'; }]) + '</table>' +

@@ -254,8 +254,11 @@
         row.append(el('td', null, entLabel(inv, r.source)), el('td', null, r.type), el('td', null, entLabel(inv, r.target)));
         var ct = el('td'); ct.append(pill(r.classification)); if (r.analyst) ct.append(el('small', 'ws-muted', ' ' + r.analyst.by)); row.append(ct);
         var cf = el('td'); var lab = el('span', 'ws-conf ws-conf-' + c.label, c.label + ' · ' + c.score); lab.title = c.factors.map(function (x) { return (x.delta >= 0 ? '+' : '') + x.delta.toFixed(2) + ' ' + x.detail; }).join('\n'); cf.append(lab);
-        var det = el('details', 'ws-why'); det.append(el('summary', null, 'Why'), el('p', null, c.factors.map(function (x) { return (x.delta >= 0 ? '+' : '') + x.delta.toFixed(2) + ' ' + x.detail; }).join('; '))); cf.append(det);
         var SF = root.LatticeSourceFamilies, ip = SF && c.independence ? SF.element(c.independence) : null; if (ip) cf.append(ip);
+        // Why? breakdown (shared/score-explain.js): factors, sources, unknowns.
+        var SX = root.LatticeScoreExplain, det = SX ? SX.element(SX.fromRelationship(c, r)) : null;
+        if (!det) { det = el('details', 'ws-why'); det.append(el('summary', null, 'Why'), el('p', null, c.factors.map(function (x) { return (x.delta >= 0 ? '+' : '') + x.delta.toFixed(2) + ' ' + x.detail; }).join('; '))); }
+        cf.append(det);
         row.append(cf);
         var pv = el('td', 'ws-muted', r.provenance.map(function (q) { return (q.provider || q.method) + ' · ' + fmtTime(q.observedAt).split(',')[0]; }).join('; ')); pv.title = r.evidence.map(function (e) { return e.summary; }).join('\n'); row.append(pv);
         var act = el('td', 'ws-actions');

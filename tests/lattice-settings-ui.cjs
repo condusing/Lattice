@@ -256,6 +256,52 @@ test('username rarity: label and reason on Accounts, common handles describe mat
   }
 });
 
+test('Why? breakdowns: keyboard and screen-reader disclosure, fits at 390px, risk and exports carry them', async () => {
+  const { c, p, errors } = await open(390, {
+    '/username-scan': (r) => r.fulfill({ status: 200, contentType: 'application/x-ndjson', body: scanLines('mike123') }),
+    '/profile-fingerprints': (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ requested: 0, capped: 0, counts: {}, profiles: [], matches: [] }) }),
+  });
+  await p.evaluate(() => window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ usernameTier: 'quick' })));
+  await p.evaluate(() => { const b = document.querySelector('#module-nav [data-module-id="username"]'); b.scrollIntoView(); b.click(); });
+  await p.locator('#target-input').fill('mike123');
+  await p.locator('#scan-button').click();
+  await p.waitForFunction(() => !window.LatticeWorkbench.isRunning() && !document.getElementById('results').hidden, null, { timeout: 90000 });
+  const why = p.locator('.ua-row[data-site="Alpha"] > .lt-why');
+  assert.equal(await why.count(), 1);
+  const sum = why.locator('summary');
+  assert.match(await sum.getAttribute('aria-label'), /^Why Alpha account: (low|medium|high) confidence$/);
+  assert.equal(await sum.innerText(), 'Why?');
+  assert.equal(await why.evaluate((d) => d.open), false, 'collapsed by default');
+  await sum.focus();
+  await p.keyboard.press('Enter');
+  assert.equal(await why.evaluate((d) => d.open), true, 'Enter opens it');
+  const text = await why.locator('.lt-why-pop').innerText();
+  assert.match(text, /RAISED IT|Raised it/i); assert.match(text, /Best evidence/); assert.match(text, /Common handle: a match on this handle alone is weak/);
+  const box = await why.locator('.lt-why-pop').boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 390, 'breakdown fits the 390px viewport: ' + JSON.stringify(box));
+  const sb = await sum.boundingBox(); assert.ok(sb.height >= 24, 'touch target ' + sb.height);
+  await p.keyboard.press('Space');
+  assert.equal(await why.evaluate((d) => d.open), false, 'Space closes it');
+  // Rarity chip has its own breakdown; catch-all and unknown rows say unknown, never lowered.
+  const rw = p.locator('.username-sites .ua-rarity .lt-why');
+  assert.equal(await rw.count(), 1);
+  await rw.locator('summary').click();
+  assert.match(await rw.innerText(), /Lowered it[\s\S]*\u00d70\.35/i);
+  assert.equal(await p.locator('.lt-why-lowered li', { hasText: /unknown|unavailable|blocked/i }).count(), 0, 'unknown never listed as lowering');
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
+  // JSON export carries the explanations, including the risk score.
+  const ex = await p.evaluate(() => { const o = window.LatticeScoreExplain.withExplanations(window.__latticeLatestResult); return { kinds: [...new Set(o.scoreExplanations.items.map((x) => x.kind))], same: JSON.stringify(o.data) === JSON.stringify(window.__latticeLatestResult.data) }; });
+  assert.ok(ex.kinds.includes('risk') && ex.kinds.includes('rarity') && ex.kinds.includes('account'), ex.kinds.join());
+  assert.equal(ex.same, true);
+  // Risk view: the tier has a Why? breakdown.
+  await p.evaluate(() => window.LatticeInsights.setView('risk'));
+  const riskWhy = p.locator('.ri-brief-verdict .lt-why');
+  await riskWhy.waitFor();
+  assert.equal(await riskWhy.getAttribute('data-why-kind'), 'risk');
+  assert.deepEqual(errors, []);
+  await c.close();
+});
+
 test('provider switch and History module switch change what a lookup does', async () => {
   const { c, p, errors, hits } = await open(1280, { '/ftc-check': (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }) });
   await p.evaluate((k) => { window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ disabledProviders: ['phone:veriphone'], historySkip: ['phone'] })); }, VP_KEY);

@@ -768,6 +768,17 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li><b>In the graph.</b> Backlinks are observed links from the source <i>profile backlink</i>, in their own evidence family, <b>Self-asserted profile links</b>. The Matches list and the graph show <b>Mutual backlink</b> and <b>Claims link</b> chips. Lattice fetches nothing extra for this.</li>
 </ul>
 
+<h3 id="g-why">Why? breakdowns</h3>
+<p>Every score Lattice shows has a <b>Why?</b> button next to it: account confidence, handle rarity, evidence-strength chips on links, findings and Deep Dive nodes, profile match strength, catch-all sites, case-link confidence and the review-priority score in Risk. Press it (or tab to it and press Enter or Space) to open the breakdown; press it again to close it. It reads the same on a phone.</p>
+<ul>
+<li><b>Raised it.</b> The signals that raised the score, with how much each one added where the score is a sum (such as <i>+24</i> for a matched risk rule, or <i>+1</i> per independent source family).</li>
+<li><b>Lowered it.</b> What weighed it down, such as a common handle (<i>&times;0.35</i>), a single source family, catalogs that disagree, or the 100-point cap.</li>
+<li><b>Unknown, not counted against it.</b> Checks that were blocked, unavailable, not run, or set to unknown because the site is a catch-all. Unknown is never listed as lowering a score.</li>
+<li><b>Sources.</b> The source families behind the score, with links to the evidence where there is a page to open. Your own input and Lattice&rsquo;s guesses are listed as not counted.</li>
+<li><b>In exports.</b> JSON exports carry the same breakdowns under <i>scoreExplanations</i>, and Markdown and HTML reports end with a <b>Why these scores</b> section. Case dossiers include the breakdown for each link&rsquo;s confidence.</li>
+<li><b>Descriptive only.</b> A breakdown explains a score that was already worked out. It never changes a score, never promotes a candidate and never confirms identity.</li>
+</ul>
+
 <h3>Interacting with the graph</h3>
 <ul>
 <li><b>Select.</b> Click an entity. The side panel shows its type, value, properties, reported attributes and links. Other entities fade. Click a link in the panel to jump to that entity.</li>
@@ -1513,7 +1524,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div class="dialog-actions"><button type="button" class="secondary" id="settings-clear">Remove all keys</button><button type="submit" class="primary">Save</button></div>
 <p class="dialog-foot">Keys stay in memory unless you turn on Remember keys on this device.</p>
 </form></dialog>
-<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/source-families.js"></script><script src="shared/username-words.js"></script><script src="shared/username-rarity.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
+<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/source-families.js"></script><script src="shared/username-words.js"></script><script src="shared/username-rarity.js"></script><script src="shared/score-explain.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
 <script src="frontend/landing/landing.js"></script><script src="frontend/landing/hero-lattice.js"></script><script src="frontend/landing/hero-graph.js" defer></script><script src="frontend/catalog/username-catalog.js"></script><script src="frontend/vendor/exifr.js"></script><script src="frontend/vendor/libphonenumber.js"></script><script src="frontend/loader.js"></script><script src="frontend/graph/entity-graph.js"></script>
 <script src="frontend/engine/phone-numbering.js"></script>
 <script src="frontend/engine/core-transport.js"></script>

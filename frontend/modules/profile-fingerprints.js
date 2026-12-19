@@ -156,6 +156,9 @@
         li.append(why);
         const bl = m.signals.find((s) => BACKLINK_TYPES[s.type]);
         if (bl) li.append(h("small", "fp-backlink-note", bl.detail + (bl.alias ? " (" + bl.alias + ")" : "")));
+        // Why? breakdown of the match strength (shared/score-explain.js).
+        const SX = window.LatticeScoreExplain, w = SX && SX.element(SX.fromFingerprintMatch(m, { labelOf: (id) => label(byId.get(id)) }));
+        if (w) li.append(w);
         ul.append(li);
       }
       sec.append(ul);

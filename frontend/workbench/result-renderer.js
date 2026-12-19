@@ -212,7 +212,7 @@
     if (fmt === "txt") return __lattice_env.download("txt", __lattice_env.prettyText(r), "text/plain");
     if (fmt === "md") return __lattice_env.download("md", __lattice_env.toMarkdown(r), "text/markdown");
     if (fmt === "html" && window.LatticeUI?.exportHtmlReport) return window.LatticeUI.exportHtmlReport(r);
-    return __lattice_env.download("json", JSON.stringify(r, null, 2), "application/json");
+    return __lattice_env.download("json", JSON.stringify(__lattice_env.exportWithWhy(r), null, 2), "application/json");
   };
 
   __lattice_env.renderResult = function renderResult(r) {
@@ -412,7 +412,7 @@
     for (const [label, fn] of [
       [
         "Export JSON",
-        () => __lattice_env.download("json", JSON.stringify(r, null, 2), "application/json"),
+        () => __lattice_env.download("json", JSON.stringify(__lattice_env.exportWithWhy(r), null, 2), "application/json"),
       ],
       ["Export redacted JSON", () => window.LatticeUI?.exportRedacted(r)],
       ["Export evidence bundle", () => window.LatticeUI?.exportEvidenceBundle(r)],

@@ -59,7 +59,9 @@
           '<h2>' + esc(r?.query || "Run a module to assess a subject") +
             (r && __lattice_env.viewOnlyResult ? ' <small>· restored pin (view only; no new lookup)</small>' : "") + '</h2>' +
           '<div class="ri-brief-verdict"><span class="ri-tier-chip ri-chip-' + tierClass(level) + '">' + esc(level || (r ? score?.level || "Not scored" : "Waiting")) + '</span>' +
-            (score?.scored ? '<span class="ri-brief-hits">' + score.hits.length + ' signal' + (score.hits.length === 1 ? "" : "s") + ' matched · ' + rawTotal + ' raw pts' + (rawTotal > 100 ? " (capped at 100)" : "") + '</span>' : "") + '</div>' +
+            (score?.scored ? '<span class="ri-brief-hits">' + score.hits.length + ' signal' + (score.hits.length === 1 ? "" : "s") + ' matched · ' + rawTotal + ' raw pts' + (rawTotal > 100 ? " (capped at 100)" : "") + '</span>' : "") +
+            // Why? breakdown (shared/score-explain.js): matched rules, the cap, unknown checks.
+            (r && score && window.LatticeScoreExplain ? window.LatticeScoreExplain.html(window.LatticeScoreExplain.fromRisk(score, { tiers, profile: profile.label })) : "") + '</div>' +
           '<p>' + (r
             ? score?.scored ? esc(score.reason) : esc((score?.level || "Not scored") + ". " + (score?.reason || ""))
             : "Run Username, Email, Phone, IP / Domain, or Image to create a score.") + '</p>' +

@@ -134,7 +134,7 @@
             __lattice_env.node("p", null, "Source record: " + String(e.sourceRecordId || "unknown") + " · exact match: " + (e.exactMatch === true ? "yes" : "no")),
             __lattice_env.node("p", "deep-detail-note", String(e.evidenceSummary || "Redacted provenance summary only.")),
           );
-          if (eIndep && SF) { const row = __lattice_env.node("div", "deep-indep-row"); row.append(__lattice_env.node("span", "deep-indep-k", "Evidence strength"), SF.element(eIndep)); detailBox.append(row); }
+          if (eIndep && SF) { const row = __lattice_env.node("div", "deep-indep-row"); row.append(__lattice_env.node("span", "deep-indep-k", "Evidence strength"), SF.element(eIndep)); const w = __lattice_env.whyEl(__lattice_env.SX()?.fromIndependence(eIndep, { title: "Evidence edge strength" })); if (w) row.append(w); detailBox.append(row); }
         };
         path.addEventListener("click", selectEdge);
         path.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectEdge(); } });
@@ -217,6 +217,8 @@
             const el = SF.element(sc);
             if (sc.count < 2) el.querySelector(".lt-indep-chip").textContent = srcSet.size + " named sources · " + (sc.count === 1 ? "1 source family" : "no independent family");
             row.append(el);
+            const w = __lattice_env.whyEl(__lattice_env.SX()?.fromIndependence(sc, { title: "Attribute strength: " + String(parts[0].value).slice(0, 60) }));
+            if (w) row.append(w);
           }
           const srcs = __lattice_env.node("small", null, parts.map((p) => p.source + " (r" + p.round + (p.seedValue && p.seedValue.toLowerCase() !== parts[0].value.toLowerCase() ? " · " + (p.seedValue.length > 18 ? p.seedValue.slice(0, 17) + "…" : p.seedValue) : "") + ")").join(" · "));
           row.append(srcs);
@@ -261,6 +263,8 @@
         (__lattice_env.DEEP_CONF_META[f.confidence] || __lattice_env.DEEP_CONF_META.candidate).icon + " " + (__lattice_env.DEEP_CONF_META[f.confidence] || __lattice_env.DEEP_CONF_META.candidate).word),
     );
     box.append(head);
+    const fw = __lattice_env.whyEl(__lattice_env.SX()?.fromDeepFinding(f));
+    if (fw) { const row = __lattice_env.node("div", "deep-indep-row deep-status-row"); row.append(__lattice_env.node("span", "deep-indep-k", "Finding status"), fw); box.append(row); }
     const body = __lattice_env.node("div", "deep-detail-body");
     const SF = window.LatticeSourceFamilies, RU = window.LatticeUsernameRarity;
     // Handle rarity: how much a match on this handle means on its own.
@@ -270,6 +274,8 @@
     if (indep && SF) {
       const row = __lattice_env.node("div", "deep-indep-row");
       row.append(__lattice_env.node("span", "deep-indep-k", "Independent sources"), SF.element(indep));
+      const w = __lattice_env.whyEl(__lattice_env.SX()?.fromIndependence(indep, { title: "Evidence strength: " + String(f.value).slice(0, 60) }));
+      if (w) row.append(w);
       body.append(row);
     }
     if (rar) {
@@ -277,6 +283,8 @@
       const chip = RU.element(rar);
       row.append(__lattice_env.node("span", "deep-indep-k", "Handle rarity"));
       if (chip) row.append(chip);
+      const w = __lattice_env.whyEl(__lattice_env.SX()?.fromRarity(rar));
+      if (w) row.append(w);
       body.append(row);
     }
     body.append(__lattice_env.node("h5", null, "Discovery path"));
@@ -328,6 +336,9 @@
     infra: { label: "Infrastructure", color: "var(--deep-infra)" },
   };
 
+  // Why? breakdowns (shared/score-explain.js).
+  __lattice_env.SX = function SX() { return window.LatticeScoreExplain || null; };
+  __lattice_env.whyEl = function whyEl(ex) { const SX = window.LatticeScoreExplain; return SX && ex ? SX.element(ex) : null; };
   __lattice_env.DEEP_CONF_META = {
     seed: { cls: "c-seed", icon: "◇", word: "starting point" },
     reported: { cls: "c-reported", icon: "✓", word: "provider-reported" },

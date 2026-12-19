@@ -161,7 +161,7 @@ html[data-lattice-theme] .rv .ua-tools .source-search { width: 100%; max-width: 
 html[data-lattice-theme] .rv .ua-primary { display: grid; gap: 14px; }
 html[data-lattice-theme] .rv .ua-cat h4 { margin: 0 0 6px; color: var(--text-3); font-size: 12px; font-weight: 600; letter-spacing: 0; }
 html[data-lattice-theme] .rv .ua-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
-html[data-lattice-theme] .rv .ua-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main conf" "why why"; gap: 2px 12px; padding: 9px 12px; background: var(--surface); }
+html[data-lattice-theme] .rv .ua-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main conf" "why why" "whyx whyx"; gap: 2px 12px; padding: 9px 12px; background: var(--surface); }
 html[data-lattice-theme] .rv .ua-row + .ua-row { border-top: 1px solid var(--hairline); }
 html[data-lattice-theme] .rv .ua-main { grid-area: main; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
 html[data-lattice-theme] .rv .ua-site { flex: none; max-width: 100%; font-size: 13.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -186,7 +186,7 @@ html[data-lattice-theme] .rv .ua-group > .ua-list { margin: 0 12px 12px; }
 html[data-lattice-theme] .rv .ua-key { margin: 12px 0 0; color: var(--text-3); font-size: 12px; }
 
 /* ---------- Profile fingerprints ---------- */
-html[data-lattice-theme] .rv .ua-row-fp { grid-template-areas: "main conf" "why why" "fp fp"; }
+html[data-lattice-theme] .rv .ua-row-fp { grid-template-areas: "main conf" "why why" "whyx whyx" "fp fp"; }
 html[data-lattice-theme] .rv .ua-fp { grid-area: fp; display: flex; align-items: flex-start; gap: 10px; min-width: 0; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--hairline); }
 html[data-lattice-theme] .rv .ua-fp[data-fingerprint="unknown"] { padding: 6px 10px; background: transparent; border-style: dashed; }
 html[data-lattice-theme] .rv .fp-thumb { flex: none; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--fill); box-shadow: 0 0 0 1px var(--hairline); }
@@ -354,3 +354,38 @@ html[data-lattice-theme] a.run-live-site:hover { border-color: var(--accent); co
   .lt-indep-pop { max-width: 100%; }
   .lt-indep-chip, .lt-rarity-chip { white-space: normal; }
 }
+/* Score explanations (shared/score-explain.js): one "Why?" disclosure for every score. */
+.lt-why { display: inline-block; max-width: 100%; vertical-align: middle; margin-left: 4px; }
+.lt-why > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--accent-strong); font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; touch-action: manipulation; }
+.lt-why > summary::-webkit-details-marker { display: none; }
+.lt-why > summary:hover { background: var(--accent-soft); }
+.lt-why > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lt-why[open] > summary { background: var(--accent-soft); }
+.lt-why-pop, .lt-why-block { margin-top: 6px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 12px; color: var(--text-body); max-width: 380px; text-align: left; white-space: normal; font-weight: 400; }
+.lt-why-pop p.lt-why-head, html[data-lattice-theme] .lt-why-pop p.lt-why-head, .lt-why-head { display: flex; font-size: 12px; line-height: 1.4; color: var(--text-body); flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin: 0 0 6px; }
+.lt-why-head b { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.lt-why-head span { color: var(--text-2); font-weight: 600; }
+.lt-why-sect { margin: 6px 0 0; }
+.lt-why-sect h5 { margin: 0 0 3px; font-size: 10.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+.lt-why-sect ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.lt-why-sect li { display: flex; gap: 6px; align-items: baseline; line-height: 1.4; overflow-wrap: anywhere; }
+.lt-why-sources li { display: block; }
+.lt-why-sources li b { font-weight: 600; color: var(--text); }
+.lt-why-sources small { color: var(--text-3); font-size: 11px; }
+.lt-why-items { display: block; }
+.lt-why-items a { color: var(--accent-strong); }
+.lt-why-d { flex: none; min-width: 34px; font-variant-numeric: tabular-nums; font-weight: 650; font-size: 11px; }
+.lt-why-raised .lt-why-d { color: var(--positive); }
+.lt-why-lowered .lt-why-d { color: var(--candidate); }
+.lt-why-unknown li { color: var(--text-2); }
+.lt-why-note, .lt-why-pop p.lt-why-note, html[data-lattice-theme] .lt-why-pop p.lt-why-note { margin: 6px 0 0; color: var(--text-3); font-size: 11px; line-height: 1.4; }
+.ua-row > .lt-why { grid-area: whyx; justify-self: start; margin-left: 0; }
+.fp-match > .lt-why { grid-column: 1 / -1; justify-self: start; margin-left: 0; }
+.ws-table td > .lt-why, .finding-indep dd > .lt-why, .deep-indep-row > .lt-why, .lg-d-links li > .lt-why { display: block; margin: 4px 0 0; width: fit-content; }
+.lg-d-links li > .lt-why { margin-left: 18px; }
+.ri-brief-verdict .lt-why { margin-left: 0; }
+@media (max-width: 480px) {
+  .lt-why-pop, .lt-why-block { max-width: 100%; }
+  .lt-why > summary { min-height: 28px; }
+}
+.ri-brief-verdict .lt-why[open] { flex-basis: 100%; }

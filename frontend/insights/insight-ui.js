@@ -15,6 +15,14 @@
     }
   };
 
+  // Independent-source chip plus its Why? breakdown (shared/score-explain.js),
+  // linking each source to the finding's first safe evidence link.
+  __lattice_env.indepWithWhy = function indepWithWhy(sc, x) {
+    const SF = window.LatticeSourceFamilies, SX = window.LatticeScoreExplain;
+    const link = (Array.isArray(x?.links) ? x.links : []).map((l) => __lattice_env.safeFindingLink(l?.url)).find(Boolean) || null;
+    return SF.html(sc) + (SX ? SX.html(SX.fromIndependence(sc, { url: link, title: "Evidence strength: " + String(x?.title || "finding").slice(0, 80) })) : "");
+  };
+
   __lattice_env.escList = function escList(items) {
     return items
       .map(
@@ -39,7 +47,7 @@
           // Independent-source score: source families behind this finding.
           (window.LatticeSourceFamilies
             ? '<div class="finding-indep"><dt>Evidence strength</dt><dd>' +
-              window.LatticeSourceFamilies.html(window.LatticeSourceFamilies.score(Array.isArray(x.sources) && x.sources.length ? x.sources : [x.source])) +
+              __lattice_env.indepWithWhy(window.LatticeSourceFamilies.score(Array.isArray(x.sources) && x.sources.length ? x.sources : [x.source]), x) +
               "</dd></div>"
             : "") +
           (Array.isArray(x.links) && x.links.length
