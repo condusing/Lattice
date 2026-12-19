@@ -26,8 +26,14 @@
     a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
   };
 
+  // Score explanations (shared/score-explain.js) are added before redaction,
+  // so the same redaction pass covers their text too.
+  __lattice_env.withWhy = function withWhy(r) {
+    try { var SX = window.LatticeScoreExplain; return SX ? SX.withExplanations(r) : r; } catch (_) { return r; }
+  };
+
   __lattice_env.exportRedacted = function exportRedacted(r) {
-    try { __lattice_env.saveEvidenceFile('lattice-redacted.json', JSON.stringify({schema:'lattice-redacted-export/1', redaction:'Best effort: common coordinate patterns and credential field names only; review before sharing.', result:__lattice_env.redactExport(r,'')},null,2)); }
+    try { __lattice_env.saveEvidenceFile('lattice-redacted.json', JSON.stringify({schema:'lattice-redacted-export/1', redaction:'Best effort: common coordinate patterns and credential field names only; review before sharing.', result:__lattice_env.redactExport(__lattice_env.withWhy(r),'')},null,2)); }
     catch (_) { __lattice_env.toast('Could not create redacted export',true); }
   };
 

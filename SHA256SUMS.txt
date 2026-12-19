@@ -34,7 +34,7 @@ b8a383c4bb9b0d916db1473c6203b54b57034c33ee4c8180a70b0935410832dd  ./frontend/eng
 bdc86b636294e287a007186bfeabce41cefb62c1b6594f5efc62577bd556da26  ./frontend/features/clipboard-notifications.js
 9eec76e73a3fd710c78477c94fcc8ce33a97c0f98ee58d99dc5a36cb14552d33  ./frontend/features/command-palette.js
 4223da434f7f1bc7cf476a8b640d6a9c8b790d9abd6b56b88d4f87be615eb8d0  ./frontend/features/entity-map.js
-25d9dbe028b4fd2dfea041811e0ddafb4c8e2b916816b95cd3f27287b488997c  ./frontend/features/evidence-exports.js
+1e4529e9e9044cf5375407b862a2b2702acda9df3fd76c1fbc56c74aa8ff612b  ./frontend/features/evidence-exports.js
 ccecfd0898f4d66b557081e4de3f26b5afc6978ac8bc28320729cdc51e00e4bd  ./frontend/features/html-report.js
 bce220b2f89d24f1eb4997621390b187d8f32a6b7ce3cf20c04125eb69d80c05  ./frontend/features/icon-focus.js
 5e0164c9058a318991ec1afc3d899b2c9864e91b70c51d5b33508c0ec6c69d4c  ./frontend/features/keyboard.js
@@ -189,7 +189,7 @@ a25cf1bc3648b44205562b48249202d88abc50b99ed52032870556ce5909255c  ./shared/corre
 266ba1a190971214f9742269b2acf2caf35dc10228639c2a63cd96e075b776e1  ./shared/correlation/worker.js
 47d1cbd7e25799acdb735a83221d634fd13194fb07d058a193135e7215f53d64  ./shared/provider-adapters.js
 02124ad7be1a6364ea0b3d1796b1f2279ba0efcb7ae1ecc4879af52a6a6beeaa  ./shared/sanitize.js
-8f06e8a0b9212f1e6d8d5c0a6def666e8281492f13c0cac9d28b0a863ae52a96  ./shared/score-explain.js
+14fd773e7bdfe23528e38ad7e4bf639fcdcb7584abeb3188e318e412730df1a4  ./shared/score-explain.js
 106a7d841dce9df2a92e8d517d9548d4cf0358027090050eb12b7f7ebfef087e  ./shared/source-families.js
 36f58506c5f0def55d7d1fd71c8c83c1aaf791848217071f289bfacde99321ff  ./shared/username-rarity.js
 5a0d560fc0144d2694ef84e69c7fcda933b39ae273a437ad30bcb61fa5dc6125  ./shared/username-words.js
@@ -255,11 +255,11 @@ c60747ada24706193add7e421b8e8d8e41b88ddcb67483d9978a739a851f7103  ./tests/lattic
 fb9b25fd6a6913a9244f2cdfbbd06b33ba38adf0db61060480a1318b078c6914  ./tests/lattice-remediation.cjs
 4c997ae634f293c41e0a19b45a35ec8f431b8331a41280900b14c3b4c7dce3db  ./tests/lattice-results-focus.cjs
 b622eefb3a24a9e775e361d4c6014fe0d748e627d04ac4b099c4e14a6c3598bd  ./tests/lattice-route-e2e.cjs
-0ba9014965d2accd0994264c5e799e138beded6a223fea5b9f0eda09f5faaec3  ./tests/lattice-score-explain.cjs
+024d58511ab6e00f0fc7f9cbbd0385a988d918c88145e7aa696bf75965093e26  ./tests/lattice-score-explain.cjs
 697df70227ea5706ce31b2c94596c8b477a1cda4994ccd6271756f2c06082465  ./tests/lattice-search-settings.cjs
 05b912d62e5a0886281f14bc5d24ec3405af933cb84515fc7ca28a16fafcc175  ./tests/lattice-security-boundaries.cjs
 bcdfa4deff27f213538d56f6ab1d470de489d0dba801461f155ca0bba7c41bc7  ./tests/lattice-security.cjs
-2fc0e6bdfcac3c6521fd8e687dedaa8178b6150a83de0018f30f0a3b60ab3cf4  ./tests/lattice-settings-ui.cjs
+e25cfbe071416a7996c4785a1e369b834a14fc45d35b60307748292d0b6ede86  ./tests/lattice-settings-ui.cjs
 caebb381b5dc79a72477401d804073deca19a1e89b73a34254949d72d59085d3  ./tests/lattice-source-families.cjs
 a109d96767fa1112dc317a9a86f2e8da0faaf6305e06bfda0fb06e66fef34620  ./tests/lattice-ui.cjs
 4bef8d5f0edf333e726d26e1080ff544969a50f620f3d44dd8b80f59cb7dce22  ./tests/lattice-username-rarity.cjs

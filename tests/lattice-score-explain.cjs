@@ -285,3 +285,53 @@ test('frontend wiring: shared asset registered, one renderer used by every view,
   assert.match(css, /@media \(max-width: 480px\) \{\s*\.lt-why-pop, \.lt-why-block \{ max-width: 100%; \}/);
   assert.doesNotMatch(css.slice(css.indexOf('/* Score explanations')), /#[0-9a-f]{3,6}\b/i, 'theme tokens, no literal colors');
 });
+
+test('review: redacted JSON export carries explanations and redacts their text too', () => {
+  let saved = null, factory = null;
+  const box = { console, URL, JSON, LatticeScoreExplain: SX, __LatticeFrontend: { register: (n, f) => { if (n === 'advanced') factory = f; } } };
+  box.window = box; vm.createContext(box);
+  vm.runInContext(read('frontend/features/evidence-exports.js'), box, { filename: 'evidence-exports.js' });
+  const env = {}; factory(env);
+  env.saveEvidenceFile = (name, text) => { saved = { name, text }; };
+  env.toast = () => { throw new Error('export failed'); };
+  // A finding whose value carries coordinates: they show up in an explanation title.
+  const r = usernameRun('mike123');
+  r.data.local.investigation = { findings: [{ value: 'spot 38.8977, -77.0365', confidence: 'candidate', round: 2, via: [{ source: 'GitHub' }] }] };
+  // The page's scorers, as the browser has them on window.
+  Object.assign(globalThis, { LatticeUsernameRarity: RU, LatticeUsernameIntel: UI, LatticeSourceFamilies: SF });
+  try { env.exportRedacted(r); } finally { delete globalThis.LatticeUsernameRarity; delete globalThis.LatticeUsernameIntel; delete globalThis.LatticeSourceFamilies; }
+  assert.ok(saved, 'export written');
+  const out = JSON.parse(saved.text);
+  assert.equal(out.schema, 'lattice-redacted-export/1');
+  assert.equal(out.result.scoreExplanations.schema, SX.SCHEMA);
+  const kinds = out.result.scoreExplanations.items.map((x) => x.kind);
+  assert.ok(kinds.includes('account') && kinds.includes('rarity') && kinds.includes('deep-finding'), kinds.join());
+  assert.doesNotMatch(saved.text, /38\.8977/, 'coordinates in explanation text are redacted');
+  assert.match(saved.text, /\[coordinates redacted\]/);
+  // The original result is untouched and keeps its old shape.
+  assert.equal(r.scoreExplanations, undefined);
+});
+
+test('review: element() builds the breakdown only when first opened (long lists stay light)', () => {
+  // Minimal DOM: template parsing is recorded, not executed.
+  const listeners = {};
+  function node(html) { return { html, open: false, children: [], appendChild(c) { this.children.push(c); }, addEventListener(t, f) { listeners[t] = f; } }; }
+  const doc = { createElement: () => { const t = { content: {} }; Object.defineProperty(t, 'innerHTML', { set(h) { t.content.firstElementChild = h ? node(h) : null; } }); return t; } };
+  const ex = SX.fromRarity(RU.score('mike123'));
+  const det = SX.element(ex, null, doc);
+  assert.match(det.html, /^<details class="lt-why" data-why-kind="rarity"[^>]*><summary class="lt-why-btn" aria-label="Why Handle rarity: [^"]+"[^>]*>Why\?<\/summary><\/details>$/);
+  assert.doesNotMatch(det.html, /lt-why-pop/, 'closed: no breakdown built yet');
+  assert.equal(det.children.length, 0);
+  listeners.toggle(); // toggle while closed does nothing
+  assert.equal(det.children.length, 0);
+  det.open = true; listeners.toggle();
+  assert.equal(det.children.length, 1);
+  assert.equal(det.children[0].html, SX.html(ex).replace(/^<details[^>]*><summary[^>]*>[^<]*<\/summary>/, '').replace(/<\/details>$/, ''), 'same breakdown as the eager renderer');
+  det.open = false; listeners.toggle(); det.open = true; listeners.toggle();
+  assert.equal(det.children.length, 1, 'built once');
+  assert.equal(SX.element({ bogus: true }, null, doc), null);
+  // Weighted count stated even when the scorer left weighted out.
+  const w = SX.fromIndependence({ count: 2, label: '2 independent families', families: [{ label: 'A', sources: ['a'] }, { label: 'B', sources: ['b'] }], excluded: [], usernameRarity: { weight: 0.35, label: 'Common handle' } });
+  assert.doesNotMatch(w.scoreText + JSON.stringify(w.lowered), /undefined/);
+  assert.match(w.scoreText, /weighs 0\.7$/);
+});

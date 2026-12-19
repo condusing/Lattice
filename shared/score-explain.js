@@ -138,7 +138,7 @@
     var urlOf = function (nm) { return opts.urls && opts.urls[nm] || opts.url || null; };
     var sources = fams.map(function (f) { return { label: f.label, counted: true, items: (f.sources || []).map(function (n) { return { name: n, url: urlOf(n) }; }) }; })
       .concat(excl.map(function (f) { return { label: f.label, counted: false, items: (f.sources || []).map(function (n) { return { name: n, url: null }; }) }; }));
-    return make({ kind: 'independence', title: opts.title || 'Evidence strength', score: sc.count, scoreText: sc.label + (ur && ur.weight < 1 ? ' \u00b7 weighs ' + sc.weighted : ''), basis: 'count', raised: raised, lowered: lowered, unknown: unknown, sources: sources, notes: notes.concat(Array.isArray(opts.notes) ? opts.notes : [], ['Unknown or unavailable sources add nothing and are never counted against it.']) });
+    return make({ kind: 'independence', title: opts.title || 'Evidence strength', score: sc.count, scoreText: sc.label + (ur && ur.weight < 1 ? ' \u00b7 weighs ' + (sc.weighted != null ? sc.weighted : Math.round(sc.count * ur.weight * 100) / 100) : ''), basis: 'count', raised: raised, lowered: lowered, unknown: unknown, sources: sources, notes: notes.concat(Array.isArray(opts.notes) ? opts.notes : [], ['Unknown or unavailable sources add nothing and are never counted against it.']) });
   }
 
   /* Username rarity (shared/username-rarity.js score()/brief()). */
@@ -308,26 +308,43 @@
   }
   /* Disclosure: a "Why?" button that opens the breakdown. <details> and
      <summary> give keyboard, touch and screen-reader support natively. */
-  function html(ex, opts) {
-    if (!ex || !valid(ex)) return '';
+  function popHtml(ex) {
+    return '<div class="lt-why-pop"><p class="lt-why-head"><b>' + esc(ex.title) + '</b><span>' + esc(ex.scoreText) + '</span></p>' + itemsHtml(ex) + '</div>';
+  }
+  function shell(ex, opts, inner) {
     var btn = (opts && opts.button) || 'Why?';
     return '<details class="lt-why" data-why-kind="' + esc(ex.kind) + '"' + (ex.score != null ? ' data-why-score="' + esc(ex.score) + '"' : '') + '>' +
-      '<summary class="lt-why-btn" aria-label="' + esc('Why ' + ex.title + ': ' + ex.scoreText) + '" title="' + esc('Why: ' + ex.title + ' \u00b7 ' + ex.scoreText) + '">' + esc(btn) + '</summary>' +
-      '<div class="lt-why-pop"><p class="lt-why-head"><b>' + esc(ex.title) + '</b><span>' + esc(ex.scoreText) + '</span></p>' + itemsHtml(ex) + '</div></details>';
+      '<summary class="lt-why-btn" aria-label="' + esc('Why ' + ex.title + ': ' + ex.scoreText) + '" title="' + esc('Why: ' + ex.title + ' \u00b7 ' + ex.scoreText) + '">' + esc(btn) + '</summary>' + inner + '</details>';
+  }
+  function html(ex, opts) {
+    if (!ex || !valid(ex)) return '';
+    return shell(ex, opts, popHtml(ex));
   }
   /* Static block for exported HTML (no disclosure). */
   function htmlBlock(ex) {
     if (!ex || !valid(ex)) return '';
     return '<section class="lt-why-block" data-why-kind="' + esc(ex.kind) + '"><p class="lt-why-head"><b>' + esc(ex.title) + '</b> <span>' + esc(ex.scoreText) + '</span></p>' + itemsHtml(ex) + '</section>';
   }
+  /* DOM disclosure. The breakdown is built on first open, so long account
+     lists (hundreds of rows, rebuilt on every filter keystroke) only create
+     the small Why? button per row. */
   function element(ex, opts, doc) {
     var d = doc || (typeof document !== 'undefined' ? document : null);
-    if (!d || !ex) return null;
-    var h = html(ex, opts);
-    if (!h) return null;
+    if (!d || !ex || !valid(ex)) return null;
     var t = d.createElement('template');
-    t.innerHTML = h;
-    return t.content.firstElementChild;
+    t.innerHTML = shell(ex, opts, '');
+    var det = t.content.firstElementChild;
+    if (!det) return null;
+    var filled = false;
+    var fill = function () {
+      if (filled) return;
+      filled = true;
+      var p = d.createElement('template');
+      p.innerHTML = popHtml(ex);
+      if (p.content.firstElementChild) det.appendChild(p.content.firstElementChild);
+    };
+    det.addEventListener('toggle', function () { if (det.open) fill(); });
+    return det;
   }
   function mdEsc(s) { return String(s == null ? '' : s).replace(/([\\`*_[\]<>|])/g, '\\$1').replace(/\n+/g, ' '); }
   /* Markdown lines for exports. */

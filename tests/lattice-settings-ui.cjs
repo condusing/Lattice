@@ -272,6 +272,7 @@ test('Why? breakdowns: keyboard and screen-reader disclosure, fits at 390px, ris
   assert.match(await sum.getAttribute('aria-label'), /^Why Alpha account: (low|medium|high) confidence$/);
   assert.equal(await sum.innerText(), 'Why?');
   assert.equal(await why.evaluate((d) => d.open), false, 'collapsed by default');
+  assert.equal(await why.locator('.lt-why-pop').count(), 0, 'breakdown built lazily on first open');
   await sum.focus();
   await p.keyboard.press('Enter');
   assert.equal(await why.evaluate((d) => d.open), true, 'Enter opens it');
@@ -286,8 +287,13 @@ test('Why? breakdowns: keyboard and screen-reader disclosure, fits at 390px, ris
   const rw = p.locator('.username-sites .ua-rarity .lt-why');
   assert.equal(await rw.count(), 1);
   await rw.locator('summary').click();
-  assert.match(await rw.innerText(), /Lowered it[\s\S]*\u00d70\.35/i);
+  assert.match(await rw.locator('.lt-why-pop').innerText(), /Lowered it[\s\S]*\u00d70\.35/i);
+  // Open every Why? on the page (breakdowns are built on first open), then check them all.
+  const nWhy = await p.evaluate(() => { const all = [...document.querySelectorAll('details.lt-why')]; all.forEach((d) => { d.open = true; }); return all.length; });
+  await p.waitForFunction((n) => document.querySelectorAll('details.lt-why > .lt-why-pop').length === n, nWhy);
+  assert.ok(nWhy >= 5, 'several breakdowns: ' + nWhy);
   assert.equal(await p.locator('.lt-why-lowered li', { hasText: /unknown|unavailable|blocked/i }).count(), 0, 'unknown never listed as lowering');
+  assert.ok(await p.locator('.lt-why-unknown li').count() >= 1, 'unknown rows list their unknown checks');
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
   // JSON export carries the explanations, including the risk score.
   const ex = await p.evaluate(() => { const o = window.LatticeScoreExplain.withExplanations(window.__latticeLatestResult); return { kinds: [...new Set(o.scoreExplanations.items.map((x) => x.kind))], same: JSON.stringify(o.data) === JSON.stringify(window.__latticeLatestResult.data) }; });
