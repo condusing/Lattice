@@ -209,3 +209,32 @@ test('server: self-declared profile fields only when published; wiring, guide an
   for (const sel of ['.lt-conflict > summary', '.lt-conflict-vals', '.lt-conflict-col', '.lt-conflicts .lt-conflict-list', '@media (max-width: 480px)']) assert.ok(css.includes(sel), sel);
   assert.ok(!/style="--cols/.test(read('shared/contradictions.js')), 'no inline style attributes');
 });
+
+test('review: namesake towns, state codes and other scripts are unknown, never conflicts', () => {
+  // A city only counts when the whole field is known cities; namesakes elsewhere stay unknown.
+  for (const [a, b] of [['Paris, TX', 'Austin, USA'], ['London, Ontario', 'Canada'], ['Athens, GA', 'United States'], ['Berlin, NH', 'USA'], ['Dublin, Ohio', 'United States']])
+    assert.notEqual(CX.compareLocations(a, b).result, 'conflict', a + ' / ' + b);
+  assert.equal(CX.parseLocation('Paris, TX').countries.length, 0);
+  assert.deepEqual(CX.parseLocation('Paris').countries, ['FR']);
+  assert.deepEqual(CX.parseLocation('Berlin / Munich').countries, ['DE']);
+  // Two-letter fields that are also US state or Canadian province codes are not read as countries.
+  for (const code of ['CA', 'IN', 'GA', 'PA', 'ON']) assert.equal(CX.parseLocation(code).countries.length, 0, code);
+  assert.deepEqual(CX.parseLocation('JP').countries, ['JP']);
+  assert.deepEqual(CX.parseLocation('FR').countries, ['FR']);
+  assert.equal(CX.compareLocations('CA', 'Germany').result, 'unknown');
+  // Names in two different non-Latin scripts, or mixed scripts, are not compared.
+  for (const [a, b] of [['\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432', '\u738b \u5c0f\u660e'], ['\u0418\u0432\u0430\u043d Smith', 'Bob Martin'], ['\u05d3\u05d5\u05d3 \u05db\u05d4\u05df', '\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432']])
+    assert.equal(CX.compareNames(a, b).result, 'unknown', a + ' / ' + b);
+  // Same non-Latin script is still compared.
+  assert.equal(CX.compareNames('\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432', '\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432').result, 'compatible');
+  assert.equal(CX.compareNames('\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432', '\u041e\u043b\u044c\u0433\u0430 \u0421\u043c\u0438\u0440\u043d\u043e\u0432\u0430').result, 'conflict');
+});
+
+test('review: many profiles stay fast and bounded', () => {
+  const names = ['Alice Wu', 'Bob Martin', 'Carol Diaz', 'Dan Okafor', 'Eve Laine', 'Femi Ade'];
+  const recs = Array.from({ length: 400 }, (_, i) => ({ id: 'r' + i, source: 'S' + i, attrs: { name: names[i % 6] + (i % 2 ? '' : ' Jr'), location: ['Berlin', 'Tokyo', 'Paris', 'Earth'][i % 4], languages: ['en', 'fr'][i % 2] } }));
+  const t0 = Date.now(); const out = CX.summarize(recs); const ms = Date.now() - t0;
+  assert.ok(ms < 1500, 'summarize took ' + ms + ' ms');
+  assert.ok(out.length >= 1 && out.length <= 40);
+  out.forEach((c) => assert.ok(c.values.length <= 12));
+});

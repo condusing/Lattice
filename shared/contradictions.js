@@ -40,7 +40,6 @@
     var t = str(s, 200).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     return t.replace(/[\u00df\u00f8\u0142\u00e6\u0153\u0111\u00f0\u00fe\u0131]/g, function (c) { return FOLD_EXTRA[c]; });
   }
-  var LATIN = /^[a-z0-9 ]*$/;
 
   // ------------------------------------------------------------------ names
 
@@ -66,6 +65,18 @@
     var t = fold(s).replace(/['\u2019`\u00b4]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
     if (!t) return [];
     return t.split(' ').filter(function (x) { return x && !HONORIFIC[x]; });
+  }
+  /* Writing system of a folded name: Latin, one other script, or mixed. Names in different scripts are never compared. */
+  var SCRIPTS = [['latin', /^[a-z0-9]$/], ['cyrillic', /\p{Script=Cyrillic}/u], ['greek', /\p{Script=Greek}/u], ['han', /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u], ['hangul', /\p{Script=Hangul}/u], ['arabic', /\p{Script=Arabic}/u], ['hebrew', /\p{Script=Hebrew}/u], ['devanagari', /\p{Script=Devanagari}/u], ['thai', /\p{Script=Thai}/u]];
+  function scriptOf(t) {
+    var seen = null;
+    for (var ch of String(t || '')) {
+      var k = 'other';
+      for (var i = 0; i < SCRIPTS.length; i++) if (SCRIPTS[i][1].test(ch)) { k = SCRIPTS[i][0]; break; }
+      if (seen && seen !== k) return 'mixed';
+      seen = k;
+    }
+    return seen || 'none';
   }
   function editDistanceLE1(a, b) {
     if (a === b) return true;
@@ -98,7 +109,8 @@
     var ta = nameTokens(a), tb = nameTokens(b);
     if (!ta.length || !tb.length) return { result: 'unknown', reason: 'missing' };
     if (/\d/.test(ta.join('') + tb.join(''))) return { result: 'unknown', reason: 'handle-like' };
-    if (LATIN.test(ta.join(' ')) !== LATIN.test(tb.join(' '))) return { result: 'unknown', reason: 'different scripts' };
+    var sa = scriptOf(ta.join('')), sb = scriptOf(tb.join(''));
+    if (sa !== sb || sa === 'mixed' || sa === 'other') return { result: 'unknown', reason: 'different scripts' };
     if (ta.join('') === tb.join('')) return { result: 'compatible', matched: Math.min(ta.length, tb.length) };
     var S = ta.length <= tb.length ? ta : tb, L = S === ta ? tb : ta;
     var used = [], matched = 0;
@@ -128,6 +140,11 @@
   COUNTRY_NAME.US = 'United States'; COUNTRY_NAME.GB = 'United Kingdom';
   var ALPHA3 = { deu: 'DE', gbr: 'GB', usa: 'US', fra: 'FR', jpn: 'JP', esp: 'ES', ita: 'IT', nld: 'NL', can: 'CA', aus: 'AU', bra: 'BR', ind: 'IN', chn: 'CN', rus: 'RU', che: 'CH', aut: 'AT', swe: 'SE', nor: 'NO', pol: 'PL', mex: 'MX', kor: 'KR' };
   CITY_TEXT.split('|').forEach(function (e) { var code = e.slice(0, 2); e.slice(3).split(',').forEach(function (n) { CITY[n] = code; }); });
+  // Two-letter fields that are also US state, territory or Canadian province
+  // postal codes ("CA", "IN", "GA") are ambiguous, so never read as a country.
+  // DE and NL are kept: as a bare field they almost always mean Germany and the Netherlands.
+  var REGION_CODE = Object.create(null);
+  'al ak az ar ca co ct fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy dc pr gu vi as mp ab bc mb nb ns nt nu on pe qc sk yt'.split(' ').forEach(function (c) { REGION_CODE[c] = 1; });
   var NOT_A_PLACE = /^(?:earth|planet earth|the earth|world|the world|worldwide|global|internet|the internet|online|cyberspace|the web|web|remote|everywhere|anywhere|nowhere|somewhere|here|there|home|localhost|127\.0\.0\.1|\/dev\/null|null|none|n\/a|na|unknown|private|secret|mars|the moon|moon|space|outer space|the cloud|cloud|matrix|the matrix|metaverse|universe|milky way|on the internet|in your walls|behind you|your mom'?s house)$/;
 
   /* parseLocation(text) -> { raw, countries: ['DE', ...], via: 'country'|'city'|null } or null when it names no place at all. */
@@ -143,12 +160,16 @@
     var parts = t.split(/\s*(?:[,;\/|\u00b7\u2022()\n]|\s[-\u2013\u2014]\s|\s&\s|\sand\s|\sor\s)\s*/).map(function (p) { return p.replace(/^[\s.]+|[\s.]+$/g, '').replace(/\s+/g, ' '); }).filter(Boolean);
     var whole = parts.length === 1 ? parts[0] : null;
     parts.forEach(function (p) {
-      var c = COUNTRY[p] || COUNTRY[p + '.'] || ALPHA3[p] || (whole && p.length === 2 ? CODE[p] : null);
+      var c = COUNTRY[p] || COUNTRY[p + '.'] || ALPHA3[p] || (whole && p.length === 2 && !REGION_CODE[p] ? CODE[p] : null);
       if (c && countries.indexOf(c) < 0) countries.push(c);
     });
     if (countries.length) return { raw: raw, countries: countries, via: 'country' };
-    var cities = [];
-    parts.forEach(function (p) { var c = CITY[p] || CITY[p.replace(/^(?:greater|downtown|central)\s+/, '')]; if (c && cities.indexOf(c) < 0) cities.push(c); });
+    // A city name is read only when every part of the field is a known city:
+    // "Paris, TX" or "London, Ontario" name a namesake elsewhere, so a part
+    // Lattice cannot read leaves the whole field unknown.
+    var cities = [], unread = false;
+    parts.forEach(function (p) { var c = CITY[p] || CITY[p.replace(/^(?:greater|downtown|central)\s+/, '')]; if (!c) { unread = true; return; } if (cities.indexOf(c) < 0) cities.push(c); });
+    if (unread) cities = [];
     return { raw: raw, countries: cities, via: cities.length ? 'city' : null };
   }
   function countryLabel(c) { return COUNTRY_NAME[c] || c; }
