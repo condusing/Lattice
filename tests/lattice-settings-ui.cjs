@@ -308,6 +308,68 @@ test('Why? breakdowns: keyboard and screen-reader disclosure, fits at 390px, ris
   await c.close();
 });
 
+test('conflict flags: Conflict badge with values side by side on the match and rows, Conflicts section, caution in Why?, export, 390px', async () => {
+  const user = 'synthetic_user';
+  const { c, p, errors } = await open(1280, {
+    '/username-scan': (r) => r.fulfill({ status: 200, contentType: 'application/x-ndjson', body: scanLines(user) }),
+    '/profile-fingerprints': (r, body) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      requested: body.hits.length, capped: 0, counts: { read: 3, unknown: 0, avatars: 2, defaultAvatars: 0, matches: 1 },
+      profiles: [
+        { id: 'p0', kind: 'account', site: 'Alpha', url: body.hits[0].url, status: 'read', via: ['JSON-LD'], displayName: 'Alice Wu', links: [], declared: { location: 'Berlin, Germany' }, avatar: { status: 'hashed', dhash: '3070e8cccce87030', thumb: THUMB } },
+        { id: 'p1', kind: 'account', site: 'Beta', url: body.hits[1].url, status: 'read', via: ['JSON-LD'], displayName: '<b>Bob</b> Martin', links: [], declared: { location: 'Tokyo' }, avatar: { status: 'hashed', dhash: '3070e8cccce87031', thumb: THUMB } },
+        { id: 'p2', kind: 'account', site: 'Gamma', url: body.hits[2].url, status: 'read', via: ['Open Graph'], displayName: 'A. Wu', links: [], declared: { location: 'DE' } },
+      ],
+      matches: [{ a: 'p0', b: 'p1', siteA: 'Alpha', siteB: 'Beta', urlA: body.hits[0].url, urlB: body.hits[1].url, strength: 'strong', signals: [{ type: 'avatar', label: 'same avatar', strength: 'strong', distance: 1 }] }],
+      limits: { maxProfiles: 40, avatarHamming: 6 },
+    }) }),
+  });
+  await p.evaluate(() => window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ usernameTier: 'quick' })));
+  await p.locator('#module-nav [data-module-id="username"]').click();
+  await p.locator('#target-input').fill(user);
+  await p.locator('#scan-button').click();
+  await p.waitForFunction(() => !window.LatticeWorkbench.isRunning() && !document.getElementById('results').hidden, null, { timeout: 90000 });
+  // The match: badge, values side by side (escaped, never merged), strength unchanged.
+  const match = p.locator('.fp-section .fp-match');
+  assert.equal(await match.getAttribute('data-conflict'), 'true');
+  assert.match(await match.locator('.fp-strength').innerText(), /strong/);
+  const badge = match.locator('details.lt-conflict');
+  assert.equal(await badge.getAttribute('data-severity'), 'major');
+  const sum = badge.locator('summary');
+  assert.equal(await sum.innerText(), 'Conflict');
+  assert.match(await sum.getAttribute('aria-label'), /^Conflict: display name, location/);
+  await sum.focus(); await p.keyboard.press('Enter');
+  const nameCard = badge.locator('.lt-conflict-card[data-conflict-attr="display name"]');
+  assert.equal(await nameCard.locator('.lt-conflict-col').count(), 2, 'one column per side');
+  assert.deepEqual(await nameCard.locator('.lt-conflict-val > b').allInnerTexts(), ['Alice Wu', '<b>Bob</b> Martin']);
+  assert.equal(await p.locator('.lt-conflict-val b b').count(), 0, 'values are text, never markup');
+  // Why? on the match lists the conflicts as cautions without points.
+  const why = match.locator('> details.lt-why');
+  await why.locator('summary').click();
+  await why.locator('.lt-why-pop').waitFor();
+  const lowered = why.locator('.lt-why-lowered li', { hasText: 'Conflict (caution, not scored)' });
+  assert.equal(await lowered.count(), 2);
+  assert.equal(await lowered.locator('.lt-why-d').count(), 0, 'no delta on a caution');
+  assert.equal(await why.getAttribute('data-why-score'), '3', 'strong match strength unchanged');
+  // Rows: Beta conflicts with both others; Alpha and Gamma agree with each other.
+  assert.equal(await p.locator('.ua-row[data-site="Beta"] .ua-fp .lt-conflict').count(), 1);
+  assert.equal(await p.locator('.ua-row[data-site="Gamma"] .ua-fp .lt-conflict').count(), 1);
+  // Conflicts summary section.
+  const sec = p.locator('section.lt-conflicts');
+  assert.equal(await sec.getAttribute('data-conflicts'), '2');
+  assert.deepEqual(await sec.locator('.lt-conflict-card').evaluateAll((els) => els.map((e) => e.dataset.conflictAttr + ':' + e.dataset.severity)), ['display name:major', 'location:minor']);
+  assert.deepEqual(await sec.locator('.lt-conflict-card[data-conflict-attr="location"] .lt-conflict-col').evaluateAll((cols) => cols.map((c) => [...c.querySelectorAll('.lt-conflict-val > b')].map((b) => b.textContent))), [['Berlin, Germany', 'DE'], ['Tokyo']]);
+  // JSON export carries the conflicts; the result itself is not changed.
+  const ex = await p.evaluate(() => { const o = window.LatticeScoreExplain.withExplanations(window.__latticeLatestResult); return { n: o.conflicts.items.length, links: o.conflicts.links.length, own: 'conflicts' in window.__latticeLatestResult }; });
+  assert.deepEqual(ex, { n: 2, links: 1, own: false });
+  // 390px: open cards fit, no sideways scroll.
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => document.querySelectorAll('details.lt-conflict').forEach((d) => { d.open = true; }));
+  for (const el of await p.locator('.lt-conflict-card').all()) { const b = await el.boundingBox(); if (b) assert.ok(b.x >= 0 && b.x + b.width <= 391, 'card fits 390px: ' + JSON.stringify(b)); }
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
+  assert.deepEqual(errors, []);
+  await c.close();
+});
+
 test('provider switch and History module switch change what a lookup does', async () => {
   const { c, p, errors, hits } = await open(1280, { '/ftc-check': (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }) });
   await p.evaluate((k) => { window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ disabledProviders: ['phone:veriphone'], historySkip: ['phone'] })); }, VP_KEY);

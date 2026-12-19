@@ -95,7 +95,7 @@
   }
 
   // Per-account Fingerprint detail for the Accounts list.
-  function rowDetail(r, url) {
+  function rowDetail(r, url, conflictRun) {
     const fp = fpOf(r);
     if (!fp || !url) return null;
     const p = fp.profiles.find((x) => x.url === url);
@@ -113,6 +113,14 @@
     if (p.links && p.links.length) meta.push(p.links.length + " declared link" + (p.links.length === 1 ? "" : "s"));
     if (p.via && p.via.length) meta.push("via " + p.via.join(", "));
     text.append(h("small", "fp-meta", meta.join(" · ")));
+    // Fields the profile itself declares (never inferred).
+    const d = p.declared && typeof p.declared === "object" ? p.declared : null;
+    const dl = d ? [["Location (self-reported)", d.location], ["Languages", Array.isArray(d.languages) ? d.languages.join(", ") : null], ["Pronouns", d.pronouns], ["Gender (stated)", d.gender]].filter((x) => typeof x[1] === "string" && x[1]) : [];
+    if (dl.length) text.append(h("small", "fp-meta fp-declared", dl.map((x) => x[0] + ": " + snippet(x[1], 60)).join(" · ")));
+    // Contradiction flags (shared/contradictions.js) touching this profile.
+    const CX = window.LatticeContradictions;
+    const cr = conflictRun || r;
+    if (CX && cr && cr.data) { const cb = CX.element(CX.forRef(CX.forRun(cr), "profile:" + p.id)); if (cb) { text.append(cb); box.dataset.conflict = "true"; } }
     box.append(text);
     return box;
   }
@@ -135,6 +143,7 @@
     const byId = new Map(fp.profiles.map((p) => [p.id, p]));
     const label = (p) => (p ? (p.kind === "email" ? "Gravatar · " + (p.email || "") : p.site) : "?");
     const mh = h("h4", "fp-subhead", "Matches"); sec.append(mh);
+    let crun = null; try { crun = window.LatticeContradictions ? window.LatticeContradictions.forRun(r) : null; } catch (_) { crun = null; }
     if (fp.matches && fp.matches.length) {
       const ul = h("ul", "fp-matches");
       for (const m of fp.matches) {
@@ -157,7 +166,11 @@
         const bl = m.signals.find((s) => BACKLINK_TYPES[s.type]);
         if (bl) li.append(h("small", "fp-backlink-note", bl.detail + (bl.alias ? " (" + bl.alias + ")" : "")));
         // Why? breakdown of the match strength (shared/score-explain.js).
-        const SX = window.LatticeScoreExplain, w = SX && SX.element(SX.fromFingerprintMatch(m, { labelOf: (id) => label(byId.get(id)) }));
+        // Contradiction flags on this pair: a Conflict badge with the values
+        // side by side, and a caution in Why? (the strength is unchanged).
+        const CX = window.LatticeContradictions, mc = CX ? CX.forMatch(crun, m) : [];
+        if (mc.length) { const cb = CX.element(mc); if (cb) { li.append(cb); li.dataset.conflict = "true"; } }
+        const SX = window.LatticeScoreExplain, w = SX && SX.element(SX.fromFingerprintMatch(m, { labelOf: (id) => label(byId.get(id)), conflicts: mc }));
         if (w) li.append(w);
         ul.append(li);
       }
@@ -193,7 +206,7 @@
           const main = h("div", "ua-main"); const href = p.url && safeHref(p.url);
           const t = href ? h("a", "ua-site", label(p)) : h("span", "ua-site", label(p)); if (href) { t.href = href; t.target = "_blank"; t.rel = "noopener noreferrer"; }
           main.append(t); li.append(main);
-          const d = rowDetail({ data: { local: { profileFingerprints: fp } } }, p.url) || detailForEmail(p);
+          const d = rowDetail(r, p.url) || detailForEmail(p, r);
           if (d) li.append(d);
           ul.append(li);
         }
@@ -203,10 +216,10 @@
     sec.append(h("p", "result-note fp-note", "Read from public profile pages or documented public APIs without signing in. Same avatar: perceptual hash within " + ((fp.limits && fp.limits.avatarHamming) || 6) + " of 64 bits; default and blank avatars are ignored. Display names that only repeat the searched handle are not compared. Mutual backlink: both profiles link to each other (self-asserted by the account owner(s)); claims link: one profile links to the other. A shared link is a third-party link both declare, and counts once when the pair also has a backlink. A match is evidence to review, never proof that the accounts belong to one person."));
     root.append(sec);
   }
-  function detailForEmail(p) {
+  function detailForEmail(p, r) {
     if (!p || p.kind !== "email") return null;
     const fake = { data: { local: { profileFingerprints: { profiles: [{ ...p, url: "email:" + p.email }] } } } };
-    return rowDetail(fake, "email:" + p.email);
+    return rowDetail(fake, "email:" + p.email, r);
   }
 
   window.LatticeFingerprints = Object.freeze({ SOURCE, BACKLINK_SOURCE, hitsFromSummary, graphLinks, rowDetail, render });

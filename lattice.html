@@ -779,6 +779,17 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li><b>Descriptive only.</b> A breakdown explains a score that was already worked out. It never changes a score, never promotes a candidate and never confirms identity.</li>
 </ul>
 
+<h3 id="g-conflicts">Conflict flags</h3>
+<p>When the accounts, profile matches, Deep Dive findings or case links in a result disagree about something the profiles state themselves, Lattice adds an amber <b>Conflict</b> badge (red when major) to the affected match, account or finding and a <b>Conflicts</b> section to the result. Press the badge to see the differing values side by side, each with its source. Lattice never merges them and never picks one.</p>
+<ul>
+<li><b>Display names.</b> Flagged only when they look like different people. Case, accents, spacing, punctuation, initials (<i>J. Smith</i> and <i>John Smith</i>), short forms (<i>Jon</i> and <i>Jonathan</i>), a few common nicknames and a first name alone next to a full name with that first name all count as compatible. Two full names with no name in common are <b>major</b>; a partial overlap is minor. Names that repeat the searched handle, contain digits or are written in different scripts are not compared.</li>
+<li><b>Locations.</b> Only free-text location fields the profiles publish, compared at country level (<i>Berlin, Germany</i> and <i>DE</i> agree; <i>Tokyo</i> does not). Fields such as <i>Earth</i> or <i>Remote</i> are ignored. Lattice never geolocates anyone, and IP or phone numbering-plan areas are never treated as a person&rsquo;s location.</li>
+<li><b>Languages, pronouns and gender.</b> Compared only when the profiles themselves state them.</li>
+<li><b>Missing is never a conflict.</b> A value that is unknown, missing or unreadable on either side is left out.</li>
+<li><b>In Why?</b> A conflict on a scored link (a profile match, an identity link in a case) is listed under <b>Lowered it</b> as a caution with no points. It does not change the match strength or link confidence and never promotes or demotes an identity.</li>
+<li><b>In exports.</b> JSON exports carry <i>conflicts</i>; Markdown and HTML reports include a <b>Conflicts</b> section, and case dossiers show conflicts next to each link.</li>
+</ul>
+
 <h3>Interacting with the graph</h3>
 <ul>
 <li><b>Select.</b> Click an entity. The side panel shows its type, value, properties, reported attributes and links. Other entities fade. Click a link in the panel to jump to that entity.</li>
@@ -1524,7 +1535,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div class="dialog-actions"><button type="button" class="secondary" id="settings-clear">Remove all keys</button><button type="submit" class="primary">Save</button></div>
 <p class="dialog-foot">Keys stay in memory unless you turn on Remember keys on this device.</p>
 </form></dialog>
-<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/source-families.js"></script><script src="shared/username-words.js"></script><script src="shared/username-rarity.js"></script><script src="shared/score-explain.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
+<script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/source-families.js"></script><script src="shared/username-words.js"></script><script src="shared/username-rarity.js"></script><script src="shared/contradictions.js"></script><script src="shared/score-explain.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
 <script src="frontend/landing/landing.js"></script><script src="frontend/landing/hero-lattice.js"></script><script src="frontend/landing/hero-graph.js" defer></script><script src="frontend/catalog/username-catalog.js"></script><script src="frontend/vendor/exifr.js"></script><script src="frontend/vendor/libphonenumber.js"></script><script src="frontend/loader.js"></script><script src="frontend/graph/entity-graph.js"></script>
 <script src="frontend/engine/phone-numbering.js"></script>
 <script src="frontend/engine/core-transport.js"></script>

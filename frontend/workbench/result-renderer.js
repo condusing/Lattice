@@ -292,6 +292,11 @@
     }
     if (r.source === "deep" && local.investigation) __lattice_env.renderDeep(root, r);
     if (r.source === "deep" && local.investigation) window.LatticeFingerprints?.render?.(root, r, { listProfiles: true });
+    // Conflicts summary (shared/contradictions.js): self-reported values that
+    // disagree across the accounts and findings this result links.
+    if (r.source === "username" || r.source === "email" || r.source === "deep") {
+      try { const CX = window.LatticeContradictions, cs = CX && CX.sectionElement(CX.forRun(r)); if (cs) root.append(cs); } catch (_) {}
+    }
     if (r.source === "text") window.LatticeUI?.mountEntitySection?.(root, r);
     if (r.source === "image" && local.metadataSummary && typeof local.metadataSummary === "object") {
       const md = local.metadataSummary;

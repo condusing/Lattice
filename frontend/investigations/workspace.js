@@ -251,12 +251,16 @@
       var th = el('thead'); th.append(hr); table.append(th); var tb = el('tbody'); table.append(tb);
       ids.slice(0, 800).forEach(function (id) {
         var r = inv.relationships[id], c = R.confidence(r), row = el('tr');
-        row.append(el('td', null, entLabel(inv, r.source)), el('td', null, r.type), el('td', null, entLabel(inv, r.target)));
+        // Contradiction flags (shared/contradictions.js): identity-type links
+        // between two people whose names disagree get a Conflict badge.
+        var CX = root.LatticeContradictions, lc = CX ? CX.forCaseLink(r, inv.entities[r.source], inv.entities[r.target], R.isIdentityType) : [];
+        var lt = el('td', null, r.type), lb = lc.length ? CX.element(lc) : null; if (lb) { lt.append(lb); row.dataset.conflict = 'true'; }
+        row.append(el('td', null, entLabel(inv, r.source)), lt, el('td', null, entLabel(inv, r.target)));
         var ct = el('td'); ct.append(pill(r.classification)); if (r.analyst) ct.append(el('small', 'ws-muted', ' ' + r.analyst.by)); row.append(ct);
         var cf = el('td'); var lab = el('span', 'ws-conf ws-conf-' + c.label, c.label + ' · ' + c.score); lab.title = c.factors.map(function (x) { return (x.delta >= 0 ? '+' : '') + x.delta.toFixed(2) + ' ' + x.detail; }).join('\n'); cf.append(lab);
         var SF = root.LatticeSourceFamilies, ip = SF && c.independence ? SF.element(c.independence) : null; if (ip) cf.append(ip);
         // Why? breakdown (shared/score-explain.js): factors, sources, unknowns.
-        var SX = root.LatticeScoreExplain, det = SX ? SX.element(SX.fromRelationship(c, r)) : null;
+        var SX = root.LatticeScoreExplain, det = SX ? SX.element(SX.fromRelationship(c, r, { conflicts: lc })) : null;
         if (!det) { det = el('details', 'ws-why'); det.append(el('summary', null, 'Why'), el('p', null, c.factors.map(function (x) { return (x.delta >= 0 ? '+' : '') + x.delta.toFixed(2) + ' ' + x.detail; }).join('; '))); }
         cf.append(det);
         row.append(cf);

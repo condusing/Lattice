@@ -251,7 +251,7 @@ test('exports include explanations (JSON, Markdown, HTML, dossier)', () => {
   // Dossier: each relationship carries its explanation in JSON and HTML.
   const D = require('../frontend/investigations/dossier.js'), M = require('../frontend/investigations/model.js');
   const src = fs.readFileSync(path.join(root, 'frontend/investigations/dossier.js'), 'utf8');
-  assert.match(src, /explanation: SX \? SX\.fromRelationship\(x\.c, r\) : null/);
+  assert.match(src, /explanation: SX \? SX\.fromRelationship\(x\.c, r, \{ conflicts: lc \}\) : null/);
   assert.equal(typeof D.build, 'function'); assert.ok(M);
 });
 
@@ -265,7 +265,7 @@ test('frontend wiring: shared asset registered, one renderer used by every view,
     'frontend/modules/profile-fingerprints.js': /SX\.fromFingerprintMatch\(m,/,
     'frontend/insights/insight-ui.js': /SX\.fromIndependence\(sc,/,
     'frontend/insights/risk-view.js': /LatticeScoreExplain\.fromRisk\(score,/,
-    'frontend/investigations/workspace.js': /SX\.fromRelationship\(c, r\)/,
+    'frontend/investigations/workspace.js': /SX\.fromRelationship\(c, r, \{ conflicts: lc \}\)/,
     'frontend/graph/entity-graph.js': /SX\.fromIndependence\(li2,/,
     'frontend/workbench/deep-graph.js': /fromDeepFinding\(f\)[\s\S]*/,
   };

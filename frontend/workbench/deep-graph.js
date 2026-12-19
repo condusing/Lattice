@@ -190,11 +190,14 @@
     }
     // Profile: every reported attribute, grouped by label, conflicts kept.
     if ((inv.attributes || []).length) {
-      const groups = new Map();
-      for (const a of inv.attributes) {
+      const groups = new Map(), refOf = new Map();
+      inv.attributes.forEach((a, i) => {
         if (!groups.has(a.label)) groups.set(a.label, []);
         groups.get(a.label).push(a);
-      }
+        refOf.set(a, "attr:" + i);
+      });
+      // Contradiction flags (shared/contradictions.js) for each group.
+      let crun = null; try { crun = window.LatticeContradictions ? window.LatticeContradictions.forRun(r) : null; } catch (_) { crun = null; }
       const prof = __lattice_env.node("div", "deep-profile");
       prof.append(__lattice_env.node("h3", null, "Everything reported about these identifiers"));
       prof.append(__lattice_env.node("p", "deep-profile-note", "Provider-reported values with their source. Disagreements are kept side by side. Agreement across independent source families may provide corroboration, not proof; sources that share upstream data count once."));
@@ -207,6 +210,9 @@
         }
         const g = __lattice_env.node("div", "deep-attr-group");
         g.append(__lattice_env.node("h4", null, label));
+        const refs = new Set(items.map((a) => refOf.get(a)));
+        const gc = crun ? crun.items.filter((c) => c.refs.some((x) => refs.has(x))) : [];
+        if (gc.length) { const cb = window.LatticeContradictions.element(gc); if (cb) { g.append(cb); g.dataset.conflict = "true"; } }
         for (const [, parts] of byVal) {
           const row = __lattice_env.node("div", "deep-attr-row");
           const srcSet = new Set(parts.map((p) => p.source));
@@ -296,6 +302,13 @@
     const related = (inv.attributes || []).filter((a) => a.seedId === f.id);
     if (related.length) {
       body.append(__lattice_env.node("h5", null, "Reported while checking this identifier"));
+      // Conflict badge on the finding when one of its reported values disagrees with another linked value.
+      try {
+        const CX = window.LatticeContradictions, refs = new Set(related.map((a) => "attr:" + inv.attributes.indexOf(a)));
+        const fc = CX && r ? CX.forRun(r).items.filter((c) => c.refs.some((x) => refs.has(x))) : [];
+        const cb = fc.length ? CX.element(fc) : null;
+        if (cb) body.append(cb);
+      } catch (_) {}
       const t = __lattice_env.node("div", "deep-detail-attrs");
       for (const a of related.slice(0, 14))
         t.append(__lattice_env.node("div", "deep-attr-row", a.label + ": "), __lattice_env.node("div", "deep-attr-row deep-attr-val", a.value + " — " + a.source));

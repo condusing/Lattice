@@ -128,6 +128,30 @@ function jsonLdPeople(html) {
   // A ProfilePage's mainEntity is the person; prefer Person entries.
   return out.sort((a, b) => (/Person/i.test([].concat(b['@type']).join()) ? 1 : 0) - (/Person/i.test([].concat(a['@type']).join()) ? 1 : 0));
 }
+// Self-declared profile fields (JSON-LD Person): free-text location, known
+// languages and stated gender, only when the page publishes them. Never
+// inferred; compared by shared/contradictions.js.
+function placeText(v, depth = 0) {
+  if (!v || depth > 2) return null;
+  if (typeof v === 'string') return clean(v, 120);
+  if (Array.isArray(v)) return placeText(v[0], depth + 1);
+  if (typeof v !== 'object') return null;
+  if (typeof v.name === 'string' && v.name.trim()) return clean(v.name, 120);
+  if (v.address) return placeText(v.address, depth + 1);
+  const parts = [v.addressLocality, v.addressRegion, typeof v.addressCountry === 'object' ? v.addressCountry?.name : v.addressCountry].filter((x) => typeof x === 'string' && x.trim());
+  return parts.length ? clean(parts.join(', '), 120) : null;
+}
+function declaredOf(person) {
+  if (!person || typeof person !== 'object') return null;
+  const d = {};
+  const loc = placeText(person.homeLocation) || placeText(person.address);
+  if (loc) d.location = loc;
+  const langs = [].concat(person.knowsLanguage || []).slice(0, 10).map((x) => clean(typeof x === 'string' ? x : x && typeof x === 'object' ? x.name || x.alternateName : null, 40)).filter(Boolean);
+  if (langs.length) d.languages = langs;
+  const g = typeof person.gender === 'string' ? clean(person.gender, 40) : person.gender && typeof person.gender === 'object' ? clean(person.gender.name, 40) : null;
+  if (g) d.gender = g;
+  return Object.keys(d).length ? d : null;
+}
 const imageOf = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? imageOf(v[0]) : v && typeof v === 'object' ? v.url || v.contentUrl || null : null);
 
 // Display name from a page title: "Jane Doe (@jane) / X" -> "Jane Doe".
@@ -170,7 +194,8 @@ function extractProfile(html, pageUrl, site) {
   }
   if (person) for (const s of [].concat(person.sameAs || [], person.url || [])) { const u = typeof s === 'string' ? absUrl(s, pageUrl) : null; if (u) links.push(u); }
   if (!via.length && (bio || avatar)) via.push('page meta');
-  return { displayName, bio, avatarUrl: avatar, links: tidyLinks(links, pageUrl), via: via.length ? via : ['page meta'] };
+  const declared = declaredOf(person);
+  return { displayName, bio, avatarUrl: avatar, links: tidyLinks(links, pageUrl), via: via.length ? via : ['page meta'], ...(declared ? { declared } : {}) };
 }
 
 // Outbound links the profile declares: other hosts only, normalized, max 12.
@@ -271,7 +296,8 @@ async function readGithub(login, ctx) {
   const links = [];
   if (typeof d.blog === 'string' && d.blog.trim()) links.push(/^https?:\/\//i.test(d.blog) ? d.blog.trim() : 'https://' + d.blog.trim());
   if (typeof d.twitter_username === 'string' && /^\w{1,15}$/.test(d.twitter_username)) links.push('https://x.com/' + d.twitter_username);
-  return { status: 'read', via: ['GitHub API'], displayName: clean(d.name, 120), bio: clean(d.bio, 280), avatarUrl: absUrl(d.avatar_url, 'https://github.com/'), links: tidyLinks(links.map((u) => absUrl(u)).filter(Boolean), 'https://github.com/') };
+  const loc = clean(d.location, 120);
+  return { status: 'read', via: ['GitHub API'], displayName: clean(d.name, 120), bio: clean(d.bio, 280), avatarUrl: absUrl(d.avatar_url, 'https://github.com/'), links: tidyLinks(links.map((u) => absUrl(u)).filter(Boolean), 'https://github.com/'), ...(loc ? { declared: { location: loc } } : {}) };
 }
 
 async function readGravatar(email, ctx) {
@@ -286,6 +312,13 @@ async function readGravatar(email, ctx) {
       profile.profileUrl = absUrl(d.profile_url);
       const links = [].concat(Array.isArray(d.verified_accounts) ? d.verified_accounts.map((x) => x && x.url) : [], Array.isArray(d.links) ? d.links.map((x) => x && x.url) : []).map((u) => (typeof u === 'string' ? absUrl(u) : null)).filter(Boolean);
       profile.links = tidyLinks(links, 'https://gravatar.com/');
+      const declared = {};
+      const loc = clean(d.location, 120), pro = clean(d.pronouns, 40);
+      const langs = (Array.isArray(d.languages) ? d.languages : []).slice(0, 10).map((x) => clean(x && typeof x === 'object' ? x.name || x.code : x, 40)).filter(Boolean);
+      if (loc) declared.location = loc;
+      if (pro) declared.pronouns = pro;
+      if (langs.length) declared.languages = langs;
+      if (Object.keys(declared).length) profile.declared = declared;
       profile.via.push('Gravatar API');
     }
   } catch (e) { if (ctx.signal?.aborted) throw e; /* profile JSON unavailable: the avatar can still answer */ }
@@ -338,7 +371,7 @@ async function readFresh(job, base, ctx) {
       p = gh ? await readGithub(gh, ctx) : await readPage(job.url, { ...ctx, site: job.site });
     }
     if (p.status !== 'read') return { ...base, status: 'unknown', reason: p.reason || 'unreadable' };
-    const out = { ...base, status: 'read', via: p.via, displayName: p.displayName || null, bio: p.bio || null, links: p.links || [] };
+    const out = { ...base, status: 'read', via: p.via, displayName: p.displayName || null, bio: p.bio || null, links: p.links || [], ...(p.declared ? { declared: p.declared } : {}) };
     if (job.kind === 'email') { out.url = p.profileUrl || null; out.email = job.email; }
     try { out.avatar = await readAvatar(p.avatarUrl, job.url || 'https://gravatar.com/', ctx); }
     catch (e) { if (ctx.signal?.aborted) throw e; out.avatar = { url: p.avatarUrl, status: 'unknown', reason: 'fetch_failed' }; }

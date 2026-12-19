@@ -112,6 +112,19 @@
       ex.unknown.every(function (u) { return u && typeof u.text === 'string'; });
   }
 
+  /* Contradiction flags (shared/contradictions.js) on the link being scored:
+     caution entries under "Lowered it" with no delta, so the score and its
+     arithmetic stay exactly as the scorer decided. */
+  var CONFLICT_NOTE = 'Conflicts are listed as cautions to review; they do not change this score and do not decide identity.';
+  function conflictCautions(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 8).map(function (c) {
+      if (!c || !Array.isArray(c.values)) return null;
+      var groups = [];
+      c.values.forEach(function (v) { if (v) { var i = Number(v.group) || 0; (groups[i] = groups[i] || []).push('\u201c' + str(v.value, 80) + '\u201d (' + str(v.source, 60) + ')'); } });
+      return { text: 'Conflict (caution, not scored): ' + str(c.attribute, 40) + ' ' + groups.filter(Boolean).map(function (g) { return g.join(', '); }).join(' vs ') + (c.severity === 'major' ? ', major' : ''), delta: null };
+    }).filter(Boolean);
+  }
+
   function signed(d) { return d > 0 ? '+' + d : String(d).replace('-', '\u2212'); }
   function pct(n) { return Math.round(n * 100) + '%'; }
 
@@ -215,6 +228,8 @@
     sigs.filter(function (s) { return s.subsumed; }).forEach(function (s) { notes.push((s.label || s.type) + ': counted once, in the backlink (the same owner declared these links).'); });
     if (!counted.length) lowered.push({ text: 'No counted signal', delta: null });
     else if (top === 'weak') lowered.push({ text: 'Only weak signals (such as a similar display name)', delta: null });
+    var cc = conflictCautions(opts.conflicts);
+    if (cc.length) { lowered = lowered.concat(cc); notes.push(CONFLICT_NOTE); }
     var level = STRENGTH[m.strength] || 1;
     var urls = [m.urlA, m.urlB].filter(Boolean);
     return make({ kind: 'fingerprint', title: 'Profile match ' + lab(m.a) + ' and ' + lab(m.b), score: level, scoreText: STRENGTH_NAME[level] + ' match', basis: 'steps', raised: raised, lowered: lowered,
@@ -224,7 +239,7 @@
   }
 
   /* Case-link confidence (shared/correlation/relationships.js confidence()). */
-  function fromRelationship(conf, rel) {
+  function fromRelationship(conf, rel, opts) {
     if (!conf) return null;
     var raised = [], lowered = [], unknown = [], notes = [];
     (conf.factors || []).forEach(function (f) {
@@ -238,6 +253,8 @@
     if (ind && ind.usernameRarity && ind.usernameRarity.weight < 1) notes.push((ind.usernameRarity.label || 'Handle') + ' \u00d7' + ind.usernameRarity.weight + ' applied to corroboration.');
     if (ind && ind.count === 1) notes.push('Single source family: nothing independent corroborates it yet.');
     if (ind && !ind.count) unknown.push({ text: 'No external source family recorded for this link' });
+    var cc = conflictCautions(opts && opts.conflicts);
+    if (cc.length) { lowered = lowered.concat(cc); notes.push(CONFLICT_NOTE); }
     var sources = [];
     (ind && ind.families || []).forEach(function (f) { sources.push({ label: f.label, counted: true, items: f.sources || [] }); });
     (ind && ind.excluded || []).forEach(function (f) { sources.push({ label: f.label, counted: false, items: f.sources || [] }); });
@@ -386,7 +403,9 @@
     if (fp && Array.isArray(fp.matches) && Array.isArray(fp.profiles)) {
       var byId = Object.create(null); fp.profiles.forEach(function (p) { if (p) byId[p.id] = p; });
       var labelOf = function (id) { var p = byId[id]; return p ? (p.kind === 'email' ? 'Gravatar' : p.site || id) : id; };
-      fp.matches.slice(0, 40).forEach(function (m) { out.push(fromFingerprintMatch(m, { labelOf: labelOf })); });
+      var CX = deps.contradictions, crun = null;
+      try { crun = CX ? CX.forRun(r) : null; } catch (_) { crun = null; }
+      fp.matches.slice(0, 40).forEach(function (m) { out.push(fromFingerprintMatch(m, { labelOf: labelOf, conflicts: crun ? CX.forMatch(crun, m) : null })); });
     }
     var inv = local.investigation;
     if (inv && Array.isArray(inv.findings)) {
@@ -404,7 +423,7 @@
     var g = typeof globalThis === 'object' ? globalThis : {};
     var risk = null;
     try { risk = g.LatticeInsights && typeof g.LatticeInsights.scoreRaw === 'function' ? g.LatticeInsights.scoreRaw(r) : null; } catch (_) { risk = null; }
-    return forRun(r, { sourceFamilies: g.LatticeSourceFamilies, usernameRarity: g.LatticeUsernameRarity, usernameIntel: g.LatticeUsernameIntel, risk: risk });
+    return forRun(r, { sourceFamilies: g.LatticeSourceFamilies, usernameRarity: g.LatticeUsernameRarity, usernameIntel: g.LatticeUsernameIntel, risk: risk, contradictions: g.LatticeContradictions });
   }
   /* A copy of a result with its explanations, for the JSON export. */
   function withExplanations(r, list) {
@@ -412,6 +431,9 @@
     var out = {};
     Object.keys(r).forEach(function (k) { out[k] = r[k]; });
     out.scoreExplanations = { schema: SCHEMA, note: NOTE, items: Array.isArray(list) ? list : forRunWithGlobals(r) };
+    // Contradiction flags (shared/contradictions.js) travel with the export.
+    var CX = typeof globalThis === 'object' ? globalThis.LatticeContradictions : null;
+    if (CX && !out.conflicts) { try { var cr = CX.forRun(r); if (cr.compared >= 2) out.conflicts = { schema: cr.schema, note: cr.note, compared: cr.compared, items: cr.items, links: cr.matches }; } catch (_) {} }
     return out;
   }
   /* Markdown section for the Markdown export ('' when nothing is scored). */
@@ -427,7 +449,7 @@
 
   return {
     SCHEMA: SCHEMA, NOTE: NOTE, forRunWithGlobals: forRunWithGlobals, withExplanations: withExplanations, markdownSection: markdownSection, htmlSection: htmlSection,
-    make: make, valid: valid, total: total, consistent: consistent,
+    conflictCautions: conflictCautions, make: make, valid: valid, total: total, consistent: consistent,
     fromIndependence: fromIndependence, fromRarity: fromRarity, fromAccountRow: fromAccountRow,
     fromFingerprintMatch: fromFingerprintMatch, fromRelationship: fromRelationship, fromRisk: fromRisk, fromDeepFinding: fromDeepFinding,
     forRun: forRun, html: html, htmlBlock: htmlBlock, element: element, markdown: markdown, esc: esc,
