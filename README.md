@@ -1,10 +1,10 @@
 # Lattice
 
-Version 0.4.0 · Apache-2.0 OR GPL-3.0-only
+Version 0.5.0 · Apache-2.0 OR GPL-3.0-only
 
 ![Lattice demo: a lookup, its entity graph, Add to case, and the case workspace graph](docs/demo.gif)
 
-Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.4.0`; exported results carry `appVersion: 0.4.0`.
+Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.5.0`; exported results carry `appVersion: 0.5.0`.
 
 | Light | Dark | Case graph |
 |---|---|---|
@@ -77,6 +77,13 @@ Workspace: Username, Email, Phone, IP / Domain, Crypto, Text, Image and Deep Div
 - **Text** — extracts emails, phones, IPs, URLs, domains, handles, crypto addresses, hashes, UUIDs, MACs, IBANs, coordinates and base64 blobs from pasted text in the browser, with one-click pivots.
 - **Deep Dive** — paste any mix of identifiers; seeds are extracted, checked with their matching modules, and structured discoveries pivot into further rounds (1–4, default 2) under a soft source-record threshold (20–600, default 150) that is checked between batches and can be exceeded. Person names fan out to labelled handle-variant guesses, GitHub profile search and an optional exact-phrase web query; street addresses geocode through OpenStreetMap. Findings carry confidence tiers, discovery paths and merged provenance; differing values are shown side by side, never merged.
 - **History** — session, 30-day or until-deleted retention with one-writer cross-tab locking.
+
+## Match evidence and explanations
+
+- **Canary calibration.** Each site is checked with a random control username; catch-all sites are reported as unknown.
+- **Profile fingerprints and backlinks.** Found profiles are compared by display name, bio, declared links and avatar (perceptual hash, Gravatar included); profiles that link to each other are marked as mutual backlinks (self-asserted). Matches are evidence to review, not proof.
+- **Independent sources and username rarity.** Agreement is counted per source family, so shared upstream data counts once; common handles get a weak-match note.
+- **Why? and Conflict flags.** Every score has a Why? breakdown (raised, lowered, unknown, sources) that never changes it. Self-reported values that disagree across linked profiles are shown side by side with a Conflict badge; Lattice never picks one and never geolocates anyone. Both travel with exports.
 
 ## Breach exposure context
 

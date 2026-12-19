@@ -2,6 +2,27 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.5.0] - 2026-12-19
+
+### Added
+
+- **Canary calibration per site.** Before trusting a site's "found", Lattice checks a random control username on it. Sites that answer "found" for anything (catch-all pages) are reported as unknown, never as a hit or as not found.
+- **Profile fingerprints.** For accounts that were found, Lattice reads the public profile (display name, bio, declared links and avatar, including Gravatar) and compares them across sites. A matching avatar uses a perceptual hash; default and blank avatars are ignored. Matches are evidence to review, never proof that two accounts belong to one person.
+- **Independent-source score.** Links and matches count agreement by source family, so sources that share the same upstream data count once instead of looking like separate confirmations.
+- **Username rarity.** A handle is labelled from common to very distinctive (dictionary words, first names, digits, length, repeated patterns). Common handles like `mike123` get a weak-match note; distinctive handles weigh more. Handles in other scripts are marked unchecked and stay neutral.
+- **Backlinks.** When two profiles link to each other, Lattice shows a **Mutual backlink** (self-asserted by the account owner); a one-way link is shown as a **Claims link**. Link shorteners and redirect wrappers are handled safely, and a missing link back is unknown, not evidence against.
+- **Why? on every score.** Account confidence, username rarity, profile matches, graph links, case-link confidence and the risk tier each have a **Why?** button listing what raised the score, what lowered it, what was unknown and which sources it came from. It explains the score and never changes it. JSON (including redacted JSON), Markdown and HTML exports carry the explanations.
+- **Conflict flags.** When linked accounts, profile matches, Deep Dive findings or case links disagree about something the profiles state themselves (display name, self-reported location at country level, languages, pronouns, stated gender), a **Conflict** badge shows the differing values side by side with their sources, and the result gets a **Conflicts** section. Lattice never picks a value, never geolocates anyone, and a conflict is a caution in Why? that does not change any score. Missing or unreadable values are never a conflict. Exports include conflicts.
+
+### Changed
+
+- Graph entities can be selected and dragged with the mouse again.
+- Conflict flags treat ambiguous location text as unknown: a city name next to an unreadable region ("Paris, TX") and bare two-letter state or province codes are not read as countries, and names written in different scripts are not compared.
+
+### Planned
+
+These are planned for a later release and are not in 0.5.0: cross-provider phone agreement (flagging carrier or line-type conflicts between providers), PGP and ORCID identifiers as evidence, timeline sanity checks, archived (Wayback) snapshots for deleted profile links, and an accuracy test set with precision and recall measured on consenting identities.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

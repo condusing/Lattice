@@ -20,7 +20,7 @@ test('Reddit adapter preserves exact match and safe fields', () => {
   const req = adapters.buildReddit('Synthetic_User');
   assert.equal(req.method, 'GET');
   assert.match(req.url, /Synthetic_User\/about\.json$/);
-  assert.equal(req.headers['User-Agent'], 'Lattice-RedditAdapter/0.4.0 (local research workbench)');
+  assert.equal(req.headers['User-Agent'], 'Lattice-RedditAdapter/0.5.0 (local research workbench)');
   const hit = adapters.parseReddit({ status: 200, body: JSON.stringify({ data: { name: 'Synthetic_User', id: 't2_synthetic', link_karma: 12, comment_karma: 34, created_utc: 1700000000, subreddit: { display_name: 'secret' } } }), requestedUsername: 'synthetic_user' });
   assert.equal(hit.status, 'ok');
   assert.deepEqual(hit.data, { accountName: 'Synthetic_User', accountId: 't2_synthetic', profileUrl: 'https://www.reddit.com/user/Synthetic_User/', linkKarma: 12, commentKarma: 34, createdUtc: 1700000000, providerStatus: 'found' });
