@@ -118,6 +118,39 @@ test('render and exports escape every string; profile fingerprints read created 
   assert.equal(FP.extractProfile('<script type="application/ld+json">{"@type":"Person","name":"A","dateCreated":"soon"}</script>', 'https://site.example/', 'Site').created, undefined);
 });
 
+test('review: zone-less times are UTC on any machine, founding table edge accounts, site names match whole words, no flag for unknown sites', () => {
+  const cp = require('node:child_process');
+  const code = "const T=require(" + JSON.stringify(path.join(root, 'shared/timeline.js')) + ");const F=require(" + JSON.stringify(path.join(root, 'server/profile-fingerprint.cjs')) + ");" +
+    "process.stdout.write(JSON.stringify([T.parseDate('2020-01-01 00:30').date,T.parseDate('2020-01-01T23:30:00').date,T.parseDate('2020-01-01T23:30:00+05:00').date,F.extractProfile('<script type=\"application/ld+json\">{\"@type\":\"ProfilePage\",\"dateCreated\":\"2016-05-03T00:30:00\"}</script>','https://s.example/','S').created.slice(0,10)]))";
+  for (const tz of ['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'UTC']) {
+    const out = cp.spawnSync(process.execPath, ['-e', code], { env: { ...process.env, TZ: tz }, encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(out.stdout), ['2020-01-01', '2020-01-01', '2020-01-01', '2016-05-03'], tz);
+  }
+  assert.deepEqual([TL.parseDate(2015).precision, TL.parseDate(2015).date], ['year', '2015'], 'a numeric year is a year, not epoch seconds');
+  // Real early accounts are not "before the site existed".
+  const early = TL.forRun(usernameRun([src('GitHub', { createdAt: '2007-10-20T05:24:19Z' }), src('Twitch', { createdAt: '2007-05-22T00:00:00Z' }), src('TikTok', { createdAt: '2014-08-01' }), src('DEV Community', { createdAt: '2015-12-27' }), src('dev.to', { createdAt: '2015-12-27' })]), opts);
+  assert.equal(early.items.length, 0, JSON.stringify(early.items));
+  assert.equal(TL.forRun(usernameRun([src('GitHub', { createdAt: '2006-06-01' })]), opts).items[0].check, 'before-site');
+  for (const [n, k] of [['Canvas LMS', null], ['Threadless', null], ['Discordia', null], ['Twitchy', null], ['constructor', null], ['Twitter200M', 'twitter'], ['LinkedInScrape', 'linkedin'], ['GitHub API', 'github'], ['https://www.reddit.com/u/x', 'reddit'], ['dev.to', 'devto']]) assert.equal(TL.siteKey(n), k, n);
+  const other = TL.forRun({ source: 'email', data: { local: { breachExposure: { breaches: [{ name: 'Canvas', date: '2008-01-01' }, { name: 'Threadless', date: '2010-01-01' }] } } } }, opts);
+  assert.deepEqual([other.events.length, other.items.length], [2, 0], 'other sites are dated but never flagged');
+  // Breach added date is not the breach date: only date (breachDate) is read.
+  assert.equal(TL.forRun({ source: 'email', data: { local: { breachExposure: { breaches: [{ name: 'Mock', date: null, addedDate: '2019-01-01' }] } } } }, opts).events.length, 0);
+});
+
+test('review: many events stay bounded and fast', () => {
+  const sources = Array.from({ length: 400 }, (_, i) => src('Site' + i, { createdAt: new Date(Date.UTC(2005, 0, 1) + i * 86400000 * 7).toISOString() }));
+  const breaches = Array.from({ length: 150 }, (_, i) => ({ name: 'Breach' + i, date: (2008 + (i % 15)) + '-01-01' }));
+  const findings = Array.from({ length: 100 }, (_, i) => ({ id: 'f' + i, kind: 'handle', value: 'h' + i }));
+  const attributes = findings.flatMap((f, i) => [{ label: 'first seen', value: '2015-01-01', seedId: f.id, source: 'S' }, { label: 'last seen', value: (2016 + (i % 5)) + '-01-01', seedId: f.id, source: 'S' }]);
+  const edges = findings.slice(1).map((f, i) => ({ from: findings[i].id, to: f.id }));
+  const r = { source: 'deep', data: { sources, local: { breachExposure: { breaches }, investigation: { findings, attributes, edges } } } };
+  const t0 = Date.now(), t = TL.forRun(r, opts), ms = Date.now() - t0;
+  assert.ok(t.events.length <= 80 && t.items.length <= 40, 'capped');
+  assert.ok(ms < 500, 'took ' + ms + ' ms');
+  assert.ok((TL.sectionHtml(t).match(/<li /g) || []).length <= 12, 'UI shows at most 12 events');
+});
+
 test('wiring: assets registered, loaded before score-explain, rendered on four result types, in exports; no banned terms', () => {
   assert.match(read('server/frontend-assets.cjs'), /"\/shared\/timeline\.js": "shared\/timeline\.js"/);
   const h = read('lattice.html');

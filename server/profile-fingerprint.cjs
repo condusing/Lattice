@@ -156,7 +156,10 @@ function declaredOf(person) {
 // GitHub created_at), as an ISO string; checked by shared/timeline.js.
 function createdOf(v) {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v.trim())) return null;
-  const t = Date.parse(v.trim());
+  let s = v.trim();
+  // A date-time without a zone is read as UTC, not the server's local zone.
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s)) { s = s.replace(' ', 'T'); if (!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) s += 'Z'; }
+  const t = Date.parse(s);
   return Number.isFinite(t) && t > Date.UTC(1990, 0, 1) && t < Date.UTC(2101, 0, 1) ? new Date(t).toISOString() : null;
 }
 const imageOf = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? imageOf(v[0]) : v && typeof v === 'object' ? v.url || v.contentUrl || null : null);
