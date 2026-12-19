@@ -52,7 +52,7 @@ const VP_KEY = '0123456789abcdef0123456789ABCDEF';
 
 test('search prefs: defaults, clamping and unknown keys dropped', () => {
   const d = SP.normalize(null);
-  assert.deepEqual(d, { usernameTier: 'deep', usernameConcurrency: 128, usernameTimeoutMs: 5000, calibrateHits: true, requestTimeoutMs: 14000, resultView: 'all', minConfidence: 'low', sourceFilter: 'all', exportFormat: 'json', pivotHopCap: 6, candidateLeads: true, pivotHop: false, disabledProviders: [], historySkip: [] });
+  assert.deepEqual(d, { usernameTier: 'deep', usernameConcurrency: 128, usernameTimeoutMs: 5000, calibrateHits: true, readProfiles: true, requestTimeoutMs: 14000, resultView: 'all', minConfidence: 'low', sourceFilter: 'all', exportFormat: 'json', pivotHopCap: 6, candidateLeads: true, pivotHop: false, disabledProviders: [], historySkip: [] });
   const n = SP.normalize({ usernameTier: 'quick', usernameConcurrency: '64', usernameTimeoutMs: 999999, requestTimeoutMs: 1, pivotHopCap: 50, resultView: 'nope', disabledProviders: ['phone:veriphone', 'phone:veriphone', 'phone:hlr', 42, 'email:holehe'], historySkip: ['text', 'bogus'], localOnly: true, includeStealer: true });
   assert.equal(n.usernameTier, 'quick');
   assert.equal(n.usernameConcurrency, 64);
@@ -77,7 +77,7 @@ test('search prefs: saved with the existing settings storage and turned into eng
   assert.equal(SP.STORAGE_KEY, 'lattice.searchPrefs.v1');
   assert.ok(mem.has('lattice.searchPrefs.v1'));
   const p = SP.load(store);
-  assert.deepEqual(SP.toEngineOptions(p), { requestTimeoutMs: 30000, disabledProviders: ['phone:veriphone'], usernameScanTier: 'quick', usernameConcurrency: 128, usernameTimeoutMs: 5000, usernameCalibrate: true, deepPivotHopCap: 3, deepHarvestCandidates: false });
+  assert.deepEqual(SP.toEngineOptions(p), { requestTimeoutMs: 30000, disabledProviders: ['phone:veriphone'], usernameScanTier: 'quick', usernameConcurrency: 128, usernameTimeoutMs: 5000, usernameCalibrate: true, readProfiles: true, deepPivotHopCap: 3, deepHarvestCandidates: false });
   mem.set('lattice.searchPrefs.v1', '{not json');
   assert.deepEqual(SP.load(store), SP.normalize(null), 'unreadable prefs fall back to defaults');
   // The key is persisted to state.json by the local server, like history prefs.

@@ -268,6 +268,7 @@
     const local = r.data.local && typeof r.data.local === "object" ? r.data.local : {};
     if (r.source === "email") {
       window.LatticeEmailIntel?.renderRegisteredOn?.(root, r);
+      window.LatticeFingerprints?.render?.(root, r, { listProfiles: true });
       const [pd, pb] = __lattice_env.resultDisclosure("Provider details", "email-providers", null, false);
       __lattice_env.renderFootprint(pb, r);
       __lattice_env.renderEmailAssociations(pb, r);
@@ -275,6 +276,7 @@
     }
     if (r.source === "username") {
       window.LatticeUsernameIntel?.renderSiteSummary?.(root, r);
+      window.LatticeFingerprints?.render?.(root, r);
       const [cd, cb] = __lattice_env.resultDisclosure("Catalog details", "username-catalogs", null, false);
       cd.classList.add("rv-catalogs");
       if (
@@ -289,6 +291,7 @@
       if (cb.children.length) root.append(cd);
     }
     if (r.source === "deep" && local.investigation) __lattice_env.renderDeep(root, r);
+    if (r.source === "deep" && local.investigation) window.LatticeFingerprints?.render?.(root, r, { listProfiles: true });
     if (r.source === "text") window.LatticeUI?.mountEntitySection?.(root, r);
     if (r.source === "image" && local.metadataSummary && typeof local.metadataSummary === "object") {
       const md = local.metadataSummary;

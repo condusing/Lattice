@@ -24,6 +24,15 @@
         if (mode === "fallback") { await __lattice_env.wmnLookup(ctx); await __lattice_env.integratedCatalogLookup(ctx,"maigret"); await __lattice_env.integratedCatalogLookup(ctx,"sherlock"); }
         else __lattice_env.finalizeUsernameIntel?.(ctx);
       }
+      // Profile fingerprints for the hits (Settings > Search > Read public
+      // profile details on hits): username hits by confidence, Gravatar for
+      // an email. Evidence on graph edges only; nothing becomes identity.
+      if (__lattice_env.profileFingerprints && !options.signal?.aborted) {
+        if (module === "username" && ctx.local?.siteSummary && window.LatticeFingerprints)
+          await __lattice_env.profileFingerprints(ctx, { hits: window.LatticeFingerprints.hitsFromSummary(ctx.local.siteSummary, 40), usernames: [ctx.query] });
+        else if (module === "email" && typeof ctx.query === "string")
+          await __lattice_env.profileFingerprints(ctx, { emails: [ctx.query], usernames: [String(ctx.query).split("@")[0]], graph: false });
+      }
       if (
         !options.signal?.aborted &&
         ["username", "email", "phone"].includes(module) &&

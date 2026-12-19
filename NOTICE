@@ -11,3 +11,9 @@ the full data.json from https://github.com/soxoj/maigret),
 Copyright (c) 2020-2026 Soxoj, a third-party component used under the MIT License
 (licenses/Maigret-MIT-LICENSE.txt). It also bundles the third-party Sherlock site
 list (MIT) and the WhatsMyName site list (CC BY-SA 4.0); see THIRD_PARTY_NOTICES.txt.
+
+This product bundles the JPEG decoder from jpeg-js (server/vendor/jpeg-js-decoder.cjs,
+https://github.com/jpeg-js/jpeg-js), Copyright 2011 notmasteryet, a third-party
+component used under the Apache License 2.0, distributed in the jpeg-js package,
+Copyright (c) 2014 Eugene Ware, under the BSD 3-Clause License
+(licenses/jpeg-js-LICENSE.txt).

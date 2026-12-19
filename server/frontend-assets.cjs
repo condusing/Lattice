@@ -70,6 +70,7 @@ module.exports = Object.freeze({
   "/frontend/modules/phone.js": "frontend/modules/phone.js",
   "/frontend/modules/text.js": "frontend/modules/text.js",
   "/frontend/modules/username.js": "frontend/modules/username.js",
+  "/frontend/modules/profile-fingerprints.js": "frontend/modules/profile-fingerprints.js",
   "/frontend/providers/breach-context.js": "frontend/providers/breach-context.js",
   "/frontend/providers/catalog-integrations.js": "frontend/providers/catalog-integrations.js",
   "/frontend/styles/advanced-theme.css": "frontend/styles/advanced-theme.css",

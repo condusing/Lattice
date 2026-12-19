@@ -166,6 +166,9 @@
         const agree = (x.sources || []).filter((s) => s.status === "found").map((s) => s.source);
         li.append(h("span", "ua-conf ua-conf-" + (x.confidence || "low"), (x.confidence || "low") + (x.conflict ? " · disputed" : "")));
         li.append(h("small", "ua-why", agree.length + " source" + (agree.length === 1 ? "" : "s") + " (" + agree.join(", ") + ") · " + (x.evidenceLabel || "status only")));
+        // Public profile fingerprint (Settings > Search > Read public profile details on hits).
+        const fpd = window.LatticeFingerprints?.rowDetail?.(r, x.url);
+        if (fpd) { li.append(fpd); li.classList.add("ua-row-fp"); }
       } else {
         const why = (x.sources || []).map((s) => s.source + ": " + String(s.status).replace(/_/g, " ") + (s.reason === "catch_all" ? " (" + CATCH_ALL_TEXT + ")" : "")).join(" · ");
         if (x.catchAll) li.dataset.reason = "catch_all";
@@ -280,6 +283,9 @@
     const summary = intel.mergeSites({ query: ctx.query, sources: ctx.sources, local: ctx.local });
     ctx.local.siteSummary = summary;
     ctx.local.graphLinks = intel.buildGraphLinks(ctx.query, summary);
+    // Profile fingerprint matches (observed evidence, never identity) survive
+    // the rebuild after the deep tier.
+    if (ctx.local.profileFingerprints && window.LatticeFingerprints) ctx.local.graphLinks = ctx.local.graphLinks.concat(window.LatticeFingerprints.graphLinks(ctx.local.profileFingerprints));
     const urls = summary.sites.filter((x) => x.status === "found" && x.url && x.confidence !== "low").map((x) => x.url).slice(0, 100);
     ctx.local.entities = { urls };
   };

@@ -6,7 +6,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), { chr
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), net = require('node:net'), { spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 let browser, child, base, dataDir;
-const UPSTREAM = /^\/(proxy|probe|probe-page|integrated-probe|wmn-probe|lookup\/email|rdap-domain|ftc-check|platform-footprint|holehe-check|nvidia-summary|exiftool|username-scan)$/;
+const UPSTREAM = /^\/(proxy|probe|probe-page|integrated-probe|wmn-probe|lookup\/email|rdap-domain|ftc-check|platform-footprint|holehe-check|nvidia-summary|exiftool|username-scan|profile-fingerprints)$/;
 const VP_KEY = '0123456789abcdef0123456789abcdef';
 
 test.before(async () => {
@@ -53,6 +53,8 @@ test('Search settings are saved with the settings storage, survive a reload and 
   await a.p.locator('#search-usernameTimeoutMs').selectOption('3000');
   assert.equal(await a.p.locator('#search-calibrateHits').isChecked(), true, 'hit calibration is on by default');
   await a.p.locator('label[for="search-calibrateHits"]').click();
+  assert.equal(await a.p.locator('#search-readProfiles').isChecked(), true, 'reading public profile details is on by default');
+  await a.p.locator('label[for="search-readProfiles"]').click();
   await a.p.locator('#search-requestTimeoutMs').selectOption('30000');
   await a.p.locator('#search-resultView').selectOption('hide-not-found');
   await a.p.locator('#settings-pane-search label:has(input[name="search-minConfidence"][value="medium"])').click();
@@ -62,7 +64,7 @@ test('Search settings are saved with the settings storage, survive a reload and 
   await a.p.locator('label:has(input[data-history-module="text"])').click();
   assert.match(await a.p.locator('#settings-saved').textContent(), /Saved/);
   const saved = await a.p.evaluate(() => JSON.parse(window.LatticeStore.getItem('lattice.searchPrefs.v1')));
-  assert.deepEqual(saved, { usernameTier: 'quick', usernameConcurrency: 64, usernameTimeoutMs: 3000, calibrateHits: false, requestTimeoutMs: 30000, resultView: 'hide-not-found', minConfidence: 'medium', sourceFilter: 'all', exportFormat: 'csv', pivotHopCap: 6, candidateLeads: false, pivotHop: false, disabledProviders: ['phone:veriphone'], historySkip: ['text'] });
+  assert.deepEqual(saved, { usernameTier: 'quick', usernameConcurrency: 64, usernameTimeoutMs: 3000, calibrateHits: false, readProfiles: false, requestTimeoutMs: 30000, resultView: 'hide-not-found', minConfidence: 'medium', sourceFilter: 'all', exportFormat: 'csv', pivotHopCap: 6, candidateLeads: false, pivotHop: false, disabledProviders: ['phone:veriphone'], historySkip: ['text'] });
   assert.equal(await a.p.evaluate(() => window.LatticeStore.backend), true, 'saved through the local server');
   await a.c.close();
   // A fresh browser profile reads the same values back from state.json.
@@ -75,6 +77,7 @@ test('Search settings are saved with the settings storage, survive a reload and 
   assert.equal(await b.p.locator('#search-provider-phone-numverify').isChecked(), true);
   assert.equal(await b.p.locator('#search-candidateLeads').isChecked(), false);
   assert.equal(await b.p.locator('#search-calibrateHits').isChecked(), false);
+  assert.equal(await b.p.locator('#search-readProfiles').isChecked(), false);
   assert.equal(await b.p.locator('input[data-history-module="text"]').isChecked(), false);
   assert.match(await b.p.locator('#settings-overview').textContent(), /Username scan\s*Quick/);
   await b.p.locator('#settings-close').click();
@@ -90,6 +93,7 @@ test('Search settings are saved with the settings storage, survive a reload and 
   assert.equal(body.concurrency, 64);
   assert.equal(body.timeoutMs, 3000);
   assert.equal(body.calibrate, false, 'calibration off reaches the server');
+  assert.equal(b.hits.filter((h) => h.path === '/profile-fingerprints').length, 0, 'profile reading off: no profile requests');
   assert.equal(await b.p.locator('.result-head-action[data-export-format="csv"]').count(), 1, 'Export button uses the chosen format');
   assert.deepEqual(b.errors, []);
   // Restore defaults clears every Search setting.
@@ -98,7 +102,61 @@ test('Search settings are saved with the settings storage, survive a reload and 
   assert.deepEqual(await b.p.evaluate(() => JSON.parse(window.LatticeStore.getItem('lattice.searchPrefs.v1'))), await b.p.evaluate(() => window.LatticeSearchPrefs.normalize(null)));
   assert.equal(await b.p.locator('#search-provider-phone-veriphone').isChecked(), true);
   assert.equal(await b.p.locator('#search-calibrateHits').isChecked(), true, 'restore defaults turns calibration back on');
+  assert.equal(await b.p.locator('#search-readProfiles').isChecked(), true, 'restore defaults turns profile reading back on');
   await b.c.close();
+});
+
+// A tiny solid PNG as a data URI, standing in for a thumbnail the server re-encoded.
+const THUMB = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAIAAADYYG7QAAAAf0lEQVR42u3YUQ2AQAyD4SpBCSKQiBzkIAEHdwN2S5f8SQV8b2un+zqsIkCAAAFqC9r2c5w60JTyh6V1lG8sFWhemVSjiZtUpgmaVKmJmLqB0jVTUyvQIs3YBAgQIECAOoM4rhS0HJBdp3ZcHY67zHG5Om570+8HDytAgABl5gFisQSEI8BFawAAAABJRU5ErkJggg==';
+function scanLines(user) {
+  const hit = (id, name, url) => ({ type: 'r', s: 'wmn', id, name, status: 'candidate', url, profileUrl: url, evidence: 'content_marker', tier: 'quick' });
+  return [
+    { type: 'plan', username: user, sources: ['wmn'], variants: [], stats: { wmn: { totalDefinitions: 3, runnable: 3, planned: 3, duplicates: 0, duplicateOf: {} }, maigret: { totalDefinitions: 0, runnable: 0, planned: 0, duplicates: 0, duplicateOf: {}, notRunnable: [], limited: 0 }, sherlock: { totalDefinitions: 0, runnable: 0, planned: 0, duplicates: 0, duplicateOf: {}, notRunnable: [], limited: 0 } }, uniqueSites: 3, total: 3, tiers: { quick: 3, deep: 0 }, skippedDeep: 0, calibrate: true },
+    hit(1, 'Alpha', 'https://alpha.example/' + user), hit(2, 'Beta', 'https://beta.example/' + user), hit(3, 'Gamma', 'https://gamma.example/' + user),
+    { type: 'tier', tier: 'quick', done: 3, total: 3, counts: { candidate: 3, not_found: 0, unknown: 0, not_checked: 0 } },
+    { type: 'done', cancelled: false, completed: 3, total: 3, counts: { candidate: 3, not_found: 0, unknown: 0, not_checked: 0 } },
+  ].map((l) => JSON.stringify(l)).join('\n') + '\n';
+}
+
+test('profile fingerprints: read for hits when on, shown on Accounts and as Matches, observed graph edge', async () => {
+  const user = 'synthetic_user';
+  let fpBody = null;
+  const { c, p, errors } = await open(1280, {
+    '/username-scan': (r) => r.fulfill({ status: 200, contentType: 'application/x-ndjson', body: scanLines(user) }),
+    '/profile-fingerprints': (r, body) => { fpBody = body; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      requested: body.hits.length, capped: 0, counts: { read: 2, unknown: 1, avatars: 2, defaultAvatars: 0, matches: 1 },
+      profiles: [
+        { id: 'p0', kind: 'account', site: 'Alpha', url: body.hits[0].url, status: 'read', via: ['Open Graph'], displayName: 'Synthetic Person', bio: 'Builds things.', links: ['https://synthetic.example/'], avatar: { status: 'hashed', dhash: '3070e8cccce87030', thumb: THUMB } },
+        { id: 'p1', kind: 'account', site: 'Beta', url: body.hits[1].url, status: 'read', via: ['JSON-LD'], displayName: 'Synthetic Person', bio: null, links: ['https://synthetic.example'], avatar: { status: 'hashed', dhash: '3070e8cccce87031', thumb: THUMB } },
+        { id: 'p2', kind: 'account', site: 'Gamma', url: body.hits[2].url, status: 'unknown', reason: 'timeout' },
+      ],
+      matches: [{ a: 'p0', b: 'p1', siteA: 'Alpha', siteB: 'Beta', urlA: body.hits[0].url, urlB: body.hits[1].url, strength: 'strong', signals: [{ type: 'avatar', label: 'same avatar', strength: 'strong', distance: 1 }, { type: 'shared_link', label: 'shared link', strength: 'medium', links: ['https://synthetic.example/'] }] }],
+      limits: { maxProfiles: 40, avatarHamming: 6 },
+    }) }); },
+  });
+  await p.evaluate(() => window.LatticeStore.setItem('lattice.searchPrefs.v1', JSON.stringify({ usernameTier: 'quick' })));
+  await p.locator('#module-nav [data-module-id="username"]').click();
+  await p.locator('#target-input').fill(user);
+  await p.locator('#scan-button').click();
+  await p.waitForFunction(() => !window.LatticeWorkbench.isRunning() && !document.getElementById('results').hidden, null, { timeout: 90000 });
+  assert.ok(fpBody, 'profile details were requested for the hits');
+  assert.deepEqual(fpBody.hits.map((h) => h.site).sort(), ['Alpha', 'Beta', 'Gamma']);
+  assert.deepEqual(fpBody.usernames, [user]);
+  const row = p.locator('.ua-row[data-site="Alpha"] .ua-fp');
+  assert.equal(await row.count(), 1, 'Fingerprint detail on the Accounts row');
+  assert.match(await row.innerText(), /Synthetic Person/);
+  assert.match(await row.innerText(), /Builds things\./);
+  assert.match(await row.locator('img.fp-thumb').getAttribute('src'), /^data:image\/png;base64,/, 'thumbnail is the locally re-encoded data URI, never the site URL');
+  assert.match(await p.locator('.ua-row[data-site="Gamma"] .ua-fp').innerText(), /not read \(timed out\)\. Unknown, not negative/);
+  const match = p.locator('.fp-section .fp-match');
+  assert.equal(await match.count(), 1);
+  assert.match(await match.innerText(), /Alpha[\s\S]*Beta/);
+  assert.deepEqual(await match.locator('.fp-reason').evaluateAll((els) => els.map((e) => e.dataset.signal)), ['avatar', 'shared_link']);
+  assert.match(await match.innerText(), /same avatar \(1\/64 bits\)/);
+  const edge = await p.evaluate(() => (window.__latticeLatestResult.data.local.graphLinks || []).find((l) => l.source === 'profile fingerprint'));
+  assert.equal(edge.kind, 'observed');
+  assert.deepEqual(errors, []);
+  await c.close();
 });
 
 test('provider switch and History module switch change what a lookup does', async () => {

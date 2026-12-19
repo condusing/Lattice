@@ -185,6 +185,40 @@ html[data-lattice-theme] .rv .ua-group > .result-note { margin: 0 12px 10px; fon
 html[data-lattice-theme] .rv .ua-group > .ua-list { margin: 0 12px 12px; }
 html[data-lattice-theme] .rv .ua-key { margin: 12px 0 0; color: var(--text-3); font-size: 12px; }
 
+/* ---------- Profile fingerprints ---------- */
+html[data-lattice-theme] .rv .ua-row-fp { grid-template-areas: "main conf" "why why" "fp fp"; }
+html[data-lattice-theme] .rv .ua-fp { grid-area: fp; display: flex; align-items: flex-start; gap: 10px; min-width: 0; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--hairline); }
+html[data-lattice-theme] .rv .ua-fp[data-fingerprint="unknown"] { padding: 6px 10px; background: transparent; border-style: dashed; }
+html[data-lattice-theme] .rv .fp-thumb { flex: none; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--fill); box-shadow: 0 0 0 1px var(--hairline); }
+html[data-lattice-theme] .rv .fp-thumb-sm { width: 22px; height: 22px; }
+html[data-lattice-theme] .rv .fp-thumb-none { display: inline-block; background: repeating-linear-gradient(135deg, var(--fill) 0 4px, transparent 4px 8px); }
+html[data-lattice-theme] .rv .fp-text { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+html[data-lattice-theme] .rv .fp-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+html[data-lattice-theme] .rv .fp-label { flex: none; color: var(--text-3); font: 600 10.5px/1.4 var(--sans); text-transform: uppercase; letter-spacing: 0.04em; }
+html[data-lattice-theme] .rv .fp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 13px; font-weight: 600; }
+html[data-lattice-theme] .rv .fp-bio { color: var(--text-body); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+html[data-lattice-theme] .rv .fp-meta { color: var(--text-3); font-size: 11.5px; line-height: 1.4; overflow-wrap: anywhere; }
+html[data-lattice-theme] .rv .fp-subhead { margin: 14px 0 8px; color: var(--text-3); font-size: 12px; font-weight: 600; }
+html[data-lattice-theme] .rv .fp-cap { margin: 0 0 4px; font-size: 12px; }
+html[data-lattice-theme] .rv .fp-matches { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+html[data-lattice-theme] .rv .fp-match { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "pair strength" "why why"; gap: 6px 12px; padding: 10px 12px; background: var(--surface); }
+html[data-lattice-theme] .rv .fp-match + .fp-match { border-top: 1px solid var(--hairline); }
+html[data-lattice-theme] .rv .fp-pair { grid-area: pair; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+html[data-lattice-theme] .rv .fp-side { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+html[data-lattice-theme] .rv .fp-site { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; color: var(--text); }
+html[data-lattice-theme] .rv a.fp-site { color: var(--accent-strong); text-decoration: none; }
+html[data-lattice-theme] .rv a.fp-site:hover { text-decoration: underline; }
+html[data-lattice-theme] .rv .fp-and { color: var(--text-3); font-size: 12px; }
+html[data-lattice-theme] .rv .fp-strength { grid-area: strength; }
+html[data-lattice-theme] .rv .fp-strength-strong { background: var(--positive-soft); color: var(--positive); }
+html[data-lattice-theme] .rv .fp-strength-medium { background: var(--accent-soft); color: var(--accent-strong); }
+html[data-lattice-theme] .rv .fp-strength-weak { background: var(--fill); color: var(--text-2); }
+html[data-lattice-theme] .rv .fp-reasons { grid-area: why; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+html[data-lattice-theme] .rv .fp-reason { max-width: 100%; padding: 2px 8px; border-radius: 6px; background: var(--fill); color: var(--text-2); font-size: 11.5px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-lattice-theme] .rv .fp-profiles .ua-fp { margin-top: 4px; }
+html[data-lattice-theme] .rv .fp-profile-row { grid-template-areas: "main main" "fp fp"; }
+html[data-lattice-theme] .rv .fp-note { margin: 12px 0 0; color: var(--text-3); font-size: 12px; }
+
 /* ---------- Narrow screens ---------- */
 @media (max-width: 640px) {
   html[data-lattice-theme] .rv .rv-head { padding: 16px 16px 12px; }

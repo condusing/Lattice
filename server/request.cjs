@@ -96,19 +96,21 @@ async function scanLookup(host, signal, timeoutMs=6000) {
   dnsCache.set(host, { address: addresses[0], expires: Date.now() + 300000 });
   return addresses[0];
 }
-function safeUrl(raw, { probe = false, rdap = false } = {}) {
+function safeUrl(raw, { probe = false, rdap = false, allowHost = null } = {}) {
   const u = new URL(String(raw));
   if (u.protocol !== 'https:') throw new Error('Only HTTPS upstreams are allowed');
   if (u.username || u.password || u.port) throw new Error('Upstream credentials or non-default ports are denied');
   const host = u.hostname.toLowerCase();
-  if (!hostAllowed(host, { probe, rdap })) throw new Error('Upstream host is not in the source catalog');
+  if (!hostAllowed(host, { probe, rdap, allowHost })) throw new Error('Upstream host is not in the source catalog');
   return u;
 }
 // Single egress gate shared by the initial request and every redirect hop.
 // probe:true routes are the username URL-status catalog hosts; rdap:true adds
-// the IANA bootstrap snapshot services.
-function hostAllowed(host, { probe = false, rdap = false } = {}) {
-  return isAllowedHost(host) || (probe && isAllowedProbeHost(host)) || (rdap && isRdapServiceHost(host));
+// the IANA bootstrap snapshot services. allowHost is a caller predicate for
+// one narrow extra set (profile fingerprints: avatar image CDNs and the
+// profile site's own domain); it is never fed from request input directly.
+function hostAllowed(host, { probe = false, rdap = false, allowHost = null } = {}) {
+  return isAllowedHost(host) || (probe && isAllowedProbeHost(host)) || (rdap && isRdapServiceHost(host)) || (typeof allowHost === 'function' && allowHost(host) === true);
 }
 // Cross-origin redirects are denied, even to other allowlisted providers or
 // subdomains. Hosted tenants and provider credentials are origin-scoped.
@@ -190,8 +192,8 @@ async function requestOnce(u, method, headers, body, timeoutMs, signal, { readBo
     timer=setTimeout(()=>{req.destroy();finish(new Error('Upstream timeout'));},timeoutMs); req.on('timeout',()=>{req.destroy();finish(new Error('Upstream timeout'));}); req.on('error',finish); signal?.addEventListener('abort',onAbort,{once:true}); if(body) req.write(body); req.end();
   });
 }
-async function request(url, { method='GET', headers={}, body=null, timeoutMs=30000, signal, maxRedirects=3, probe=false, rdap=false, readBody=true, maxResponseBytes=MAX_RESPONSE, headersOnly=false, lane='default' }={}) {
-  const u = safeUrl(url, { probe, rdap });
+async function request(url, { method='GET', headers={}, body=null, timeoutMs=30000, signal, maxRedirects=3, probe=false, rdap=false, allowHost=null, readBody=true, maxResponseBytes=MAX_RESPONSE, headersOnly=false, lane='default' }={}) {
+  const u = safeUrl(url, { probe, rdap, allowHost });
   const lanePool = lane === 'scan' ? scanPool : pool;
   return lanePool.run(u.hostname, async () => {
     let current=u, currentMethod=String(method).toUpperCase(), currentBody=body, currentHeaders={...headers};

@@ -419,6 +419,8 @@
     // source-record threshold is still checked before every child starts.
     const concurrency = Math.min(4, Math.max(1, Number(ctx.options.deepConcurrency) || 3));
     const moduleGraphs = [];
+    // Profile URLs found along the way, for the profile fingerprint pass.
+    const fpHits = [];
     let personLock = Promise.resolve();
     async function investigate(f, roundNow, discoveries) {
       const meta = __lattice_env.DEEP_KIND_META[f.kind];
@@ -474,6 +476,7 @@
       for (const n of child.notes) ctx.notes.push(n);
       for (const l of child.links) ctx.links.push(l);
       if (child.local?.graph && Array.isArray(child.local.graph.entities)) moduleGraphs.push({ seedId: f.id, module: childModule, graph: child.local.graph });
+      if (childModule === "username" && child.local?.siteSummary && window.LatticeFingerprints && fpHits.length < 200) fpHits.push(...window.LatticeFingerprints.hitsFromSummary(child.local.siteSummary, 40));
       f.checked = !child.fatal;
       if (child.fatal) f.checkError = String(child.fatal).slice(0, 240);
       harvestAttributes(f, child, roundNow);
@@ -662,6 +665,7 @@
             if (s.name !== "WhatsMyName content checks" && s.name !== "Maigret catalog checks" && s.name !== "Sherlock catalog checks") continue;
             const cands = s.data.results.filter((x) => x && (x.status === "candidate" || x.status === "found"));
             sweep.candidates += cands.length;
+            for (const c of cands) if (fpHits.length < 200 && typeof (c.profileUrl || c.url) === "string" && !c.username) fpHits.push({ site: String(c.name || c.id || "site"), url: c.profileUrl || c.url, confidence: s.name === "WhatsMyName content checks" ? "medium" : "low", status: "found" });
             if (cands.length) {
               for (const c of cands.slice(0, 12)) {
                 if (attributes.length >= 200) break;
@@ -738,6 +742,15 @@
     // Findings and discovery links, plus what each child module emitted
     // (crypto chain/ENS links and the like). Every entity and link lists the
     // sources that reported it; correlated sources are not independent.
+    // ---- Profile fingerprints ----
+    // Public profile details of the accounts found (and Gravatar for the
+    // email identifiers), compared pairwise. Matches become observed graph
+    // edges from "profile fingerprint"; no finding's confidence changes.
+    if (!ctx.signal?.aborted && __lattice_env.profileFingerprints) {
+      const fpEmails = findings.filter((f) => f.kind === "email" && !f.excluded).map((f) => f.value).slice(0, 3);
+      const fpHandles = findings.filter((f) => f.kind === "handle" && !f.excluded).map((f) => f.value).slice(0, 8);
+      try { await __lattice_env.profileFingerprints(ctx, { hits: fpHits, emails: fpEmails, usernames: fpHandles, graph: false }); } catch (_) {}
+    }
     function buildDeepGraph() {
       const g = __lattice_env.graphEmitter();
       const typeOf = { email: "email", handle: "alias", phone: "phone", domain: "domain", ip: "ip", crypto: "wallet", name: "person", address: "location", hash: "hash", ens: "ens", url: "url" };
@@ -756,6 +769,13 @@
       for (const ed of edges) {
         const a = byId.get(ed.from), b = byId.get(ed.to);
         if (a && b) g.link(a, b, ed.relation || "Discovered-by", { kind: ed.exactMatch ? "observed" : ed.confidence === "candidate" ? "candidate" : "provider", source: ed.via || ed.module });
+      }
+      if (ctx.local.profileFingerprints && window.LatticeFingerprints) {
+        for (const l of window.LatticeFingerprints.graphLinks(ctx.local.profileFingerprints)) {
+          const a = g.entity(l.from.type, l.from.value, { ...(l.from.props || {}), source: l.source });
+          const b = g.entity(l.to.type, l.to.value, { ...(l.to.props || {}), source: l.source });
+          if (a && b) g.link(a, b, l.label, { kind: "observed", source: l.source });
+        }
       }
       for (const mg of moduleGraphs) {
         const local = new Map();

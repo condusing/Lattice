@@ -18,6 +18,7 @@ const { request } = require('./server/request.cjs');
 const wmn = require('./server/wmn.cjs');
 const integratedCatalogs = require('./server/integrated-catalogs.cjs');
 const usernameScan = require('./server/username-scan.cjs');
+const profileFingerprint = require('./server/profile-fingerprint.cjs');
 const { holeheCheck } = require('./server/holehe.cjs');
 const { catalog, getCatalog, isAllowedHost, isAllowedProbeHost, probeHosts, usernameCatalog } = require('./server/catalog/registry.cjs');
 const { serviceForTld, snapshot: rdapSnapshot } = require('./server/catalog/rdap-services.cjs');
@@ -207,6 +208,19 @@ const server = http.createServer(async (req,res)=>{
       catch(e){ if(!ac.signal.aborted) emit({type:'error',message:'Scan failed; unfinished sites stay unknown.'}); }
       finally { if(activeUsernameScan===ac) activeUsernameScan=null; if(ac.signal.aborted) emit({type:'cancelled'}); if(!res.writableEnded) res.end(); }
       return;
+    }
+    if(req.method==='POST' && pathname==='/profile-fingerprints') {
+      // Public profile fingerprints for hits a lookup already found
+      // (server/profile-fingerprint.cjs): one profile page or documented
+      // public API per hit plus its avatar, no sign-in, capped and time
+      // bounded. Avatars come back hashed with a re-encoded thumbnail; the
+      // original image bytes are not kept or forwarded.
+      assertSameOrigin(req); const signal=clientSignal(req,res); const d=await jsonBody(req,signal);
+      if(!Array.isArray(d.hits)&&!Array.isArray(d.emails)) throw fail(400,'hits or emails required');
+      if((Array.isArray(d.hits)&&d.hits.length>500)||(Array.isArray(d.emails)&&d.emails.length>20)) throw fail(413,'Too many hits');
+      const send=(url,opts)=>tracked('Profile fingerprints',null,()=>request(url,opts));
+      try { return json(res,200,await profileFingerprint.fingerprints({ hits:d.hits, emails:d.emails, usernames:d.usernames, timeoutMs:d.timeoutMs, send, signal })); }
+      catch(e){ if(signal.aborted) throw e; return json(res,e.status||502,errorBody(e)); }
     }
     if(req.method==='POST' && pathname==='/integrated-probe') {
       assertSameOrigin(req); const signal=clientSignal(req,res),d=await jsonBody(req,signal),plan=integratedCatalogs.build(d.source,d.id,d.username);
