@@ -65,17 +65,19 @@
   // Best segmentation of a letters-only string into known words (min length
   // minLen). Returns covered letters and the word count of a full cover.
   function segment(s, minLen) {
-    var n = s.length, cov = new Array(n + 1), full = new Array(n + 1);
+    var n = s.length, cov = new Array(n + 1), full = new Array(n + 1), from = new Array(n + 1);
     cov[0] = 0; full[0] = 0;
     for (var i = 1; i <= n; i++) {
       cov[i] = cov[i - 1]; full[i] = Infinity;
       for (var j = Math.max(0, i - 12); j <= i - minLen; j++) {
         if (!known(s.slice(j, i))) continue;
         if (cov[j] + (i - j) > cov[i]) cov[i] = cov[j] + (i - j);
-        if (full[j] + 1 < full[i]) full[i] = full[j] + 1;
+        if (full[j] + 1 < full[i]) { full[i] = full[j] + 1; from[i] = j; }
       }
     }
-    return { covered: cov[n], words: full[n] };
+    var pieces = [];
+    if (full[n] < Infinity) for (var e = n; e > 0; e = from[e]) pieces.unshift(s.slice(from[e], e));
+    return { covered: cov[n], words: full[n], pieces: pieces };
   }
   // Share of the string covered by keyboard walks or sequences of 4+ characters.
   function walkCover(s) {
@@ -130,11 +132,14 @@
     return compute(handle, opts);
   }
   function compute(handle, opts) {
-    var h = String(handle == null ? '' : handle).trim().replace(/^@+/, '').toLowerCase();
-    if (!h || h.length > 64) return null;
+    var raw = String(handle == null ? '' : handle).replace(/[\u200b-\u200d\u2060\ufeff]/g, '').trim().replace(/^@+/, '');
+    if (!raw || Array.from(raw).length > 64) return null;
+    // Fold accents, full-width and styled letters to plain Latin ("Jos\u00e9",
+    // "\uff4a\uff4f\uff48\uff4e") so they meet the same word lists as ASCII.
+    var h = raw.normalize('NFKD').replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g, '').toLowerCase();
     var core = h.replace(/[._\-\s]+/g, '');
     if (!core) return null;
-    var ascii = /^[a-z0-9]+$/.test(core), L = core.length;
+    var ascii = /^[a-z0-9]+$/.test(core), L = Array.from(core).length;
     var cap = 1, capReason = null;
     function capAt(v, why) { if (v < cap) { cap = v; capReason = why; } }
 
@@ -146,7 +151,11 @@
     var base = 0.35 * clamp((L - 3) / 9) + 0.45 * unexplained + 0.1 * clamp((classes - 1) / 2) + 0.1 * entropyNorm(core);
     var baseReason = L + ' characters' + (seg4.covered ? ', partly common words' : letters.length ? ', no common words' : '') + (classes > 1 ? ', mixed character types' : '');
 
+    // Other scripts are not in the word lists: say so, and never claim more
+    // than "distinctive" (weight 1, the same as no estimate).
+    if (!ascii && /[^\x00-\x7f]/.test(core) && !/[a-z]{3}/.test(core)) { capAt(0.71, Array.from(raw.replace(/[._\-\s]+/g, '')).length + ' characters; other scripts are not checked against the word lists'); }
     if (ascii) {
+      if (L >= 6 && /^(.{1,4})\1{2,}$/.test(core)) capAt(0.12, 'repeated pattern');
       if (L <= 3) capAt(0.15, 'very short handle');
       else if (L === 4) capAt(0.35, 'short handle');
       else if (L === 5) capAt(0.55, 'fairly short handle');
@@ -172,6 +181,7 @@
         var two = twoWords(lettersRest), s3 = two ? null : segment(lettersRest, 3);
         if (two && two.person) capAt(0.3, 'first name + surname');
         else if (two) capAt(0.38, 'two common words joined');
+        else if (s3.words === 3 && NAMES[s3.pieces[0]] && s3.pieces[0].length >= 4 && s3.pieces.slice(1).some(function (p) { return p.length === 3; })) capAt(0.6, 'common first name + a less common part');
         else if (s3.words === 3) capAt(0.55, 'three common words joined');
       }
       // Initial + surname or name ("jsmith", "sarahk", "k.sarah").
@@ -194,7 +204,7 @@
     s = Math.round(clamp(s) * 100) / 100;
     var id = labelOf(s);
     reason = reason.charAt(0).toUpperCase() + reason.slice(1);
-    return Object.freeze({ handle: h, score: s, id: id, label: LABELS[id], short: SHORT[id], reason: reason, weight: WEIGHTS[id], matchNote: MATCH_NOTES[id], scan: scan ? Object.freeze(scan) : null, descriptive: true });
+    return Object.freeze({ handle: raw.toLowerCase(), score: s, id: id, label: LABELS[id], short: SHORT[id], reason: reason, weight: WEIGHTS[id], matchNote: MATCH_NOTES[id], scan: scan ? Object.freeze(scan) : null, descriptive: true });
   }
 
   // Weight for username-only evidence: 1 when unknown, never above 1.

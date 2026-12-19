@@ -181,3 +181,40 @@ test('wired into Username, Deep Dive, case links and the guide; assets and notic
   assert.match(read('THIRD_PARTY_NOTICES.txt'), /shared\/username-words\.js[\s\S]*Public domain \(`licenses\/username-words-PUBLIC-DOMAIN\.txt`\)/);
   assert.match(read('licenses/username-words-PUBLIC-DOMAIN.txt'), /Moby[\s\S]*public domain[\s\S]*Census/);
 });
+
+test('review: accents, full-width and styled letters fold to Latin; other scripts are never weighed down', () => {
+  assert.equal(RU.score('jos\u00e9').id, 'common');
+  assert.equal(RU.score('JOS\u00c91990').reason, 'First name + a year');
+  assert.equal(RU.score('\uff4a\uff4f\uff48\uff4e').id, 'common', 'full-width john');
+  assert.equal(RU.score('john\u200bsmith').reason, 'First name + surname', 'zero-width characters ignored');
+  for (const h of ['\u043c\u0430\u0440\u0438\u044f', '\u738b\u4f1f', '\u0645\u062d\u0645\u062f', '\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00', '\u05e9\u05dc\u05d5\u05dd123', '\ufdfa'.repeat(10)]) {
+    const r = RU.score(h);
+    assert.ok(r, h);
+    assert.equal(r.id, 'distinctive', h + ' -> ' + r.id);
+    assert.equal(r.weight, 1, 'unchecked scripts weigh like no estimate');
+    assert.match(r.reason, /other scripts are not checked against the word lists$/);
+    assert.ok(Number(r.reason.split(' ')[0]) <= 10, 'length in characters as typed: ' + r.reason);
+  }
+  assert.equal(RU.score('\u{1F600}'.repeat(4)).reason.split(' ')[0], '4');
+  assert.equal(RU.score('\u0301\u0301'), null, 'marks only: no estimate');
+  assert.equal(RU.score('a'.repeat(64)).id, 'common');
+  assert.equal(RU.score('\u00e9'.repeat(65)), null, '65 characters as typed: no estimate');
+});
+
+test('review: repeated patterns, name + fragment reason, odd input never throws or echoes markup', () => {
+  assert.equal(RU.score('xyzxyzxyz').reason, 'Repeated pattern');
+  assert.equal(RU.score('abc'.repeat(20)).id, 'common');
+  assert.equal(RU.score('kevinmitnick').reason, 'Common first name + a less common part');
+  assert.equal(RU.score('bigredcar').reason, 'Three common words joined');
+  for (const h of ['<img src=x onerror=alert(1)>', '"><script>', '__proto__', 'constructor', 'toString', 'a'.repeat(10000), '\u202eevil', {}, 42, 'x\u0000y']) {
+    let r;
+    assert.doesNotThrow(() => { r = RU.score(h); }, String(h).slice(0, 20));
+    if (r) {
+      assert.ok(!/[<>"]/.test(r.reason), 'reason never carries the handle');
+      assert.ok(!/<script|onerror/.test(RU.html(r)));
+    }
+  }
+  const t0 = Date.now();
+  for (let i = 0; i < 2000; i++) RU.score('q' + i + 'w'.repeat(i % 60), { scan: { found: i % 50, checked: 100 } });
+  assert.ok(Date.now() - t0 < 3000, 'fast on 64-character handles');
+});

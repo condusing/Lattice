@@ -7,8 +7,8 @@
 //                             domain; Project Gutenberg eBook #3201, also in
 //                             SCOWL other/mwords.tar.gz)
 //   dist.male.first, dist.female.first, dist.all.last  1990 US Census name files (US
-//                             government work, public domain; SCOWL
-//                             other/census-names-1990.zip)
+//                             government work, public domain;
+//                             https://www2.census.gov/topics/genealogy/1990surnames/)
 const fs = require('node:fs'), path = require('node:path');
 const dir = process.argv[2];
 if (!dir) { console.error('usage: node tools/build-username-words.cjs <source-dir>'); process.exit(2); }
