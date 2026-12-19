@@ -145,12 +145,11 @@
     var factors = [];
     var base = BASE[rel.classification] == null ? 0.2 : BASE[rel.classification];
     factors.push({ id: 'classification', delta: base, detail: LABELS[rel.classification] + ' relationship' });
-    var score = base;
+    var score = base, indep = independenceOf(rel);
     if (rel.classification !== 'disputed') {
       // Corroboration counts source families, not provider names: sources
       // that share upstream data (catalogs probing one site, breach indexes
       // carrying one dump) count once. See shared/source-families.js.
-      var indep = independenceOf(rel);
       var n = indep.count;
       if (n > 1) { var c = Math.min(0.2, (n - 1) * 0.08); score += c; factors.push({ id: 'corroboration', delta: c, detail: n + ' independent sources reported it' }); }
       var evidenceCount = (rel.evidence || []).filter(function (e) { return e.kind !== 'analyst-note'; }).length;
@@ -165,7 +164,7 @@
       score = 0.45;
     }
     score = Math.max(0, Math.min(1, Math.round(score * 100) / 100));
-    return { score: score, label: score >= 0.7 ? 'high' : score >= 0.4 ? 'moderate' : 'low', factors: factors, independence: independenceOf(rel) };
+    return { score: score, label: score >= 0.7 ? 'high' : score >= 0.4 ? 'moderate' : 'low', factors: factors, independence: indep };
   }
 
   function sourceFamilies() {
@@ -178,7 +177,14 @@
   function independenceOf(rel) {
     var names = (rel.provenance || []).map(function (p) { return p.provider || p.method || null; }).filter(Boolean);
     var SF = sourceFamilies();
-    if (SF) return SF.score(names);
+    if (SF) {
+      // A link that ends on a URL names the site, so catalog, Holehe and
+      // Digital Footprint sources narrow to that site's family, exactly as
+      // the entity graph does for the same link.
+      var url = null;
+      [rel.target, rel.source].forEach(function (id) { if (!url && typeof id === 'string' && id.indexOf('url:') === 0) url = id.slice(4); });
+      return SF.score(url ? names.map(function (nm) { return { name: nm, url: url }; }) : names);
+    }
     var seen = Object.create(null);
     names.forEach(function (x) { seen[String(x).toLowerCase()] = true; });
     var k = Object.keys(seen).length;

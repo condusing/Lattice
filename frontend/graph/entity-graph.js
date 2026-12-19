@@ -179,11 +179,21 @@
   function independence(e, g) {
     var SF = (typeof window !== 'undefined' && window.LatticeSourceFamilies) || null;
     if (!SF || !e) return null;
-    var url = null;
-    if (g && Array.isArray(g.nodes)) {
-      for (var i = 0; i < g.nodes.length && !url; i++) { var n = g.nodes[i]; if ((n.id === e.to || n.id === e.from) && n.type === 'url') url = n.label; }
-    }
+    var url = null, ix = urlIndex(g);
+    if (ix) url = ix[e.to] || ix[e.from] || null;
     return SF.score((e.sources || []).map(function (s) { return url ? { name: s, url: url } : s; }));
+  }
+  // url-node id -> URL, cached per node array so scoring every link of a
+  // large graph stays linear (rebuilt when the node count changes).
+  var urlIndexCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function urlIndex(g) {
+    if (!g || !Array.isArray(g.nodes)) return null;
+    var hit = urlIndexCache && urlIndexCache.get(g.nodes);
+    if (hit && hit.n === g.nodes.length) return hit.ix;
+    var ix = Object.create(null);
+    g.nodes.forEach(function (n) { if (n && n.type === 'url') ix[n.id] = n.label; });
+    if (urlIndexCache) urlIndexCache.set(g.nodes, { n: g.nodes.length, ix: ix });
+    return ix;
   }
   function indepBrief(sc) { return sc ? { count: sc.count, strength: sc.strength, label: sc.label, families: sc.families.map(function (f) { return f.label; }) } : null; }
 
@@ -745,7 +755,7 @@
       var lb = svg('text', { class: 'lg-label', 'text-anchor': 'middle', y: String(r + 14) }); lb.textContent = labelText(n); grp.append(lb);
       var tt = svg('title', {}); tt.textContent = meta.label + ': ' + n.label; grp.append(tt);
       gNodes.append(grp); nodeEls[n.id] = grp;
-      grp.addEventListener('click', function (ev) { ev.stopPropagation(); if (!dragMoved) select(n.id); });
+      grp.addEventListener('click', function (ev) { ev.stopPropagation(); if (!dragMoved && selected !== n.id) select(n.id); });
       grp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(n.id); } if (ev.key === 'Escape') select(null); });
       grp.addEventListener('pointerdown', function (ev) { startDrag(ev, n.id); });
       grp.addEventListener('pointerenter', function () { hover(n.id); });
@@ -897,7 +907,9 @@
       if (Math.abs(mx) + Math.abs(my) > 2) dragMoved = true;
       pos[drag.id] = { x: drag.orig.x + mx, y: drag.orig.y + my }; place();
     });
-    function endDrag() { var wasPan = drag && drag.pan; drag = null; if (wasPan && !dragMoved) select(null); setTimeout(function () { dragMoved = false; }, 0); }
+    // The stage captures the pointer, so the browser sends the click to the
+    // stage rather than the node: a node press that did not move selects here.
+    function endDrag(ev) { var d = drag, wasPan = d && d.pan; drag = null; if (wasPan && !dragMoved) select(null); else if (d && !d.pan && !dragMoved && ev && ev.type === 'pointerup' && nodeEls[d.id]) select(d.id); setTimeout(function () { dragMoved = false; }, 0); }
     stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
     stage.addEventListener('wheel', function (ev) {
       if (!ev.ctrlKey && !ev.metaKey) return;

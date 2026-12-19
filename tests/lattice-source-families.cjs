@@ -198,3 +198,48 @@ test('the module loads before correlation and is a registered asset', () => {
   assert.equal(require('../server/frontend-assets.cjs')['/shared/source-families.js'], 'shared/source-families.js');
   assert.match(read('shared/correlation/worker.js'), /importScripts\('\.\.\/source-families\.js', 'entities\.js'/);
 });
+
+test('review: a catalog record names its sites, so it never overcounts against the site\'s own API', () => {
+  // One named site: the catalog record is that site's family.
+  assert.deepEqual(SF.score(['GitHub', { name: 'WhatsMyName content checks', sites: [{ site: 'GitHub', url: 'https://github.com/synthetic' }] }]).families.map((f) => f.id), ['site:github']);
+  assert.equal(SF.score(['GitHub', { name: 'URL catalog', sites: ['https://github.com/synthetic'] }]).count, 1);
+  assert.equal(SF.score(['Reddit', { name: 'Holehe', sites: ['reddit'] }]).count, 1);
+  // Several sites, all already covered by their own APIs: adds nothing, source is listed under the site.
+  const cov = SF.score(['GitHub', 'GitLab', { name: 'Maigret catalog checks', sites: [{ site: 'GitHub', url: 'https://github.com/s' }, { site: 'GitLab', url: 'https://gitlab.com/s' }] }]);
+  assert.equal(cov.count, 2);
+  assert.ok(cov.families[0].sources.includes('Maigret catalog checks'));
+  // Several sites, some not covered: one more family (the other sites), never one per site.
+  const more = SF.score(['GitHub', { name: 'Sherlock catalog checks', sites: ['https://github.com/s', 'https://www.reddit.com/user/s', 'https://t.me/s'] }]);
+  assert.deepEqual(more.families.map((f) => f.id), ['site:github', 'username-catalogs']);
+  // Without a site list the old, conservative behaviour holds.
+  assert.equal(SF.score(['GitHub', 'WhatsMyName content checks']).count, 2);
+  assert.equal(SF.siteSlug(null, 'https://t.me/synthetic'), 'telegram');
+  // Deep Dive attaches the sites to catalog and Holehe discovery records.
+  const deep = read('frontend/modules/deep-dive.js');
+  assert.match(deep, /source: "URL catalog", status: [^\n]*sites: scan\.candidateMatches/);
+  assert.match(deep, /unverified candidate site\(s\)", sites: cands/);
+  assert.match(deep, /reported this address — unverified", sites: reported/);
+});
+
+test('review: case-link corroboration counts families; input and rules never corroborate; URL links narrow like the graph', () => {
+  const mk = (provider, target) => R.create({ source: 'alias:synthetic', target: target || 'email:synthetic@example.org', type: 'linked', kind: 'observed', provider, evidence: [{ summary: provider }] });
+  // A rule plus one provider: previously two names, now one family, so no corroboration factor.
+  const ruled = R.merge(mk('rule:shared-email'), mk('GitHub'));
+  const c1 = R.confidence(ruled);
+  assert.equal(c1.independence.count, 1);
+  assert.ok(!c1.factors.some((f) => f.id === 'corroboration'));
+  assert.deepEqual(c1.independence.excluded.map((f) => f.id), ['lattice-rule']);
+  // Two families: the factor detail and the chip agree.
+  const two = R.confidence(R.merge(mk('GitHub'), mk('Gravatar public profile')));
+  const fac = two.factors.find((f) => f.id === 'corroboration');
+  assert.ok(fac && fac.detail.startsWith(two.independence.count + ' independent'));
+  assert.equal(two.independence.count, 2);
+  // Breach indexes share dumps: no corroboration between them.
+  assert.equal(R.confidence(R.merge(mk('Have I Been Pwned'), mk('LeakCheck public breach index'))).independence.count, 1);
+  // A link ending on a URL: a catalog probe of that site and the site's API are one family (as on the graph).
+  const url = 'url:https://github.com/synthetic';
+  assert.equal(R.confidence(R.merge(mk('WhatsMyName content checks', url), mk('GitHub', url))).independence.count, 1);
+  // Unavailable or disputed never lowers anything below the classification base.
+  const disputed = R.dispute ? R.confidence(R.dispute(R.merge(mk('GitHub'), mk('Gravatar public profile')), { by: 'analyst', note: 'x' })) : null;
+  if (disputed) assert.ok(!disputed.factors.some((f) => f.id === 'corroboration'));
+});

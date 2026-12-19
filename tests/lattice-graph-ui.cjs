@@ -128,3 +128,30 @@ test('large graphs are capped, quiet about labels, zoomable and fitted', async (
   assert.ok(r.inStage); assert.ok(r.ms < 4000, 'mount took ' + Math.round(r.ms) + ' ms');
   assert.deepEqual(errors, []); assert.deepEqual(external, []);
 });
+
+test('a mouse click on an entity selects it; a drag moves it without selecting', async () => {
+  await page.evaluate(() => {
+    const G = window.LatticeGraph, g = G.create({ origin: 'test' }), hub = G.addNode(g, 'alias', 'clickhub', { root: true });
+    for (let i = 0; i < 4; i++) G.addEdge(g, hub, G.addNode(g, 'domain', 'click' + i + '.example.test'), 'linked', { source: 'WhatsMyName content checks' });
+    window.__clk = G.mount(window.__mk('g-click'), g, { title: 'Click' });
+  });
+  await page.waitForTimeout(300);
+  const nodes = page.locator('#g-click .lg-node');
+  await nodes.nth(1).click();
+  assert.equal(await page.locator('#g-click .lg-sel').count(), 1, 'mouse click selects the entity');
+  assert.ok(await page.locator('#g-click .lg-d-links li').count() >= 1, 'side panel lists its links');
+  // Clicking empty stage clears the selection.
+  const st = await page.locator('#g-click .lg-stage').boundingBox();
+  await page.mouse.click(st.x + 6, st.y + 6);
+  assert.equal(await page.locator('#g-click .lg-sel').count(), 0, 'empty-stage click clears the selection');
+  // A drag moves the node and does not select it.
+  const before = await page.evaluate(() => window.__clk.positions());
+  const b = await nodes.nth(2).locator('.lg-shape').boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2 + 30, { steps: 5 }); await page.mouse.up();
+  const after = await page.evaluate(() => window.__clk.positions());
+  assert.notDeepEqual(after, before, 'drag moved a node');
+  assert.equal(await page.locator('#g-click .lg-sel').count(), 0, 'a drag does not select');
+  await page.evaluate(() => document.getElementById('g-click').remove());
+  assert.deepEqual(errors, []); assert.deepEqual(external, []);
+});

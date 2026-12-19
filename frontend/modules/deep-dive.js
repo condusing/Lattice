@@ -227,7 +227,7 @@
           });
         }
         if (scan.candidateMatches.length) {
-          f.via.push({ module: "username", source: "URL catalog", status: scan.candidateMatches.length + " page-verified candidate(s)" });
+          f.via.push({ module: "username", source: "URL catalog", status: scan.candidateMatches.length + " page-verified candidate(s)", sites: scan.candidateMatches.slice(0, 50).map((c) => ({ site: c.site || c.platform || c.name || null, url: c.profileUrl || c.url || null })) });
           if (f.confidence !== "reported") {
             f.confidence = "candidate";
             f.nodeType = nodeTypeFor(f.confidence);
@@ -675,7 +675,7 @@
                   seedId: f.id, seedValue: f.value, source: s.name, round,
                 });
               }
-              f.via.push({ module: "username", source: s.name, status: cands.length + " unverified candidate site(s)" });
+              f.via.push({ module: "username", source: s.name, status: cands.length + " unverified candidate site(s)", sites: cands.slice(0, 50).map((c) => ({ site: c.name || c.id || null, url: c.profileUrl || c.url || null })) });
               if (f.confidence !== "reported") {
                 f.confidence = "candidate";
                 f.nodeType = nodeTypeFor(f.confidence);
@@ -720,7 +720,7 @@
               });
             }
             if (reported.length) {
-              f.via.push({ module: "email", source: "Holehe", status: reported.length + " platform(s) reported this address — unverified" });
+              f.via.push({ module: "email", source: "Holehe", status: reported.length + " platform(s) reported this address — unverified", sites: reported.slice(0, 50).map((x) => String(x.platform || x.name || "")).filter(Boolean) });
               if (f.confidence !== "reported") {
                 f.confidence = "candidate";
                 f.nodeType = nodeTypeFor(f.confidence);

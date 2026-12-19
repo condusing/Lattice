@@ -77,7 +77,7 @@
     dev: 'devto', devcommunity: 'devto', dockerhub: 'docker', mastodonsocial: 'mastodon', speedruncom: 'speedrun',
     wordpresscom: 'wordpress', bookingcom: 'booking', stackoverflow: 'stackexchange', stackexchangecom: 'stackexchange',
     youtu: 'youtube', bsky: 'bluesky', bskyapp: 'bluesky', bskysocial: 'bluesky', npmjs: 'npm', redditcom: 'reddit',
-    githubcom: 'github', gitlabcom: 'gitlab', steamcommunity: 'steam', fb: 'facebook', tme: 'telegram',
+    githubcom: 'github', gitlabcom: 'gitlab', steamcommunity: 'steam', fb: 'facebook', tme: 'telegram', t: 'telegram',
   };
   var SITE_LABEL = {
     github: 'GitHub', gitlab: 'GitLab', reddit: 'Reddit', chess: 'Chess.com', hackernews: 'Hacker News', npm: 'npm', bluesky: 'Bluesky',
@@ -183,6 +183,16 @@
     var s2 = slug(raw);
     return SITE_ALIASES[s2] || s2;
   }
+  // Site slugs named by a record's `sites` list (names, hosts, URLs or {site,url}).
+  function sitesOf(list) {
+    var out = [];
+    (Array.isArray(list) ? list.slice(0, 200) : []).forEach(function (x) {
+      var s = x && typeof x === 'object' ? siteSlug(x.site || x.platform || x.name, x.url || x.profileUrl) : /^https?:\/\//i.test(String(x || '')) ? siteSlug(null, x) : siteSlug(x, null);
+      if (s && out.indexOf(s) < 0) out.push(s);
+    });
+    return out;
+  }
+  var GENERIC_SITE_FAMILY = { 'username-catalogs': true, 'holehe': true, 'digital-footprint': true };
   function familyInfo(id, sourceName) {
     if (id.indexOf('site:') === 0) {
       var s = id.slice(5);
@@ -227,6 +237,10 @@
     if (siteNarrows && (site || url)) {
       var s = siteSlug(site, url);
       if (s) fam = 'site:' + s;
+    } else if (siteNarrows && Array.isArray(o.sites)) {
+      // A catalog/Holehe record that names exactly one site is that site.
+      var one = sitesOf(o.sites);
+      if (one.length === 1) fam = 'site:' + one[0];
     }
     if (fam === 'breach-corpus' && (o.dataset || o.breach)) {
       var d = slug(o.dataset || o.breach);
@@ -250,14 +264,28 @@
   function score(sources) {
     var list = Array.isArray(sources) ? sources : sources == null ? [] : [sources];
     var fams = Object.create(null), order = [], excl = Object.create(null), exclOrder = [];
+    var deferred = [];
+    function add(f, nm) {
+      var bucket = f.counts ? fams : excl, ord = f.counts ? order : exclOrder;
+      if (!bucket[f.id]) { bucket[f.id] = { id: f.id, label: f.label, upstream: f.upstream, known: f.known, sources: [] }; ord.push(f.id); }
+      if (nm && bucket[f.id].sources.indexOf(nm) < 0 && bucket[f.id].sources.length < 12) bucket[f.id].sources.push(nm);
+    }
     list.forEach(function (s) {
       var f = resolve(s);
       if (!f) return;
       var nm = typeof s === 'object' && s ? String(s.name || s.source || s.provider || s.method || s.providerId || '') : String(s);
       nm = nm.trim().slice(0, 120);
-      var bucket = f.counts ? fams : excl, ord = f.counts ? order : exclOrder;
-      if (!bucket[f.id]) { bucket[f.id] = { id: f.id, label: f.label, upstream: f.upstream, known: f.known, sources: [] }; ord.push(f.id); }
-      if (nm && bucket[f.id].sources.indexOf(nm) < 0 && bucket[f.id].sources.length < 12) bucket[f.id].sources.push(nm);
+      // A catalog/Holehe record naming several sites is held back: when every
+      // site it names already has its own family here (say the GitHub API),
+      // it repeats them and adds nothing; otherwise it is one more family.
+      var ss = GENERIC_SITE_FAMILY[f.id] && typeof s === 'object' && Array.isArray(s.sites) ? sitesOf(s.sites) : [];
+      if (ss.length > 1) { deferred.push({ f: f, nm: nm, sites: ss }); return; }
+      add(f, nm);
+    });
+    deferred.forEach(function (d) {
+      var covered = d.sites.every(function (x) { return fams['site:' + x]; });
+      if (covered) { var host = fams['site:' + d.sites[0]]; if (d.nm && host.sources.indexOf(d.nm) < 0 && host.sources.length < 12) host.sources.push(d.nm); }
+      else add(d.f, d.nm);
     });
     var n = order.length;
     return {
