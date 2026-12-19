@@ -133,6 +133,11 @@ async function guardedRequest(provider, host, method, fn, signal) {
 // X-Lattice-Dedupe header ("url", "api"): sites another catalog already checks
 // in the same lookup are left out and counted, so no site is checked twice.
 let activeUsernameScan=null;
+// Canary calibration for the per-site fallback routes (/integrated-probe,
+// /wmn-probe), same verdict cache and rule as the streamed scan: a hit whose
+// site also answers positively for a random control handle becomes unknown
+// (catch_all). A failed control keeps the hit.
+const calibrateProbe=(out,def,label,signal,on)=>on===false||out.status!=='candidate'?out:usernameScan.calibrate(out,def,(u,o)=>tracked(label,null,()=>request(u,o)),signal,{timeoutMs:9000,bodyBytes:512*1024}).catch(()=>out);
 function dedupedSummary(source,summary,req){
   const h=String(req.headers['x-lattice-dedupe']||''); if(!h||!summary||!Array.isArray(summary.sites)) return summary;
   const flags=new Set(h.split(',').map(x=>x.trim()));
@@ -207,15 +212,17 @@ const server = http.createServer(async (req,res)=>{
       assertSameOrigin(req); const signal=clientSignal(req,res),d=await jsonBody(req,signal),plan=integratedCatalogs.build(d.source,d.id,d.username);
       if (plan.skipped) return json(res,200,{id:plan.entry.id,name:plan.entry.name,status:'not_checked',reason:plan.reason});
       try {
-        const up=await tracked('Username catalogs ('+String(d.source||'integrated').replace(/[^a-z]/gi,'').slice(0,20)+')',null,()=>request(plan.url,{method:plan.method,headers:plan.headers,body:plan.body,probe:true,timeoutMs:9000,maxRedirects:3,maxResponseBytes:512*1024,signal}));
-        return json(res,200,{id:plan.entry.id,name:plan.entry.name,status:integratedCatalogs.classify(plan.entry,up.status,up.body.toString('utf8'),up.finalUrl,{plain404:usernameScan.PLAIN_404_RESULT}),url:plan.url,method:plan.method});
+        const label='Username catalogs ('+String(d.source||'integrated').replace(/[^a-z]/gi,'').slice(0,20)+')';
+        const up=await tracked(label,null,()=>request(plan.url,{method:plan.method,headers:plan.headers,body:plan.body,probe:true,timeoutMs:9000,maxRedirects:3,maxResponseBytes:512*1024,signal}));
+        const out={id:plan.entry.id,name:plan.entry.name,status:integratedCatalogs.classify(plan.entry,up.status,up.body.toString('utf8'),up.finalUrl,{plain404:usernameScan.PLAIN_404_RESULT}),url:plan.url,method:plan.method};
+        return json(res,200,await calibrateProbe(out,{source:d.source,id:plan.entry.id,name:plan.entry.name},label,signal,d.calibrate));
       }
       catch(e){if(signal.aborted)throw e;return json(res,200,{id:plan.entry.id,name:plan.entry.name,status:'unavailable',url:plan.url,method:plan.method});}
     }
     if(req.method==='GET' && pathname==='/wmn-catalog') return json(res,200,dedupedSummary('wmn',{totalDefinitions:require('./server/catalog/whatsmyname.json').sites.length,sites:wmn.sites.map(s=>({id:s.id,name:s.name,category:s.cat}))},req));
     if(req.method==='POST' && pathname==='/wmn-probe') {
       assertSameOrigin(req); const signal=clientSignal(req,res);const d=await jsonBody(req,signal); const {site,url}=wmn.buildUrl(d.id,d.username);
-      try {const up=await tracked('WhatsMyName catalog',null,()=>request(url,{method:'GET',probe:true,timeoutMs:9000,maxRedirects:0,maxResponseBytes:512*1024,signal}));return json(res,200,{id:site.id,name:site.name,category:site.cat,status:wmn.classify(site,up.status,up.body.toString('utf8')),httpStatus:up.status,url,profileUrl:wmn.profileUrl(site.id,d.username)});}
+      try {const up=await tracked('WhatsMyName catalog',null,()=>request(url,{method:'GET',probe:true,timeoutMs:9000,maxRedirects:0,maxResponseBytes:512*1024,signal}));const out={id:site.id,name:site.name,category:site.cat,status:wmn.classify(site,up.status,up.body.toString('utf8')),httpStatus:up.status,url,profileUrl:wmn.profileUrl(site.id,d.username)};return json(res,200,await calibrateProbe(out,{source:'wmn',id:site.id,name:site.name,category:site.cat},'WhatsMyName catalog',signal,d.calibrate));}
       catch(e){ if(signal.aborted)throw e;return json(res,200,{id:site.id,name:site.name,category:site.cat,status:'unavailable',url}); }
     }
     if(req.method==='GET' && pathname==='/holehe-status') return json(res,200,require('./server/holehe.cjs').holeheStatus());

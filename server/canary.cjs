@@ -47,10 +47,22 @@ function createCanary({ ttlMs = CANARY.ttlMs, now = Date.now, control = controlU
   // run(controlHandle) performs the same site check with the control handle
   // and resolves to its status ('candidate', 'not_found', ...). Resolves to
   // { catchAll, cached } or null when the control proved nothing.
+  //
+  // Concurrent asks for one site share a single control request. A shared
+  // control that proved nothing for its owner (it failed, or the owner's scan
+  // was cancelled, which happens when a new scan replaces it) is not a verdict
+  // for the waiters: each still-running caller then runs its own control once.
+  // Only the caller's own run can reject (its own cancellation).
   async function check(site, run) {
     const hit = cached(site);
     if (hit) { stats.cacheHits++; return { catchAll: hit.catchAll, cached: true }; }
-    if (inflight.has(site)) { stats.cacheHits++; const v = await inflight.get(site); return v ? { catchAll: v.catchAll, cached: true } : null; }
+    const pending = inflight.get(site);
+    if (pending) {
+      const v = await pending.catch(() => null);
+      if (v) { stats.cacheHits++; return { catchAll: v.catchAll, cached: true }; }
+      const again = cached(site);
+      if (again) { stats.cacheHits++; return { catchAll: again.catchAll, cached: true }; }
+    }
     const p = (async () => {
       const handle = control();
       stats.controls++;
@@ -59,13 +71,13 @@ function createCanary({ ttlMs = CANARY.ttlMs, now = Date.now, control = controlU
       // documented not-found (the site tells handles apart).
       if (status !== 'candidate' && status !== 'not_found') return null;
       const v = { catchAll: status === 'candidate', at: now(), control: handle };
-      if (verdicts.size >= maxEntries) verdicts.delete(verdicts.keys().next().value);
+      if (!verdicts.has(site) && verdicts.size >= maxEntries) verdicts.delete(verdicts.keys().next().value);
       verdicts.set(site, v);
       return v;
     })();
     inflight.set(site, p);
     try { const v = await p; return v ? { catchAll: v.catchAll, cached: false } : null; }
-    finally { inflight.delete(site); }
+    finally { if (inflight.get(site) === p) inflight.delete(site); }
   }
 
   return { check, cached, clear() { verdicts.clear(); }, size: () => verdicts.size, stats };

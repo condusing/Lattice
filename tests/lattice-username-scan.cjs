@@ -10,6 +10,12 @@ const reqMod = require('../server/request.cjs');
 const scan = require('../server/username-scan.cjs');
 const integrated = require('../server/integrated-catalogs.cjs');
 const wmn = require('../server/wmn.cjs');
+const canaryMod = require('../server/canary.cjs');
+// Canary calibration is on by default; every scan here gets its own verdict
+// cache and a fixed control handle so stub outcomes and call counts are the
+// same on every run (the shared per-process cache and random controls are
+// covered in tests/lattice-canary.cjs).
+const freshCanary = () => canaryMod.createCanary({ control: () => 'zqctrlprobe7x2k' });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Deterministic pseudo-random latency and outcome per URL.
@@ -77,7 +83,7 @@ test('a full-catalog scan streams every site once, bounded, with unknown for tim
   const inflight = { now: 0, max: 0 }, calls = [], lines = [];
   let firstAt = null;
   const t0 = Date.now();
-  const summary = await scan.scan({ username: 'synthetic_user', concurrency: 96, timeoutMs: 6000, send: stubTransport({ inflight, calls }), emit: (l) => { lines.push(l); if (l.type === 'r' && firstAt === null) firstAt = Date.now() - t0; } });
+  const summary = await scan.scan({ username: 'synthetic_user', canary: freshCanary(), concurrency: 96, timeoutMs: 6000, send: stubTransport({ inflight, calls }), emit: (l) => { lines.push(l); if (l.type === 'r' && firstAt === null) firstAt = Date.now() - t0; } });
   const elapsed = Date.now() - t0;
   const plan = lines[0];
   assert.equal(plan.type, 'plan');
@@ -110,7 +116,7 @@ test('a full-catalog scan streams every site once, bounded, with unknown for tim
 
 test('cancelling stops new checks; nothing unfinished is reported', async () => {
   const ac = new AbortController(), lines = [];
-  const p = scan.scan({ username: 'synthetic_user', concurrency: 32, signal: ac.signal, send: stubTransport({ latency: [20, 30] }), emit: (l) => { lines.push(l); if (l.type === 'r' && lines.length === 200) ac.abort(); } });
+  const p = scan.scan({ username: 'synthetic_user', canary: freshCanary(), concurrency: 32, signal: ac.signal, send: stubTransport({ latency: [20, 30] }), emit: (l) => { lines.push(l); if (l.type === 'r' && lines.length === 200) ac.abort(); } });
   const summary = await p;
   assert.equal(summary.cancelled, true);
   const results = lines.filter((l) => l.type === 'r');
@@ -120,7 +126,7 @@ test('cancelling stops new checks; nothing unfinished is reported', async () => 
 
 test('variants run on WhatsMyName sites only and are labelled as variants', async () => {
   const lines = [];
-  await scan.scan({ username: 'synthetic_user', sources: ['wmn'], variants: ['synthetic.user', 'synthetic_user', '../bad'], concurrency: 64, send: stubTransport({ latency: [1, 3] }), emit: (l) => lines.push(l) });
+  await scan.scan({ username: 'synthetic_user', canary: freshCanary(), sources: ['wmn'], variants: ['synthetic.user', 'synthetic_user', '../bad'], concurrency: 64, send: stubTransport({ latency: [1, 3] }), emit: (l) => lines.push(l) });
   const plan = lines[0];
   assert.deepEqual(plan.variants, ['synthetic.user']);
   const v = lines.filter((l) => l.type === 'r' && l.s === 'variants');
@@ -191,7 +197,7 @@ test('the plan puts a quick tier of the highest-signal sites first', () => {
 
 test('the scan reports the quick tier once, after its last check and before the deep tier ends', async () => {
   const lines = [];
-  const summary = await scan.scan({ username: 'synthetic_user', variants: ['synthetic.user'], concurrency: 128, send: stubTransport({ latency: [1, 6] }), emit: (l) => lines.push(l) });
+  const summary = await scan.scan({ username: 'synthetic_user', canary: freshCanary(), variants: ['synthetic.user'], concurrency: 128, send: stubTransport({ latency: [1, 6] }), emit: (l) => lines.push(l) });
   const plan = lines[0];
   assert.equal(plan.tiers.quick + plan.tiers.deep, plan.total);
   const tiers = lines.map((l, i) => [l, i]).filter(([l]) => l.type === 'tier');
@@ -239,14 +245,14 @@ test('the streamed scan applies the 404 rule; timeouts stay unknown', async () =
   const sherlock = integrated.catalogs.sherlock;
   const lines = [];
   const send = async (url) => { if (/timeout/.test(url)) throw new Error('Upstream timeout'); return { status: 404, headers: {}, body: Buffer.alloc(0), finalUrl: url }; };
-  await scan.scan({ username: 'synthetic_user', sources: ['sherlock', 'maigret'], concurrency: 128, send, emit: (l) => lines.push(l) });
+  await scan.scan({ username: 'synthetic_user', canary: freshCanary(), sources: ['sherlock', 'maigret'], concurrency: 128, send, emit: (l) => lines.push(l) });
   const rows = lines.filter((l) => l.type === 'r' && l.http === 404);
   const statusRows = rows.filter((r) => integrated.catalogs[r.s][r.id].typ === 'status_code');
   assert.ok(statusRows.length > 1000);
   assert.ok(statusRows.every((r) => r.status === 'not_found'), 'status-code 404s are not found');
   assert.ok(sherlock.length > 0);
   const timeouts = [];
-  await scan.scan({ username: 'synthetic_user', sources: ['sherlock'], concurrency: 64, send: async () => { throw new Error('Upstream timeout'); }, emit: (l) => { if (l.type === 'r') timeouts.push(l); } });
+  await scan.scan({ username: 'synthetic_user', canary: freshCanary(), sources: ['sherlock'], concurrency: 64, send: async () => { throw new Error('Upstream timeout'); }, emit: (l) => { if (l.type === 'r') timeouts.push(l); } });
   const ran = timeouts.filter((r) => r.status !== 'not_checked'); // handles a site's own rule rejects are never requested
   assert.ok(ran.length > 100 && ran.every((r) => r.status === 'unavailable' && r.reason === 'timeout'));
 });

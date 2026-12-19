@@ -239,3 +239,80 @@ test('streamed client: sends calibrate:false only when the toggle is off and not
   assert.equal('calibrate' in bodies[0], false, 'default on: the server calibrates without being asked');
   assert.equal(bodies[1].calibrate, false);
 });
+
+test('a shared control that proves nothing (failed or its scan was cancelled) is not a verdict: the waiter runs its own', async () => {
+  // A new scan cancels the one before it, so two scans can wait on one
+  // control request. The cancelled owner rejects; the waiter must neither
+  // inherit that rejection nor lose calibration.
+  const c = canaryMod.createCanary({ control: () => CONTROL });
+  let release;
+  const owner = c.check('s:1', () => new Promise((_, reject) => { release = () => reject(Object.assign(new Error('Cancelled'), { code: 'ABORT_ERR' })); }));
+  let waiterRuns = 0;
+  const waiter = c.check('s:1', async () => { waiterRuns++; return 'candidate'; });
+  await new Promise((r) => setImmediate(r));
+  release();
+  await assert.rejects(owner, /Cancelled/, 'the owner sees its own cancellation');
+  assert.deepEqual(await waiter, { catchAll: true, cached: false });
+  assert.equal(waiterRuns, 1, 'the waiter ran its own control once');
+  assert.equal(c.cached('s:1').catchAll, true);
+  // A shared control that times out (null) also leaves the waiter to try.
+  const c2 = canaryMod.createCanary({ control: () => CONTROL });
+  let n = 0;
+  const [a, b] = await Promise.all([
+    c2.check('s:2', async () => { n++; await new Promise((r) => setTimeout(r, 10)); return 'unavailable'; }),
+    c2.check('s:2', async () => { n++; return 'not_found'; }),
+  ]);
+  assert.equal(a, null);
+  assert.deepEqual(b, { catchAll: false, cached: false });
+  assert.equal(n, 2);
+});
+
+test('cross-scan race: cancelling the first scan does not turn the second scan\'s hits into errors', async () => {
+  const f = fixture();
+  const canary = canaryMod.createCanary({ control: () => CONTROL });
+  const ac = new AbortController();
+  // Scan 1's control requests hang until it is cancelled.
+  const hang = async (url, opts) => {
+    if (!url.includes(CONTROL)) return f.send(url, opts);
+    return new Promise((_, reject) => opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('Cancelled'), { code: 'ABORT_ERR' })), { once: true }));
+  };
+  const first = scan.scan({ username: USER, sources: ['sherlock'], quickOnly: true, concurrency: 64, timeoutMs: 3000, canary, signal: ac.signal, send: hang, emit: () => {} });
+  await new Promise((r) => setTimeout(r, 30));
+  const second = run(f, { canary });
+  await new Promise((r) => setTimeout(r, 30));
+  ac.abort();
+  assert.equal((await first).cancelled, true);
+  const r = await second;
+  assert.equal(r.row(f.A).status, 'inconclusive');
+  assert.equal(r.row(f.A).reason, 'catch_all');
+  assert.equal(r.row(f.B).status, 'candidate');
+  assert.equal(r.rows.filter((x) => x.reason === 'error').length, 0, 'no hit became an error');
+});
+
+test('a catch-all row keeps its category tags; the fallback routes share the calibration', async () => {
+  const canary = canaryMod.createCanary({ control: () => CONTROL });
+  const row = { s: 'sherlock', id: 7, name: 'Tagged', status: 'candidate', url: 'https://x.example/u', profileUrl: 'https://x.example/u', tags: ['gaming'] };
+  const f = fixture();
+  const def = { source: 'sherlock', id: f.A.job.id, name: f.A.job.name };
+  const out = await scan.calibrate(row, def, f.send, null, { timeoutMs: 3000, bodyBytes: 1024 }, canary);
+  assert.equal(out.calibrated, true);
+  assert.equal(out.status, 'inconclusive');
+  assert.deepEqual(out.tags, ['gaming'], 'category tags survive calibration');
+  assert.equal(out.profileUrl, undefined);
+  assert.equal(out.url, undefined);
+  // WhatsMyName: the control is checked with the same site rule.
+  const site = require('../server/wmn.cjs').sites[0];
+  const wrow = { id: site.id, name: site.name, category: site.cat, status: 'candidate', url: 'u', profileUrl: 'p' };
+  const wcalls = [];
+  const wout = await scan.calibrate(wrow, { source: 'wmn', id: site.id, name: site.name, category: site.cat }, async (url) => { wcalls.push(url); return { status: 404, headers: {}, body: Buffer.alloc(0), finalUrl: url }; }, null, { timeoutMs: 3000, bodyBytes: 1024 }, canary);
+  assert.equal(wcalls.length, 1);
+  assert.ok(wcalls[0].includes(CONTROL));
+  assert.equal(wout.status, 'candidate', 'a site that tells handles apart keeps the hit');
+  // Wiring: /integrated-probe and /wmn-probe calibrate hits unless the page
+  // sends calibrate:false, and the per-catalog fallback sends it when off.
+  const proxy = read('local-proxy.cjs');
+  assert.match(proxy, /const calibrateProbe=\(out,def,label,signal,on\)=>on===false\|\|out\.status!=='candidate'\?out:usernameScan\.calibrate\(/);
+  assert.equal((proxy.match(/await calibrateProbe\(out,/g) || []).length, 2, 'both fallback routes calibrate');
+  const client = read('frontend/providers/catalog-integrations.js');
+  assert.equal((client.match(/username:(?:u|ctx\.query),\.\.\.\(ctx\.options\.usernameCalibrate===false\?\{calibrate:false\}:\{\}\)/g) || []).length, 2);
+});

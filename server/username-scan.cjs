@@ -189,10 +189,14 @@ function profileUrlFor(def, username) {
 // same worker slot (so the pool size still bounds requests in flight) with
 // the same per-site timeout. A catch-all site's row becomes unknown with a
 // reason; a failed control keeps the hit as it was.
-async function calibrate(r, def, send, signal, opts, canary) {
-  const v = await canary.check(def.source + ':' + def.id, async (control) => (await checkOne(def, control, send, signal, opts)).status);
+// Also used by the per-site fallback routes (/integrated-probe, /wmn-probe)
+// so both paths share one verdict cache.
+async function calibrate(r, def, send, signal, opts, canary = sharedCanary) {
+  const v = await canary.check(def.source + ':' + def.id, async (control) => (await checkOne({ tags: [], ...def }, control, send, signal, opts)).status);
   if (signal?.aborted || !v || !v.catchAll) return r;
-  const { profileUrl, url, tags, ...rest } = r;
+  // The row keeps its category tags; it loses its profile link (a catch-all
+  // page is not a profile).
+  const { profileUrl, url, ...rest } = r;
   return { ...rest, status: 'inconclusive', reason: canaryMod.REASON, reasonText: canaryMod.REASON_TEXT, calibrated: true };
 }
 
