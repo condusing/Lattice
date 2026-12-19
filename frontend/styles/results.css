@@ -415,6 +415,18 @@ html[data-lattice-theme] a.run-live-site:hover { border-color: var(--accent); co
 .lt-conflicts > p.lt-conflicts-note, html[data-lattice-theme] .lt-conflicts > p.lt-conflicts-note { margin-top: 12px; }
 .fp-match > .lt-conflict { grid-column: 1 / -1; justify-self: start; margin-left: 0; }
 .ua-fp .lt-conflict, .ws-table td > .lt-conflict, .deep-attr-group > .lt-conflict, .deep-detail-body > .lt-conflict { display: block; margin: 4px 0 0; width: fit-content; max-width: 100%; }
+/* Provider agreement (shared/phone-agreement.js): chips reuse the Conflict badge shape. */
+.lt-agree-chip, .lt-agree-badge { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 2px 9px; border-radius: var(--r-pill); background: var(--unknown-soft); color: var(--text-2); font-size: 11px; font-weight: 650; line-height: 1.3; white-space: nowrap; vertical-align: middle; }
+.lt-agree-chip::before, .lt-agree-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.lt-agree-chip[data-state="agree"], .lt-agree-badge[data-state="agree"] { background: var(--positive-soft); color: var(--positive); }
+.lt-agree-chip[data-state="conflict"], .lt-agree-badge[data-state="conflict"] { background: var(--warning-soft); color: var(--warning); }
+.lt-agree-chip[data-severity="major"], .lt-agree-badge[data-severity="major"] { background: var(--error-soft); color: var(--error); }
+.lt-agree h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.lt-agree-card[data-state="agree"], .lt-agree-card[data-state="single"], .lt-agree-card[data-state="unknown"] { border-left-color: var(--border); }
+.lt-agree-card[data-state="agree"] { border-left-color: var(--positive); }
+.lt-agree > p.lt-agree-sum, html[data-lattice-theme] .lt-agree > p.lt-agree-sum { margin: 0 0 10px; color: var(--text-2); font-size: 12.5px; }
+.lt-agree > p.lt-agree-providers, html[data-lattice-theme] .lt-agree > p.lt-agree-providers { margin: 10px 0 0; color: var(--text-3); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.lt-agree .lt-agree-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
 @media (max-width: 480px) {
   .lt-conflict-pop { max-width: 100%; }
   .lt-conflict > summary { min-height: 28px; }

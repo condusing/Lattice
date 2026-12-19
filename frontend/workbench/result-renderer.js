@@ -297,6 +297,18 @@
     if (r.source === "username" || r.source === "email" || r.source === "deep") {
       try { const CX = window.LatticeContradictions, cs = CX && CX.sectionElement(CX.forRun(r)); if (cs) root.append(cs); } catch (_) {}
     }
+    // Provider agreement (shared/phone-agreement.js): each phone field across
+    // the offline numbering plan and the keyed providers, side by side.
+    if (r.source === "phone") {
+      try {
+        const PA = window.LatticePhoneAgreement, a = PA && PA.forRun(r), sec = a && PA.sectionElement(a);
+        if (sec) {
+          const SX = window.LatticeScoreExplain, why = SX && SX.element(SX.fromPhoneAgreement(a));
+          if (why) sec.querySelector(".lt-agree-sum")?.append(why);
+          root.append(sec);
+        }
+      } catch (_) {}
+    }
     if (r.source === "text") window.LatticeUI?.mountEntitySection?.(root, r);
     if (r.source === "image" && local.metadataSummary && typeof local.metadataSummary === "object") {
       const md = local.metadataSummary;

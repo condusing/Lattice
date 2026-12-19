@@ -281,6 +281,20 @@
     return make({ kind: 'risk', title: 'Review priority', score: s.scored ? s.score : null, scoreText: s.scored ? s.score + ' / 100 \u00b7 ' + s.level : s.level, basis: s.scored ? 'sum' : 'label', raised: raised, lowered: lowered, unknown: unknown, sources: sources, notes: notes });
   }
 
+  /* Cross-provider phone agreement (shared/phone-agreement.js forRun()).
+     Agreement and conflicts are support and caution lines only: no delta,
+     no score, and providers that did not answer stay unknown. */
+  var PHONE_NOTE = 'Agreement lines are support or caution to review; they do not change any score. Region is the numbering-plan allocation area, not the subscriber\u2019s live location.';
+  function fromPhoneAgreement(a, opts) {
+    if (!a || !Array.isArray(a.fields)) return null;
+    var PA = (opts && opts.phoneAgreement) || (typeof globalThis === 'object' ? globalThis.LatticePhoneAgreement : null);
+    var lines = PA && typeof PA.explainLines === 'function' ? PA.explainLines(a) : { support: [], caution: [], unknown: [] };
+    var c = a.counts || {};
+    var text = [c.agree ? c.agree + ' agree' : '', c.conflict ? c.conflict + ' conflict' + (a.severity === 'minor' ? ' (minor)' : '') : '', c.single ? c.single + ' single source' : '', c.unknown ? c.unknown + ' unknown' : ''].filter(Boolean).join(' \u00b7 ');
+    var srcs = (a.providers || []).map(function (p) { return { label: p.source, counted: !!p.answered, items: [p.status] }; });
+    return make({ kind: 'phone-agreement', title: 'Phone provider agreement', score: null, scoreText: text || 'No provider data', basis: 'label', raised: lines.support, lowered: lines.caution, unknown: lines.unknown, sources: srcs, notes: [PHONE_NOTE] });
+  }
+
   var DEEP_WORD = { seed: 'Starting point', reported: 'Provider-reported', candidate: 'Candidate, verify' };
   /* Deep Dive finding status (frontend/modules/deep-dive.js). */
   function fromDeepFinding(f) {
@@ -390,6 +404,7 @@
     if (deps.risk) { var rx = fromRisk(deps.risk, { tiers: deps.riskTiers, profile: deps.riskProfile }); if (rx) out.push(rx); }
     var RU = deps.usernameRarity, SF = deps.sourceFamilies;
     var rar = null;
+    if (r.source === 'phone' && deps.phoneAgreement) { var pa = null; try { pa = fromPhoneAgreement(deps.phoneAgreement.forRun(r), { phoneAgreement: deps.phoneAgreement }); } catch (_) { pa = null; } if (pa) out.push(pa); }
     if (r.source === 'username') {
       var sum = local.siteSummary;
       if (!sum && deps.usernameIntel) { try { sum = deps.usernameIntel.mergeSites({ query: r.query, sources: r.data.sources, local: local }); } catch (_) { sum = null; } }
@@ -423,7 +438,7 @@
     var g = typeof globalThis === 'object' ? globalThis : {};
     var risk = null;
     try { risk = g.LatticeInsights && typeof g.LatticeInsights.scoreRaw === 'function' ? g.LatticeInsights.scoreRaw(r) : null; } catch (_) { risk = null; }
-    return forRun(r, { sourceFamilies: g.LatticeSourceFamilies, usernameRarity: g.LatticeUsernameRarity, usernameIntel: g.LatticeUsernameIntel, risk: risk, contradictions: g.LatticeContradictions });
+    return forRun(r, { sourceFamilies: g.LatticeSourceFamilies, usernameRarity: g.LatticeUsernameRarity, usernameIntel: g.LatticeUsernameIntel, risk: risk, contradictions: g.LatticeContradictions, phoneAgreement: g.LatticePhoneAgreement });
   }
   /* A copy of a result with its explanations, for the JSON export. */
   function withExplanations(r, list) {
@@ -434,6 +449,9 @@
     // Contradiction flags (shared/contradictions.js) travel with the export.
     var CX = typeof globalThis === 'object' ? globalThis.LatticeContradictions : null;
     if (CX && !out.conflicts) { try { var cr = CX.forRun(r); if (cr.compared >= 2) out.conflicts = { schema: cr.schema, note: cr.note, compared: cr.compared, items: cr.items, links: cr.matches }; } catch (_) {} }
+    // Cross-provider phone agreement (shared/phone-agreement.js) travels with the export.
+    var PA = typeof globalThis === 'object' ? globalThis.LatticePhoneAgreement : null;
+    if (PA && !out.phoneAgreement) { try { var pg = PA.forRun(r); if (pg) out.phoneAgreement = pg; } catch (_) {} }
     return out;
   }
   /* Markdown section for the Markdown export ('' when nothing is scored). */
@@ -451,7 +469,7 @@
     SCHEMA: SCHEMA, NOTE: NOTE, forRunWithGlobals: forRunWithGlobals, withExplanations: withExplanations, markdownSection: markdownSection, htmlSection: htmlSection,
     conflictCautions: conflictCautions, make: make, valid: valid, total: total, consistent: consistent,
     fromIndependence: fromIndependence, fromRarity: fromRarity, fromAccountRow: fromAccountRow,
-    fromFingerprintMatch: fromFingerprintMatch, fromRelationship: fromRelationship, fromRisk: fromRisk, fromDeepFinding: fromDeepFinding,
+    fromFingerprintMatch: fromFingerprintMatch, fromPhoneAgreement: fromPhoneAgreement, fromRelationship: fromRelationship, fromRisk: fromRisk, fromDeepFinding: fromDeepFinding,
     forRun: forRun, html: html, htmlBlock: htmlBlock, element: element, markdown: markdown, esc: esc,
   };
 });

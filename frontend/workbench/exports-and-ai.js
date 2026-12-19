@@ -139,6 +139,7 @@
         out.push("- … " + (r.data.links.length - 20) + " more link" + (r.data.links.length - 20 === 1 ? "" : "s") + " omitted from this export");
     }
     try { const CX = window.LatticeContradictions, cx = CX ? CX.markdownSection(CX.forRun(r).items) : ""; if (cx) out.push("", cx); } catch (_) {}
+    try { const PA = window.LatticePhoneAgreement, pa = PA ? PA.markdownSection(PA.forRun(r)) : ""; if (pa) out.push("", pa); } catch (_) {}
     try { const SX = window.LatticeScoreExplain, why = SX ? SX.markdownSection(SX.forRunWithGlobals(r)) : ""; if (why) out.push("", why); } catch (_) {}
     out.push("");
     return out.join("\n");

@@ -63,6 +63,7 @@
       '.lt-why-block{border:1px solid #e8e8eb;border-radius:10px;padding:10px 13px;margin:0 0 10px;font-size:12.5px}.lt-why-head{display:flex;justify-content:space-between;gap:10px;margin:0 0 4px}.lt-why-sect h5{margin:6px 0 2px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#89898c}.lt-why-sect ul{margin:0;padding-left:18px}.lt-why-d{font-weight:700;margin-right:6px}.lt-why-items{display:block;color:#727275;overflow-wrap:anywhere}.lt-why-note{color:#727275;font-size:11.5px;margin:4px 0 0}' +
       '.foot{margin-top:26px;color:#9b9b9e;font-size:11px;border-top:1px solid #e8eee5;padding-top:14px}' +
       (window.LatticeContradictions ? window.LatticeContradictions.EXPORT_CSS : '') +
+      (window.LatticePhoneAgreement ? window.LatticePhoneAgreement.EXPORT_CSS : '') +
       '</style></head><body><div class="wrap">' +
       '<h1>Lattice case report</h1><p class="sub">' + __lattice_env.esc(__lattice_env.modLabel(r.source)) + ' · ' + __lattice_env.esc(r.query) + ' · generated ' + new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC · status ' + __lattice_env.esc(r.status) + '</p>' +
       '<div class="stats"><div class="stat"><b>' + counts.ok + '</b><span>Data returned</span></div><div class="stat"><b>' + counts.empty + '</b><span>No result</span></div><div class="stat"><b>' + counts.warn + '</b><span>Unavailable</span></div><div class="stat"><b>' + counts.muted + '</b><span>Not checked</span></div></div>' +
@@ -98,6 +99,7 @@
     }
     // Conflicts (shared/contradictions.js), values side by side.
     try { var CX = window.LatticeContradictions; if (CX) { var cxs = CX.htmlSection(CX.forRun(r).items); if (cxs) html += cxs; } } catch (_) {}
+    try { var PA = window.LatticePhoneAgreement; if (PA) html += PA.htmlSection(PA.forRun(r)); } catch (_) {}
     try { var SX = window.LatticeScoreExplain; if (SX) html += SX.htmlSection(SX.forRunWithGlobals(r)); } catch (_) {}
     html += '<div class="foot">Generated locally by Lattice ' + __lattice_env.esc(r.appVersion || '') + '. Every value above came from a public-source response or local parsing; verify before acting on it.</div></div></body></html>';
     var blob = new Blob([html], { type: 'text/html' });
