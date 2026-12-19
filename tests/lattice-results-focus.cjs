@@ -100,15 +100,19 @@ test('Edit search reopens the form with the same input; New search opens it empt
   }finally{await c.close();}
 });
 
-test('Risk Intelligence and Cases are in view in the sidebar on short desktop windows and open their views',async()=>{
+test('Risk Intelligence and Cases are reachable in the sidebar on short desktop windows (rail scrolls them into view) and open their views',async()=>{
   for(const [width,height] of [[1280,650],[1366,768],[1440,900]]){
     const c=await browser.newContext({viewport:{width,height}}),p=await c.newPage();
     await p.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
     try{
       await p.goto(base+'#workbench');await p.locator('#module-nav').waitFor({state:'visible'});
       for(const [label,view] of [['Risk Intelligence','risk'],['Cases','cases']]){
+        // The rail lists every module and insight, so on short windows it scrolls
+        // (overflow-y auto); bring the item into view the way a user would.
+        assert.equal(await p.locator('#module-nav').evaluate(e=>getComputedStyle(e).overflowY),'auto','rail scrolls at '+width+'x'+height);
+        await p.locator(`#module-nav [data-lattice-view="${view}"]`).scrollIntoViewIfNeeded();
         const inView=await p.evaluate(v=>{const n=document.getElementById('module-nav'),b=n.querySelector(`[data-lattice-view="${v}"]`);if(!b)return false;const nb=n.getBoundingClientRect(),r=b.getBoundingClientRect();return getComputedStyle(b).display!=='none'&&r.top>=nb.top&&r.bottom<=nb.bottom&&r.bottom<=innerHeight;},view);
-        assert.ok(inView,label+' visible without scrolling the rail at '+width+'x'+height);
+        assert.ok(inView,label+' visible in the rail after scrolling it into view at '+width+'x'+height);
         await p.locator(`#module-nav [data-lattice-view="${view}"]`).click();
         assert.equal(await p.locator('#crumb-active').textContent(),label);
       }

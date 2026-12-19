@@ -2,6 +2,22 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.6.0] - 2026-12-19
+
+### Added
+
+- **Phone agreement across providers.** When more than one phone provider answers for a number, Lattice compares what they say about country, validity, carrier, line type and region. Agreement and disagreement are shown with the sources side by side; a country or validity disagreement is a major conflict, while carrier, line type and region differences are minor because numbers can be ported (brand names of the same carrier count as agreement), and a provider that did not answer is unknown, never evidence against. Regions are compared only at state or province level; anything less precise is shown as **Not comparable**. Region still means the numbering-plan area, not where the person is. Phone agreement appears in Why? without changing any score, and travels with exports.
+- **Timeline sanity checks.** Lattice puts the dates it finds (account creation, breaches, domain registration, Deep Dive findings) on a timeline and flags ones that cannot be right: an account created before the site existed, a date in the future, a breach before the site or account existed, or a domain registered after accounts that point to it. Times without a time zone are read as UTC. Flags are cautions in Why?, never score changes, and are included in exports.
+
+### Fixed
+
+- Removed a page `unload` handler that the browser blocks and that kept Lattice out of the back/forward cache; the history lock is still released when the page closes.
+- Updated browser tests to follow the current layout (the search form folds into a summary bar after a lookup; the sidebar scrolls on short windows).
+
+### Planned
+
+These are planned for a later release and are not in 0.6.0: PGP and ORCID identifiers as evidence, archived (Wayback) snapshots for deleted profile links, and an accuracy test set with precision and recall measured on consenting identities.
+
 ## [0.5.0] - 2026-12-19
 
 ### Added

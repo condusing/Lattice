@@ -1,10 +1,10 @@
 # Lattice
 
-Version 0.5.0 · Apache-2.0 OR GPL-3.0-only
+Version 0.6.0 · Apache-2.0 OR GPL-3.0-only
 
 ![Lattice demo: a lookup, its entity graph, Add to case, and the case workspace graph](docs/demo.gif)
 
-Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.5.0`; exported results carry `appVersion: 0.5.0`.
+Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.6.0`; exported results carry `appVersion: 0.6.0`.
 
 | Light | Dark | Case graph |
 |---|---|---|
@@ -84,6 +84,8 @@ Workspace: Username, Email, Phone, IP / Domain, Crypto, Text, Image and Deep Div
 - **Profile fingerprints and backlinks.** Found profiles are compared by display name, bio, declared links and avatar (perceptual hash, Gravatar included); profiles that link to each other are marked as mutual backlinks (self-asserted). Matches are evidence to review, not proof.
 - **Independent sources and username rarity.** Agreement is counted per source family, so shared upstream data counts once; common handles get a weak-match note.
 - **Why? and Conflict flags.** Every score has a Why? breakdown (raised, lowered, unknown, sources) that never changes it. Self-reported values that disagree across linked profiles are shown side by side with a Conflict badge; Lattice never picks one and never geolocates anyone. Both travel with exports.
+- **Phone agreement.** When two or more phone providers answer, Lattice compares their country, validity, carrier, line type and region; disagreements are flagged, an unknown provider never counts against, and regions are only compared at state or province level (otherwise Not comparable).
+- **Timeline checks.** Dates from accounts, breaches, domains and Deep Dive findings are put in order and impossible ones are flagged, such as an account older than the site itself, a future date, or a breach before the account existed. Flags are cautions in Why?, not score changes.
 
 ## Breach exposure context
 
