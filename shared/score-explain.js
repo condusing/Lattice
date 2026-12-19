@@ -295,6 +295,20 @@
     return make({ kind: 'phone-agreement', title: 'Phone provider agreement', score: null, scoreText: text || 'No provider data', basis: 'label', raised: lines.support, lowered: lines.caution, unknown: lines.unknown, sources: srcs, notes: [PHONE_NOTE] });
   }
 
+  /* Timeline sanity checks (shared/timeline.js forRun()): flags are caution
+     lines, an ordered timeline is support; no delta, no score. */
+  var TIMELINE_NOTE = 'Timeline lines are support or caution to review; they do not change any score. Dates are what sources reported (UTC).';
+  function fromTimeline(t, opts) {
+    if (!t || !Array.isArray(t.events) || !t.events.length) return null;
+    var TL = (opts && opts.timeline) || (typeof globalThis === 'object' ? globalThis.LatticeTimeline : null);
+    var lines = TL && typeof TL.explainLines === 'function' ? TL.explainLines(t) : { support: [], caution: [], unknown: [] };
+    var srcs = [], seen = Object.create(null);
+    t.events.forEach(function (e) { var k = e.source || e.subject; if (k && !seen[k] && srcs.length < 12) { seen[k] = 1; srcs.push({ label: k, counted: true, items: [e.label + ' ' + e.date] }); } });
+    var c = t.counts || {};
+    var text = c.events + ' dated event' + (c.events === 1 ? '' : 's') + (t.items.length ? ' \u00b7 ' + t.items.length + ' flag' + (t.items.length === 1 ? '' : 's') + (c.major ? ' (' + c.major + ' major)' : '') : ' \u00b7 no flags');
+    return make({ kind: 'timeline', title: 'Timeline sanity checks', score: null, scoreText: text, basis: 'label', raised: lines.support, lowered: lines.caution, unknown: lines.unknown, sources: srcs, notes: [TIMELINE_NOTE] });
+  }
+
   var DEEP_WORD = { seed: 'Starting point', reported: 'Provider-reported', candidate: 'Candidate, verify' };
   /* Deep Dive finding status (frontend/modules/deep-dive.js). */
   function fromDeepFinding(f) {
@@ -405,6 +419,7 @@
     var RU = deps.usernameRarity, SF = deps.sourceFamilies;
     var rar = null;
     if (r.source === 'phone' && deps.phoneAgreement) { var pa = null; try { pa = fromPhoneAgreement(deps.phoneAgreement.forRun(r), { phoneAgreement: deps.phoneAgreement }); } catch (_) { pa = null; } if (pa) out.push(pa); }
+    if (deps.timeline && /^(username|email|ip|deep)$/.test(r.source)) { var tx = null; try { tx = fromTimeline(deps.timeline.forRun(r), { timeline: deps.timeline }); } catch (_) { tx = null; } if (tx) out.push(tx); }
     if (r.source === 'username') {
       var sum = local.siteSummary;
       if (!sum && deps.usernameIntel) { try { sum = deps.usernameIntel.mergeSites({ query: r.query, sources: r.data.sources, local: local }); } catch (_) { sum = null; } }
@@ -438,7 +453,7 @@
     var g = typeof globalThis === 'object' ? globalThis : {};
     var risk = null;
     try { risk = g.LatticeInsights && typeof g.LatticeInsights.scoreRaw === 'function' ? g.LatticeInsights.scoreRaw(r) : null; } catch (_) { risk = null; }
-    return forRun(r, { sourceFamilies: g.LatticeSourceFamilies, usernameRarity: g.LatticeUsernameRarity, usernameIntel: g.LatticeUsernameIntel, risk: risk, contradictions: g.LatticeContradictions, phoneAgreement: g.LatticePhoneAgreement });
+    return forRun(r, { sourceFamilies: g.LatticeSourceFamilies, usernameRarity: g.LatticeUsernameRarity, usernameIntel: g.LatticeUsernameIntel, risk: risk, contradictions: g.LatticeContradictions, phoneAgreement: g.LatticePhoneAgreement, timeline: g.LatticeTimeline });
   }
   /* A copy of a result with its explanations, for the JSON export. */
   function withExplanations(r, list) {
@@ -452,6 +467,9 @@
     // Cross-provider phone agreement (shared/phone-agreement.js) travels with the export.
     var PA = typeof globalThis === 'object' ? globalThis.LatticePhoneAgreement : null;
     if (PA && !out.phoneAgreement) { try { var pg = PA.forRun(r); if (pg) out.phoneAgreement = pg; } catch (_) {} }
+    // Timeline sanity checks (shared/timeline.js) travel with the export.
+    var TL = typeof globalThis === 'object' ? globalThis.LatticeTimeline : null;
+    if (TL && !out.timeline && r.data && /^(username|email|ip|deep)$/.test(r.source)) { try { var tl = TL.forRun(r); if (tl.events.length) out.timeline = tl; } catch (_) {} }
     return out;
   }
   /* Markdown section for the Markdown export ('' when nothing is scored). */
@@ -469,7 +487,7 @@
     SCHEMA: SCHEMA, NOTE: NOTE, forRunWithGlobals: forRunWithGlobals, withExplanations: withExplanations, markdownSection: markdownSection, htmlSection: htmlSection,
     conflictCautions: conflictCautions, make: make, valid: valid, total: total, consistent: consistent,
     fromIndependence: fromIndependence, fromRarity: fromRarity, fromAccountRow: fromAccountRow,
-    fromFingerprintMatch: fromFingerprintMatch, fromPhoneAgreement: fromPhoneAgreement, fromRelationship: fromRelationship, fromRisk: fromRisk, fromDeepFinding: fromDeepFinding,
+    fromFingerprintMatch: fromFingerprintMatch, fromPhoneAgreement: fromPhoneAgreement, fromTimeline: fromTimeline, fromRelationship: fromRelationship, fromRisk: fromRisk, fromDeepFinding: fromDeepFinding,
     forRun: forRun, html: html, htmlBlock: htmlBlock, element: element, markdown: markdown, esc: esc,
   };
 });

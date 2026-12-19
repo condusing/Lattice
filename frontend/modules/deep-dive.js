@@ -969,7 +969,7 @@
     followers: "followers", karma: "karma", linkKarma: "link karma",
     commentKarma: "comment karma", publicRepos: "public repositories",
     balance: "reported balance", transactionCount: "reported transactions",
-    firstSeen: "first seen", lastSeen: "last seen",
+    firstSeen: "first seen", lastSeen: "last seen", registered: "registered",
     ensName: "ENS name", accountSequence: "account sequence",
     unconfirmedTransactions: "unconfirmed transactions",
     url: "reported URL", web_url: "reported URL",

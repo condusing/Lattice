@@ -152,6 +152,13 @@ function declaredOf(person) {
   if (g) d.gender = g;
   return Object.keys(d).length ? d : null;
 }
+// Account created date a profile publishes itself (JSON-LD dateCreated,
+// GitHub created_at), as an ISO string; checked by shared/timeline.js.
+function createdOf(v) {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v.trim())) return null;
+  const t = Date.parse(v.trim());
+  return Number.isFinite(t) && t > Date.UTC(1990, 0, 1) && t < Date.UTC(2101, 0, 1) ? new Date(t).toISOString() : null;
+}
 const imageOf = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? imageOf(v[0]) : v && typeof v === 'object' ? v.url || v.contentUrl || null : null);
 
 // Display name from a page title: "Jane Doe (@jane) / X" -> "Jane Doe".
@@ -195,7 +202,9 @@ function extractProfile(html, pageUrl, site) {
   if (person) for (const s of [].concat(person.sameAs || [], person.url || [])) { const u = typeof s === 'string' ? absUrl(s, pageUrl) : null; if (u) links.push(u); }
   if (!via.length && (bio || avatar)) via.push('page meta');
   const declared = declaredOf(person);
-  return { displayName, bio, avatarUrl: avatar, links: tidyLinks(links, pageUrl), via: via.length ? via : ['page meta'], ...(declared ? { declared } : {}) };
+  const page = people.find((x) => /ProfilePage/i.test([].concat(x['@type']).join()));
+  const created = createdOf(page && page.dateCreated) || createdOf(person && person.dateCreated);
+  return { displayName, bio, avatarUrl: avatar, links: tidyLinks(links, pageUrl), via: via.length ? via : ['page meta'], ...(declared ? { declared } : {}), ...(created ? { created } : {}) };
 }
 
 // Outbound links the profile declares: other hosts only, normalized, max 12.
@@ -297,7 +306,7 @@ async function readGithub(login, ctx) {
   if (typeof d.blog === 'string' && d.blog.trim()) links.push(/^https?:\/\//i.test(d.blog) ? d.blog.trim() : 'https://' + d.blog.trim());
   if (typeof d.twitter_username === 'string' && /^\w{1,15}$/.test(d.twitter_username)) links.push('https://x.com/' + d.twitter_username);
   const loc = clean(d.location, 120);
-  return { status: 'read', via: ['GitHub API'], displayName: clean(d.name, 120), bio: clean(d.bio, 280), avatarUrl: absUrl(d.avatar_url, 'https://github.com/'), links: tidyLinks(links.map((u) => absUrl(u)).filter(Boolean), 'https://github.com/'), ...(loc ? { declared: { location: loc } } : {}) };
+  return { status: 'read', via: ['GitHub API'], displayName: clean(d.name, 120), bio: clean(d.bio, 280), avatarUrl: absUrl(d.avatar_url, 'https://github.com/'), links: tidyLinks(links.map((u) => absUrl(u)).filter(Boolean), 'https://github.com/'), ...(loc ? { declared: { location: loc } } : {}), ...(createdOf(d.created_at) ? { created: createdOf(d.created_at) } : {}) };
 }
 
 async function readGravatar(email, ctx) {
@@ -371,7 +380,7 @@ async function readFresh(job, base, ctx) {
       p = gh ? await readGithub(gh, ctx) : await readPage(job.url, { ...ctx, site: job.site });
     }
     if (p.status !== 'read') return { ...base, status: 'unknown', reason: p.reason || 'unreadable' };
-    const out = { ...base, status: 'read', via: p.via, displayName: p.displayName || null, bio: p.bio || null, links: p.links || [], ...(p.declared ? { declared: p.declared } : {}) };
+    const out = { ...base, status: 'read', via: p.via, displayName: p.displayName || null, bio: p.bio || null, links: p.links || [], ...(p.declared ? { declared: p.declared } : {}), ...(p.created ? { created: p.created } : {}) };
     if (job.kind === 'email') { out.url = p.profileUrl || null; out.email = job.email; }
     try { out.avatar = await readAvatar(p.avatarUrl, job.url || 'https://gravatar.com/', ctx); }
     catch (e) { if (ctx.signal?.aborted) throw e; out.avatar = { url: p.avatarUrl, status: 'unknown', reason: 'fetch_failed' }; }

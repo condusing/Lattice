@@ -427,6 +427,20 @@ html[data-lattice-theme] a.run-live-site:hover { border-color: var(--accent); co
 .lt-agree > p.lt-agree-sum, html[data-lattice-theme] .lt-agree > p.lt-agree-sum { margin: 0 0 10px; color: var(--text-2); font-size: 12.5px; }
 .lt-agree > p.lt-agree-providers, html[data-lattice-theme] .lt-agree > p.lt-agree-providers { margin: 10px 0 0; color: var(--text-3); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .lt-agree .lt-agree-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+/* Timeline (shared/timeline.js): flags reuse the Conflict card; events are a plain sorted list. */
+.lt-timeline h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.lt-timeline > p.lt-timeline-sum, html[data-lattice-theme] .lt-timeline > p.lt-timeline-sum { margin: 0 0 10px; color: var(--text-2); font-size: 12.5px; }
+.lt-timeline > p.lt-timeline-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.lt-timeline > p.lt-timeline-sum > .lt-why[open] { flex-basis: 100%; }
+.lt-timeline-flags { display: grid; gap: 8px; margin: 0 0 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.lt-timeline-list { list-style: none; margin: 0; padding: 0; display: grid; font-size: 12.5px; }
+.lt-timeline-list li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--border); min-width: 0; }
+.lt-timeline-list li:first-child { border-top: 0; }
+.lt-timeline-list time { flex: none; color: var(--text-3); font-variant-numeric: tabular-nums; font-size: 12px; }
+.lt-timeline-list span { min-width: 0; color: var(--text-body); overflow-wrap: anywhere; }
+.lt-timeline-list b { color: var(--text); font-weight: 600; }
+.lt-timeline-list small { color: var(--text-3); font-size: 11px; }
+.lt-timeline > p.lt-timeline-more, html[data-lattice-theme] .lt-timeline > p.lt-timeline-more { margin: 6px 0 0; color: var(--text-3); font-size: 11.5px; }
 @media (max-width: 480px) {
   .lt-conflict-pop { max-width: 100%; }
   .lt-conflict > summary { min-height: 28px; }

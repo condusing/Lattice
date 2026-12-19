@@ -297,6 +297,18 @@
     if (r.source === "username" || r.source === "email" || r.source === "deep") {
       try { const CX = window.LatticeContradictions, cs = CX && CX.sectionElement(CX.forRun(r)); if (cs) root.append(cs); } catch (_) {}
     }
+    // Timeline (shared/timeline.js): dated facts in order, impossible or odd
+    // sequences flagged as cautions (never a score or identity change).
+    if (r.source === "username" || r.source === "email" || r.source === "ip" || r.source === "deep") {
+      try {
+        const TL = window.LatticeTimeline, t = TL && TL.forRun(r), sec = t && TL.sectionElement(t);
+        if (sec) {
+          const SX = window.LatticeScoreExplain, why = SX && SX.fromTimeline && SX.element(SX.fromTimeline(t));
+          if (why) sec.querySelector(".lt-timeline-sum")?.append(why);
+          root.append(sec);
+        }
+      } catch (_) {}
+    }
     // Provider agreement (shared/phone-agreement.js): each phone field across
     // the offline numbering plan and the keyed providers, side by side.
     if (r.source === "phone") {
