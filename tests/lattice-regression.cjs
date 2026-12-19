@@ -321,3 +321,12 @@ test('person mode is ported: name and street-address seeds with honest pivot lab
   assert.match(reg,/lite\.duckduckgo\.com/);
 });
 
+
+test('no unload listeners (blocked by Chromium permissions policy, keeps pages out of back/forward cache); history lock is released on pagehide',()=>{
+  const files=[];const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory()){if(e.name!=='vendor')walk(p);}else if(p.endsWith('.js'))files.push(p);}};
+  walk(path.join(__dirname,'..','frontend'));walk(path.join(__dirname,'..','shared'));
+  for(const f of files){const s=fs.readFileSync(f,'utf8');assert.doesNotMatch(s,/addEventListener\(\s*["']unload["']/,path.relative(path.join(__dirname,'..'),f));assert.doesNotMatch(s,/\bonunload\s*=/,f);}
+  const h=fs.readFileSync(path.join(__dirname,'..','frontend','insights','history-and-retention.js'),'utf8');
+  assert.match(h,/addEventListener\("pagehide", __lattice_env\.relinquishHistoryLock\)/);
+  assert.match(h,/addEventListener\("pageshow",e=>\{if\(e\.persisted\)\{__lattice_env\.historyLockPageActive=true; __lattice_env\.acquireHistoryLock\(\);\}\}\)/);
+});

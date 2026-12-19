@@ -49,7 +49,7 @@ e990852e9e035569b6238cb4f24c9e03ce57930f6baa938418c37d4a0d4e361f  ./frontend/ins
 dcf6db1c5b1b67fbb163f76de0e79220161a5686895eb5553280060c360f4b4b  ./frontend/insights/controller.js
 cd75a6ce7362311f958288efaa0b11579cc23376493df5c1a444cc324f5ef290  ./frontend/insights/findings-model.js
 00a2c0190d7567e70ed03ef04974080f73358a1cf6cf31e7152f667d236758f2  ./frontend/insights/findings-view.js
-80c51215ecad4282eebcf1dee6c7212eb92adead6e02cac0dfe6980b5fd9ef7e  ./frontend/insights/history-and-retention.js
+186adf860fdec90f7e1182f9e85b038c2492dda412eb7fa0e6e555fcccfb4be0  ./frontend/insights/history-and-retention.js
 e635ccd2d378d13e3314b91524c1cf8b99408225e84cdb0875c85912ad19fe90  ./frontend/insights/insight-ui.js
 379ffce94c6bac3246c1e123f3ef4f7ba5d8f8415b366094e260d15a2f7b9048  ./frontend/insights/lead-provenance.js
 65d66ddedec375b7899cb81ab669254a3c8e5b5f09f3ceab536799908922b2b8  ./frontend/insights/leads-and-changes.js
@@ -254,7 +254,7 @@ e14e2420b83ada8f68bf13e2d037eb62737f24dc7b1006ea0be1da6c945785cb  ./tests/lattic
 10a9d9e9e5c46befe66de7de0c28745facba6e3277ee94cd1dc0a2721b1ce72f  ./tests/lattice-profile-fingerprint.cjs
 de91ade72fcbd665c61ac37ebbf4e143e85053b09c421518c81535520588746d  ./tests/lattice-provider-adapters.cjs
 48fea5ba339deb9540e733e77377e6dc8994ec2e28f9859943718386b7ec7e39  ./tests/lattice-providers.cjs
-a2ce5b2c815cec4817bb3624324e10362c2a8c1df5598274b0144cd7c2f667ee  ./tests/lattice-regression.cjs
+e73bc1e5174a43c2d9e01b3566ebed8aefc7b21ad7215a3ef42284f38b73ca87  ./tests/lattice-regression.cjs
 c60747ada24706193add7e421b8e8d8e41b88ddcb67483d9978a739a851f7103  ./tests/lattice-release-ui.cjs
 052db31f27960088359ae8865ce6797bf78233c3fb9dacf10bd380059bfb5b35  ./tests/lattice-reliability.cjs
 fb9b25fd6a6913a9244f2cdfbbd06b33ba38adf0db61060480a1318b078c6914  ./tests/lattice-remediation.cjs

@@ -417,8 +417,6 @@
 
   window.addEventListener("beforeunload", __lattice_env.relinquishHistoryLock);
 
-  window.addEventListener("unload", __lattice_env.relinquishHistoryLock);
-
   window.addEventListener("pageshow",e=>{if(e.persisted){__lattice_env.historyLockPageActive=true; __lattice_env.acquireHistoryLock();}});
     };
   });
