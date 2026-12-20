@@ -2,6 +2,14 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.7.0] - 2026-12-19
+
+### Added
+
+- **PGP and ORCID IDs as evidence.** For an email lookup, the other names and addresses on a matching OpenPGP key, and the iD, names and public emails of a matching ORCID record, are listed in a **Key and ORCID IDs** section. An address on a keys.openpgp.org key counts as verified by the key holder (that directory publishes only verified addresses); user IDs on other keyservers and every name are claims, and a revoked key is history. Names are compared across keys and records: different names are **Not comparable**, never a conflict. No key or record is unknown, not a negative, and nothing here changes a score or decides identity. Exports include the section.
+- **Archived copies of deleted links.** When a profile page a lookup found now answers 404 or 410, Lattice asks the Internet Archive for its closest capture and shows an **Archived copies** section with a link to it. Only real captures count (an archived error page does not); no capture or a failed lookup is unknown, never a negative. In Changes, domains that were not seen again link to their archive captures. Exports include the section.
+- **Accuracy test set.** `node tools/accuracy.cjs` measures precision, recall and F1 of profile-link decisions (fingerprints and backlinks) at each strength on a set of synthetic identities with known owners, and lists the pairs it got wrong. You can measure your own set; a set of real people requires their consent and stays on your machine. Tests keep floors on the synthetic set so link quality cannot quietly get worse.
+
 ## [0.6.0] - 2026-12-19
 
 ### Added
