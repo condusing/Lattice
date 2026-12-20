@@ -61,3 +61,7 @@ Earlier baseline assertions expecting outdated pin disclosures were updated to t
 - `lattice-desktop-fixes.cjs` — offline: the results summary-bar helpers, the generated-guess split used by Leads and Bridges (local permutations, handle variants, catalog candidates and Deep Dive guessed pivots are guesses; provider-reported values are not), sidebar order for Risk Intelligence and Cases, the dark status-dot token, the coverage bar and the cross-platform start copy in the landing Guide and FAQ.
 - `lattice-results-focus.cjs` — Chromium: after a lookup in each of the eight modules the picker and form fold into a summary bar and the results come into view, at 1280px and 390px with no horizontal overflow; Edit search, New search, module choice and the result header's New lookup reopen the form; Risk Intelligence and Cases stay in view in the sidebar on short desktop windows.
 - `lattice-insights-leads.cjs` also checks that generated guesses stay out of Leads and Bridges until "Show generated guesses" is on, and then carry a Guess badge.
+
+## Accuracy set
+
+`node tools/accuracy.cjs` measures precision and recall of profile-link decisions (fingerprints and backlinks) on `tests/fixtures/accuracy/synthetic-identities.json`, invented people with known owners. Pass your own set as an argument to measure it; a set of real people needs their consent (`"consent": "consented"`) and stays on your machine. `tests/lattice-accuracy.cjs` keeps floors on the synthetic set.

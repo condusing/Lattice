@@ -1,0 +1,198 @@
+{
+ "schema": "lattice-accuracy-set/1",
+ "consent": "synthetic",
+ "note": "Synthetic identities only: invented names and handles on reserved .example hosts or well-known site paths that are not real people's accounts. No real person's data. Owner ids are the ground truth.",
+ "profiles": [
+  {
+   "id": "p1-github",
+   "owner": "p1",
+   "site": "GitHub",
+   "url": "https://github.com/zz-synth-rivenquill",
+   "status": "read",
+   "displayName": "Riven Quillfeather",
+   "links": [
+    "https://zz-synth-rivenquill.example/"
+   ],
+   "avatar": {
+    "status": "hashed",
+    "dhash": "f0e1d2c3b4a59687",
+    "ahash": "f0e1d2c3b4a59687"
+   }
+  },
+  {
+   "id": "p1-mastodon",
+   "owner": "p1",
+   "site": "Mastodon",
+   "url": "https://mastodon.example/zz-synth-rquill",
+   "status": "read",
+   "displayName": "Riven Quillfeather",
+   "links": [
+    "https://github.com/zz-synth-rivenquill"
+   ],
+   "avatar": {
+    "status": "hashed",
+    "dhash": "f0e1d2c3b4a59684",
+    "ahash": "f0e1d2c3b4a59684"
+   }
+  },
+  {
+   "id": "p1-personalsite",
+   "owner": "p1",
+   "site": "Personal site",
+   "url": "https://zz-synth-rivenquill.example/",
+   "status": "read",
+   "displayName": "Riven Quillfeather",
+   "links": [
+    "https://github.com/zz-synth-rivenquill"
+   ]
+  },
+  {
+   "id": "p2-gitlab",
+   "owner": "p2",
+   "site": "GitLab",
+   "url": "https://gitlab.com/zz-synth-ovw",
+   "status": "read",
+   "displayName": "O. V. Wren",
+   "links": [],
+   "avatar": {
+    "status": "hashed",
+    "dhash": "0123456789abcdef",
+    "ahash": "0123456789abcdef"
+   }
+  },
+  {
+   "id": "p2-dev",
+   "owner": "p2",
+   "site": "DEV",
+   "url": "https://dev.to/zz-synth-owenwren",
+   "status": "read",
+   "displayName": "Owen Wren",
+   "links": [],
+   "avatar": {
+    "status": "hashed",
+    "dhash": "0123456789abcde8",
+    "ahash": "0123456789abcde8"
+   }
+  },
+  {
+   "id": "p3-codeberg",
+   "owner": "p3",
+   "site": "Codeberg",
+   "url": "https://codeberg.org/zz-synth-mosslight",
+   "status": "read",
+   "displayName": "Moss Light",
+   "links": [
+    "https://linktr.example/mosslight"
+   ]
+  },
+  {
+   "id": "p3-keybase",
+   "owner": "p3",
+   "site": "Keybase",
+   "url": "https://keybase.io/zz-synth-mosslight2",
+   "status": "read",
+   "displayName": "M. Light",
+   "links": [
+    "https://linktr.example/mosslight"
+   ]
+  },
+  {
+   "id": "p4-github",
+   "owner": "p4",
+   "site": "GitHub",
+   "url": "https://github.com/zz-synth-tamsinore",
+   "status": "read",
+   "displayName": "Tamsin",
+   "links": []
+  },
+  {
+   "id": "p4-lichess",
+   "owner": "p4",
+   "site": "Lichess",
+   "url": "https://lichess.org/zz-synth-tore77",
+   "status": "read",
+   "displayName": null,
+   "links": []
+  },
+  {
+   "id": "p5-gitlab",
+   "owner": "p5",
+   "site": "GitLab",
+   "url": "https://gitlab.com/zz-synth-alexkim",
+   "status": "read",
+   "displayName": "Alex Kim",
+   "links": [],
+   "avatar": {
+    "status": "hashed",
+    "dhash": "13579bdf2468ace0",
+    "ahash": "13579bdf2468ace0"
+   }
+  },
+  {
+   "id": "p6-dev",
+   "owner": "p6",
+   "site": "DEV",
+   "url": "https://dev.to/zz-synth-akim",
+   "status": "read",
+   "displayName": "Alex Kim",
+   "links": [],
+   "avatar": {
+    "status": "hashed",
+    "dhash": "0f1e2d3c4b5a6978",
+    "ahash": "0f1e2d3c4b5a6978"
+   }
+  },
+  {
+   "id": "p7-mastodon",
+   "owner": "p7",
+   "site": "Mastodon",
+   "url": "https://mastodon.example/zz-synth-juniperhale",
+   "status": "read",
+   "displayName": "Juniper Hale",
+   "links": [],
+   "avatar": {
+    "status": "hashed",
+    "dhash": "c0ffee00deadbeef",
+    "ahash": "c0ffee00deadbeef"
+   }
+  },
+  {
+   "id": "p7-github",
+   "owner": "p7",
+   "site": "GitHub",
+   "url": "https://github.com/zz-synth-jhale",
+   "status": "read",
+   "displayName": "Juniper Hale",
+   "links": [
+    "https://mastodon.example/zz-synth-juniperhale"
+   ],
+   "avatar": {
+    "status": "hashed",
+    "dhash": "c0ffee00deadbef0",
+    "ahash": "c0ffee00deadbef0"
+   }
+  },
+  {
+   "id": "p8-codeberg",
+   "owner": "p8",
+   "site": "Codeberg",
+   "url": "https://codeberg.org/zz-synth-pixelrook",
+   "status": "read",
+   "displayName": "zz-synth-pixelrook",
+   "links": [
+    "https://linktr.example/mosslight"
+   ],
+   "nameIsHandle": true
+  },
+  {
+   "id": "p8-lichess",
+   "owner": "p8",
+   "site": "Lichess",
+   "url": "https://lichess.org/zz-synth-pixelrook",
+   "status": "read",
+   "displayName": "zz-synth-pixelrook",
+   "links": [],
+   "nameIsHandle": true
+  }
+ ]
+}
