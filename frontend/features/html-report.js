@@ -65,6 +65,7 @@
       (window.LatticeContradictions ? window.LatticeContradictions.EXPORT_CSS : '') +
       (window.LatticePhoneAgreement ? window.LatticePhoneAgreement.EXPORT_CSS : '') +
       (window.LatticeTimeline ? window.LatticeTimeline.EXPORT_CSS : '') +
+      (window.LatticeKeyUids ? window.LatticeKeyUids.EXPORT_CSS : '') +
       '</style></head><body><div class="wrap">' +
       '<h1>Lattice case report</h1><p class="sub">' + __lattice_env.esc(__lattice_env.modLabel(r.source)) + ' · ' + __lattice_env.esc(r.query) + ' · generated ' + new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC · status ' + __lattice_env.esc(r.status) + '</p>' +
       '<div class="stats"><div class="stat"><b>' + counts.ok + '</b><span>Data returned</span></div><div class="stat"><b>' + counts.empty + '</b><span>No result</span></div><div class="stat"><b>' + counts.warn + '</b><span>Unavailable</span></div><div class="stat"><b>' + counts.muted + '</b><span>Not checked</span></div></div>' +
@@ -102,6 +103,7 @@
     try { var CX = window.LatticeContradictions; if (CX) { var cxs = CX.htmlSection(CX.forRun(r).items); if (cxs) html += cxs; } } catch (_) {}
     try { var PA = window.LatticePhoneAgreement; if (PA) html += PA.htmlSection(PA.forRun(r)); } catch (_) {}
     try { var TL = window.LatticeTimeline; if (TL) html += TL.htmlSection(TL.forRun(r)); } catch (_) {}
+    try { var KU = window.LatticeKeyUids; if (KU) html += KU.htmlSection(KU.forRun(r)); } catch (_) {}
     try { var SX = window.LatticeScoreExplain; if (SX) html += SX.htmlSection(SX.forRunWithGlobals(r)); } catch (_) {}
     html += '<div class="foot">Generated locally by Lattice ' + __lattice_env.esc(r.appVersion || '') + '. Every value above came from a public-source response or local parsing; verify before acting on it.</div></div></body></html>';
     var blob = new Blob([html], { type: 'text/html' });

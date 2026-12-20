@@ -470,6 +470,9 @@
     // Timeline sanity checks (shared/timeline.js) travel with the export.
     var TL = typeof globalThis === 'object' ? globalThis.LatticeTimeline : null;
     if (TL && !out.timeline && r.data && /^(username|email|ip|deep)$/.test(r.source)) { try { var tl = TL.forRun(r); if (tl.events.length) out.timeline = tl; } catch (_) {} }
+    // Key and ORCID IDs (shared/key-uids.js) travel with the export.
+    var KU = typeof globalThis === 'object' ? globalThis.LatticeKeyUids : null;
+    if (KU && !out.keyUids && r.source === 'email') { try { var ku = KU.forRun(r); if (ku.evidence.length) out.keyUids = ku; } catch (_) {} }
     return out;
   }
   /* Markdown section for the Markdown export ('' when nothing is scored). */

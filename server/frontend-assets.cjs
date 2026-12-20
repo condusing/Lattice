@@ -12,6 +12,7 @@ module.exports = Object.freeze({
   "/shared/contradictions.js": "shared/contradictions.js",
   "/shared/phone-agreement.js": "shared/phone-agreement.js",
   "/shared/timeline.js": "shared/timeline.js",
+  "/shared/key-uids.js": "shared/key-uids.js",
   "/frontend/runtime/search-prefs.js": "frontend/runtime/search-prefs.js",
   "/shared/correlation/entities.js": "shared/correlation/entities.js",
   "/shared/correlation/relationships.js": "shared/correlation/relationships.js",

@@ -297,6 +297,11 @@
     if (r.source === "username" || r.source === "email" || r.source === "deep") {
       try { const CX = window.LatticeContradictions, cs = CX && CX.sectionElement(CX.forRun(r)); if (cs) root.append(cs); } catch (_) {}
     }
+    // Key and ORCID IDs (shared/key-uids.js): names, addresses and IDs bound
+    // to the same OpenPGP key or ORCID record (leads, never identity).
+    if (r.source === "email") {
+      try { const KU = window.LatticeKeyUids, ks = KU && KU.sectionElement(KU.forRun(r)); if (ks) root.append(ks); } catch (_) {}
+    }
     // Timeline (shared/timeline.js): dated facts in order, impossible or odd
     // sequences flagged as cautions (never a score or identity change).
     if (r.source === "username" || r.source === "email" || r.source === "ip" || r.source === "deep") {

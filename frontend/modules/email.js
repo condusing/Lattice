@@ -500,12 +500,16 @@
     let cur = null;
     for (const line of String(text || "").split(/\r?\n/).slice(0, 4000)) {
       const f = line.split(":");
-      if (f[0] === "pub") { cur = { fingerprint: /^[0-9A-Fa-f]{16,64}$/.test(f[1] || "") ? f[1].toUpperCase() : null, algorithm: f[2] || null, bits: Number(f[3]) || null, created: /^\d{6,12}$/.test(f[4] || "") ? new Date(Number(f[4]) * 1000).toISOString().slice(0, 10) : null, revoked: /r/.test(f[6] || ""), uids: [] }; keys.push(cur); continue; }
+      if (f[0] === "pub") { cur = { fingerprint: /^[0-9A-Fa-f]{16,64}$/.test(f[1] || "") ? f[1].toUpperCase() : null, algorithm: f[2] || null, bits: Number(f[3]) || null, created: /^\d{6,12}$/.test(f[4] || "") ? new Date(Number(f[4]) * 1000).toISOString().slice(0, 10) : null, revoked: /r/.test(f[6] || ""), uids: [], otherUids: [] }; keys.push(cur); continue; }
       if (f[0] === "uid" && cur) {
         let uid = f[1] || ""; try { uid = decodeURIComponent(uid); } catch (_) {}
-        if (uid.toLowerCase().includes("<" + want + ">") || uid.toLowerCase() === want) cur.uids.push(uid.slice(0, 160));
+        uid = uid.slice(0, 160);
+        if (uid.toLowerCase().includes("<" + want + ">") || uid.toLowerCase() === want) cur.uids.push(uid);
+        else if (uid.trim() && cur.otherUids.length < 10 && !cur.otherUids.includes(uid)) cur.otherUids.push(uid);
       }
     }
+    // Other user IDs on a matching key are kept (shared/key-uids.js reads them
+    // as names and addresses the key holder bound to the same key).
     const matching = keys.filter((k) => k.uids.length).slice(0, 10);
     if (!matching.length) return null;
     return { matches: matching.length, keys: matching, url: url || null, note: "Public key-directory metadata (fingerprint, creation date, user ID). A key shows someone published this address in a key, not that they still control it." };
@@ -513,7 +517,7 @@
   __lattice_env.parseOrcidSearch = function parseOrcidSearch(d) {
     if (!d || typeof d !== "object" || Array.isArray(d)) throw Error("Unexpected ORCID schema");
     const rows = Array.isArray(d["expanded-result"]) ? d["expanded-result"] : [];
-    const records = rows.slice(0, 10).map((x) => ({ orcid: typeof x?.["orcid-id"] === "string" && /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(x["orcid-id"]) ? x["orcid-id"] : null, name: [x?.["given-names"], x?.["family-names"]].filter((v) => typeof v === "string").join(" ").slice(0, 120) || null, institutions: Array.isArray(x?.["institution-name"]) ? x["institution-name"].filter((v) => typeof v === "string").slice(0, 5) : [] })).filter((x) => x.orcid);
+    const records = rows.slice(0, 10).map((x) => ({ orcid: typeof x?.["orcid-id"] === "string" && /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(x["orcid-id"]) ? x["orcid-id"] : null, name: [x?.["given-names"], x?.["family-names"]].filter((v) => typeof v === "string").join(" ").slice(0, 120) || null, institutions: Array.isArray(x?.["institution-name"]) ? x["institution-name"].filter((v) => typeof v === "string").slice(0, 5) : [], otherNames: Array.isArray(x?.["other-name"]) ? x["other-name"].filter((v) => typeof v === "string" && v.trim()).map((v) => v.trim().slice(0, 120)).slice(0, 5) : [], emails: Array.isArray(x?.email) ? x.email.filter((v) => typeof v === "string" && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v)).map((v) => v.toLowerCase().slice(0, 160)).slice(0, 5) : [] })).filter((x) => x.orcid);
     if (!records.length) return null;
     return { matches: records.length, records, url: "https://orcid.org/" + records[0].orcid, note: "Public ORCID records whose owner made this address public. A record is a lead, not proof of identity." };
   };

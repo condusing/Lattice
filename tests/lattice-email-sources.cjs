@@ -40,13 +40,18 @@ test('HKP index parser counts only keys whose user ID carries the exact address'
   assert.equal(out.keys[0].fingerprint, 'AAAABBBBCCCCDDDDEEEEFFFF0000111122223333');
   assert.equal(out.keys[0].created, '2017-01-01');
   assert.deepEqual(out.keys[0].uids, ['Jane Doe <jane@example.org>']);
+  assert.deepEqual(out.keys[0].otherUids, []);
+  const two = plain(env.parseHkpIndex('pub:AAAABBBBCCCCDDDDEEEEFFFF0000111122223333:1:4096:1483235450::\nuid:Jane%20Doe%20%3Cjane@example.org%3E:::\nuid:Jane%20Doe%20%3Cjd@work.example%3E:::\n', 'jane@example.org'));
+  assert.deepEqual(two.keys[0].otherUids, ['Jane Doe <jd@work.example>'], 'other user IDs on a matching key are kept');
   assert.equal(env.parseHkpIndex('info:1:0\n', 'jane@example.org'), null);
 });
 
 test('ORCID parser keeps public record ids, names and institutions', () => {
   const { env } = load();
   const out = plain(env.parseOrcidSearch({ 'num-found': 1, 'expanded-result': [{ 'orcid-id': '0000-0002-1825-0097', 'given-names': 'Josiah', 'family-names': 'Carberry', 'institution-name': ['Brown University'], email: ['x'] }] }));
-  assert.deepEqual(out.records, [{ orcid: '0000-0002-1825-0097', name: 'Josiah Carberry', institutions: ['Brown University'] }]);
+  assert.deepEqual(out.records, [{ orcid: '0000-0002-1825-0097', name: 'Josiah Carberry', institutions: ['Brown University'], otherNames: [], emails: [] }]);
+  const more = plain(env.parseOrcidSearch({ 'expanded-result': [{ 'orcid-id': '0000-0002-1825-0097', 'given-names': 'Josiah', 'other-name': ['J. S. Carberry', 7], email: ['Josiah@Example.org', 'not an address'] }] }));
+  assert.deepEqual([more.records[0].otherNames, more.records[0].emails], [['J. S. Carberry'], ['josiah@example.org']]);
   assert.equal(out.url, 'https://orcid.org/0000-0002-1825-0097');
   assert.equal(env.parseOrcidSearch({ 'num-found': 0, 'expanded-result': null }), null);
 });
