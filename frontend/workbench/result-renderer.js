@@ -302,6 +302,9 @@
     if (r.source === "email") {
       try { const KU = window.LatticeKeyUids, ks = KU && KU.sectionElement(KU.forRun(r)); if (ks) root.append(ks); } catch (_) {}
     }
+    // Archived copies (shared/wayback.js): gone profile pages with their
+    // closest Internet Archive capture (history, never a live account).
+    try { const WB = window.LatticeWayback, ws = WB && WB.sectionElement(WB.forRun(r)); if (ws) root.append(ws); } catch (_) {}
     // Timeline (shared/timeline.js): dated facts in order, impossible or odd
     // sequences flagged as cautions (never a score or identity change).
     if (r.source === "username" || r.source === "email" || r.source === "ip" || r.source === "deep") {

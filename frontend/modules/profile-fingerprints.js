@@ -251,6 +251,15 @@
         const links = window.LatticeFingerprints ? window.LatticeFingerprints.graphLinks(fp) : [];
         if (links.length && input.graph !== false) ctx.local.graphLinks = (Array.isArray(ctx.local.graphLinks) ? ctx.local.graphLinks.filter((l) => l && l.source !== "profile fingerprint") : []).concat(links);
       }
+      // Archive snapshots (shared/wayback.js): profile pages that now answer
+      // 404/410 get the Internet Archive's closest capture (unknown on failure).
+      try {
+        const WB = window.LatticeWayback, gone = WB ? WB.goneLinks({ data: { local: { profileFingerprints: fp } } }) : [];
+        if (gone.length && ctx.local && typeof ctx.local === "object" && !ctx.signal?.aborted) {
+          ctx.log?.("Looking up archived copies of " + gone.length + " gone link" + (gone.length === 1 ? "" : "s") + "…");
+          ctx.local.waybackSnapshots = await WB.lookup(gone, (u, init) => __lattice_env.transport(u, {}, init && init.signal), { signal: ctx.signal, now: __lattice_env.stamp ? __lattice_env.stamp() : null });
+        }
+      } catch (_) {}
       ctx.log?.("Profile fingerprints: " + (fp.counts?.read || 0) + " read, " + (fp.counts?.matches || 0) + " match" + ((fp.counts?.matches || 0) === 1 ? "" : "es") + ".");
       return fp;
     } catch (_) { return null; }
