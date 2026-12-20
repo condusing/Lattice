@@ -530,3 +530,71 @@ test('Settings at 390px: sections scroll sideways, panes fit, sidebar search nar
   assert.deepEqual(errors, []);
   await c.close();
 });
+
+test('Privacy > Anonymity: off by default, turns on, kill switch blocks the exit check, network row and keys note follow, 390px fits', async () => {
+  const s = net.createServer(); await new Promise((r) => s.listen(0, '127.0.0.1', r)); const closed = s.address().port; await new Promise((r) => s.close(r));
+  for (const width of [1280, 390]) {
+    const { c, p, errors } = await open(width);
+    await openSettings(p, null, width);
+    await p.locator('#settings-tab-privacy').scrollIntoViewIfNeeded();
+    await p.locator('#settings-tab-privacy').click();
+    await p.locator('#settings-anon-enabled').waitFor({ state: 'attached' });
+    if (width === 1280) {
+      assert.equal(await p.locator('#settings-anon-enabled').isChecked(), false, 'default off');
+      assert.equal(await p.locator('#settings-anon-kill').isChecked(), true, 'kill switch on by default');
+      await p.locator('#settings-anon-port').fill(String(closed));
+      await p.getByRole('button', { name: 'Apply' }).click();
+      await p.locator('#settings-anon-status').filter({ hasText: 'Saved' }).waitFor();
+      await p.locator('label[for="settings-anon-enabled"]').click();
+      await p.locator('#settings-anon-status').filter({ hasText: /On · Tor at 127\.0\.0\.1:\d+ · kill switch on/ }).waitFor();
+      await p.locator('#settings-anon-check').click();
+      await p.locator('#settings-anon-exit').filter({ hasText: /Blocked or failed · Blocked by the kill switch/ }).waitFor();
+      assert.equal(await p.locator('#settings-anon-exit').getAttribute('data-state'), 'invalid');
+      await p.locator('#settings-tab-general').click();
+      assert.equal(await p.locator('#settings-network-value').innerText(), 'Online · via Tor');
+      await p.locator('#settings-tab-privacy').click();
+      await p.getByRole('radio', { name: 'SOCKS5' }).check({ force: true });
+      await p.locator('#settings-anon-user').waitFor();
+      assert.match(await p.locator('#settings-pane-privacy').innerText(), /Kept in memory only/);
+    } else {
+      const fit = await p.evaluate(() => { const e = document.querySelector('#settings-dialog .settings-panes'); return e.scrollWidth <= e.clientWidth + 1; });
+      assert.equal(fit, true, 'privacy pane fits at 390px');
+      const r = await p.locator('#settings-anon-host').boundingBox(), pane = await p.locator('#settings-dialog .settings-panes').boundingBox();
+      assert.ok(r.x >= pane.x && r.x + r.width <= pane.x + pane.width, 'address field inside the pane');
+      // Turn it back off for the rest of the suite.
+      await p.locator('label[for="settings-anon-enabled"]').click();
+      await p.locator('#settings-anon-status').filter({ hasText: /^Off/ }).waitFor();
+    }
+    assert.match(await p.locator('#settings-pane-privacy').innerText(), /Still identifies you[\s\S]*API keys you added[\s\S]*Holehe[\s\S]*Links you open/);
+    assert.deepEqual(errors, []);
+    await c.close();
+  }
+});
+
+test('Settings spacing: key rows align their controls, group counts line up with row status, the filter bar covers rows when scrolled', async () => {
+  for (const width of [1280, 390]) {
+    const { c, p, errors } = await open(width);
+    await openSettings(p, null, width);
+    await p.locator('#settings-tab-keys').scrollIntoViewIfNeeded();
+    await p.locator('#settings-tab-keys').click();
+    await p.evaluate(() => document.querySelectorAll('#settings-pane-keys details.byok-group').forEach((d) => { d.open = true; }));
+    const m = await p.evaluate(() => {
+      const row = document.querySelector('#settings-pane-keys .byok-row'), input = row.querySelector('.byok-line input'), btns = [...row.querySelectorAll('.byok-line .byok-btn')];
+      const status = row.querySelector('.byok-status').getBoundingClientRect(), count = row.closest('details').querySelector('.byok-group-count').getBoundingClientRect();
+      const ib = input.getBoundingClientRect();
+      return { inputH: Math.round(ib.height), btnH: btns.map((b) => Math.round(b.getBoundingClientRect().height)), countRight: Math.round(count.right), statusRight: Math.round(status.right), inputW: ib.width, lineW: row.querySelector('.byok-line').getBoundingClientRect().width };
+    });
+    assert.ok(m.btnH.every((h) => h === m.inputH), 'buttons and key field share one height ' + JSON.stringify(m));
+    assert.ok(Math.abs(m.countRight - m.statusRight) <= 2, 'group count aligns with row status ' + JSON.stringify(m));
+    if (width === 390) assert.ok(m.inputW >= m.lineW - 1, 'phone: the key field has its own line');
+    const cover = await p.evaluate(async () => {
+      const panes = document.querySelector('#settings-dialog .settings-panes'); panes.scrollTop = panes.scrollHeight;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const bar = document.querySelector('#settings-pane-keys .byok-toolbar').getBoundingClientRect(), top = panes.getBoundingClientRect().top;
+      return { barTop: bar.top, paneTop: top };
+    });
+    assert.ok(cover.barTop <= cover.paneTop + 0.5, 'sticky filter bar starts at the top edge, no rows above it ' + JSON.stringify(cover));
+    assert.deepEqual(errors, []);
+    await c.close();
+  }
+});

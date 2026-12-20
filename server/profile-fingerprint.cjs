@@ -261,6 +261,25 @@ function nameIsHandle(name, handles) {
   return handles.some((h) => { const k = normName(h).joined; return k && (n === k || n === String(h).toLowerCase().replace(/[^a-z0-9]/g, '')); });
 }
 
+// Handles for the shared-link check: a profile's own handle, and the handle a
+// shared link names (a link page path, or a personal domain's first label).
+const handleKey = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function profileHandle(u) { try { return handleKey(backlinks().canonical(u)?.handle); } catch { return ''; } }
+function linkHandle(u) {
+  try {
+    const c = backlinks().canonical(u);
+    if (!c) return '';
+    if (c.handle) return handleKey(c.handle);
+    return c.path ? '' : handleKey(String(c.host || '').replace(/^www\./, '').split('.')[0]);
+  } catch { return ''; }
+}
+// Both profile handles contain the link's handle (or it contains both), at
+// least 5 characters, so "jo" or "dev" never agree by accident.
+function handleAgrees(link, handles) {
+  if (!link || link.length < 5) return false;
+  return handles.every((h) => h && h.length >= 5 && (h.includes(link) || link.includes(h)));
+}
+
 // ---- Default-avatar registry (per process) ----
 // hash -> Set of search groups (sorted seeds of one request). A hash seen in
 // three unrelated searches is a site's stock avatar, not a person's photo.
@@ -417,7 +436,9 @@ function compare(profiles, handles) {
       const s = nameSimilarity(a.displayName, b.displayName);
       if (s >= LIMITS.nameThreshold) {
         const multi = normName(a.displayName).tokens.length >= 2 && normName(b.displayName).tokens.length >= 2;
-        signals.push({ type: 'display_name', label: s === 1 ? 'same display name' : 'similar display name', strength: s === 1 && multi ? 'medium' : 'weak', score: Math.round(s * 100) / 100, detail: a.displayName === b.displayName ? a.displayName : a.displayName + ' / ' + b.displayName });
+        // A name alone is weak, however full: different people share names
+        // ("Alex Kim"). It corroborates other signals; it never links alone.
+        signals.push({ type: 'display_name', label: s === 1 ? 'same display name' : 'similar display name', strength: 'weak', score: Math.round(s * 100) / 100, ...(s === 1 && multi ? { fullName: true } : {}), detail: a.displayName === b.displayName ? a.displayName : a.displayName + ' / ' + b.displayName });
       }
     }
     // Shared link: a third-party URL both profiles declare (keys from
@@ -426,12 +447,23 @@ function compare(profiles, handles) {
     const { canonical } = backlinks(), own = new Set([a.url, b.url].map((u) => (u ? canonical(u)?.key : null)).filter(Boolean));
     const keyOf = (u) => { const k = canonical(u)?.key; return k && !own.has(k) ? k : null; };
     const la = new Map((a.links || []).map((u) => [keyOf(u), u]).filter(([k]) => k)), shared = [...new Set((b.links || []).map(keyOf).filter((k) => k && la.has(k)))];
-    if (shared.length) signals.push({ type: 'shared_link', label: 'shared link', strength: 'medium', links: shared.slice(0, 4).map((k) => la.get(k)), detail: shared.slice(0, 2).join(', ') });
+    // A shared link alone is weak: friends, teammates and employees link the
+    // same pages (a friend's link page, the company site, a project). It is
+    // medium only when the shared link names the same handle both profiles
+    // use (the link page is theirs, not a third party's).
+    if (shared.length) {
+      const hs = [profileHandle(a.url), profileHandle(b.url)];
+      const own = shared.some((k) => handleAgrees(linkHandle(la.get(k)), hs));
+      // A bare site root (https://acme.example/) is often an employer, school
+      // or project many people link: context only, not counted, unless its
+      // name carries the profiles' handle or a display-name token.
+      const tokens = [a.displayName, b.displayName].flatMap((n) => (n ? normName(n).tokens : [])).filter((t) => t.length >= 3);
+      const specific = own || shared.some((k) => { const u = la.get(k), c = backlinks().canonical(u); if (!c) return false; if (c.path) return true; const label = linkHandle(u); return !!label && tokens.some((t) => label.includes(t)); });
+      signals.push({ type: 'shared_link', label: 'shared link', strength: own ? 'medium' : 'weak', ...(own ? { handleMatch: true } : {}), ...(specific ? {} : { context: true }), links: shared.slice(0, 4).map((k) => la.get(k)), detail: shared.slice(0, 2).join(', ') + (specific ? '' : ' (a shared site such as an employer or project: context only, not counted)') });
+    }
     if (!signals.length) continue;
-    const order = { strong: 3, medium: 2, weak: 1 };
-    const top = signals.reduce((m, s) => (order[s.strength] > order[m] ? s.strength : m), 'weak');
-    // Two independent medium signals together read as strong evidence for review.
-    const strength = top === 'medium' && signals.filter((s) => s.strength !== 'weak').length >= 2 ? 'strong' : top;
+    // Corroboration rules live in one place (server/profile-backlinks.cjs).
+    const strength = backlinks().strengthOf(signals);
     matches.push({ a: a.id, b: b.id, siteA: a.site, siteB: b.site, urlA: a.url || null, urlB: b.url || null, signals, strength });
     if (matches.length >= 200) return matches;
   }

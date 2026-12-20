@@ -56,7 +56,7 @@
           '<div class="ri-brief-kicker"><span>' + (r ? esc(moduleLabel).toUpperCase() : "NO SUBJECT") + '</span>' +
             (r ? '<span>' + esc(new Date(r.at).toLocaleString()) + '</span>' : "") +
             '<span>Profile: ' + esc(profile.label) + '</span></div>' +
-          '<h2>' + esc(r?.query || "Run a module to assess a subject") +
+          '<h2' + (r?.query ? ' class="ri-brief-subject" title="' + esc(r.query) + '"' : '') + '>' + esc(r?.query || "Run a module to assess a subject") +
             (r && __lattice_env.viewOnlyResult ? ' <small>· restored pin (view only; no new lookup)</small>' : "") + '</h2>' +
           '<div class="ri-brief-verdict"><span class="ri-tier-chip ri-chip-' + tierClass(level) + '">' + esc(level || (r ? score?.level || "Not scored" : "Waiting")) + '</span>' +
             (score?.scored ? '<span class="ri-brief-hits">' + score.hits.length + ' signal' + (score.hits.length === 1 ? "" : "s") + ' matched · ' + rawTotal + ' raw pts' + (rawTotal > 100 ? " (capped at 100)" : "") + '</span>' : "") +

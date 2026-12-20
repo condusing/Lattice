@@ -1,0 +1,19 @@
+{
+ "schema": "lattice-accuracy-set/1",
+ "consent": "synthetic",
+ "note": "Synthetic false-positive traps: different invented people who share a full name, an employer's site, a friend's link page or a stock avatar, plus same-owner pairs that must still link. Reserved .example hosts and zz-synth handles only; no real person's data.",
+ "profiles": [
+  { "id": "t1-github", "owner": "alex-a", "site": "GitHub", "url": "https://github.com/zz-synth-alexk1", "status": "read", "displayName": "Alex Kim", "links": [] },
+  { "id": "t2-dev", "owner": "alex-b", "site": "DEV", "url": "https://dev.to/zz-synth-akim2", "status": "read", "displayName": "Alex Kim", "links": [] },
+  { "id": "t3-gitlab", "owner": "sam-a", "site": "GitLab", "url": "https://gitlab.com/zz-synth-srivera", "status": "read", "displayName": "Sam Rivera", "links": ["https://acmecorp.example/"] },
+  { "id": "t4-codeberg", "owner": "sam-b", "site": "Codeberg", "url": "https://codeberg.org/zz-synth-samr", "status": "read", "displayName": "Sam Rivera", "links": ["https://www.acmecorp.example"] },
+  { "id": "t5-mastodon", "owner": "jordan", "site": "Mastodon", "url": "https://mastodon.example/zz-synth-jlee", "status": "read", "displayName": "Jordan Lee", "links": ["https://linktr.example/zz-synth-friendpage"] },
+  { "id": "t6-keybase", "owner": "blake", "site": "Keybase", "url": "https://keybase.io/zz-synth-blake", "status": "read", "displayName": "Morgan Blake", "links": ["https://linktr.example/zz-synth-friendpage"] },
+  { "id": "t7-github", "owner": "priya", "site": "GitHub", "url": "https://github.com/zz-synth-priyan", "status": "read", "displayName": "Priya Nandakumar", "links": ["https://priyanandakumar.example/"] },
+  { "id": "t8-dev", "owner": "priya", "site": "DEV", "url": "https://dev.to/zz-synth-pnanda", "status": "read", "displayName": "Priya Nandakumar", "links": ["https://priyanandakumar.example"] },
+  { "id": "t9-gitlab", "owner": "fox", "site": "GitLab", "url": "https://gitlab.com/zz-synth-quietfox", "status": "read", "displayName": null, "links": ["https://linktr.example/zz-synth-quietfox"] },
+  { "id": "t10-lichess", "owner": "fox", "site": "Lichess", "url": "https://lichess.org/zz-synth-quietfox", "status": "read", "displayName": null, "links": ["https://linktr.example/zz-synth-quietfox"] },
+  { "id": "t11-steam", "owner": "stock-a", "site": "Steam", "url": "https://steamcommunity.example/id/zz-synth-stocka", "status": "read", "displayName": "Chris", "links": [], "avatar": { "status": "hashed", "dhash": "0000000000000001", "ahash": "0000000000000001", "lowDetail": true } },
+  { "id": "t12-roblox", "owner": "stock-b", "site": "Roblox", "url": "https://roblox.example/users/zz-synth-stockb", "status": "read", "displayName": "Chris", "links": [], "avatar": { "status": "default", "reason": "shared_by_unrelated_searches" } }
+ ]
+}

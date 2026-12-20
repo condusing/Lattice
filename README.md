@@ -1,10 +1,10 @@
 # Lattice
 
-Version 0.9.0 · Apache-2.0 OR GPL-3.0-only
+Version 1.0.0 · Apache-2.0 OR GPL-3.0-only
 
 ![Lattice demo: a lookup, its entity graph, Add to case, and the case workspace graph](docs/demo.gif)
 
-Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `0.9.0`; exported results carry `appVersion: 0.9.0`.
+Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `1.0.0`; exported results carry `appVersion: 1.0.0`.
 
 | Light | Dark | Case graph |
 |---|---|---|
@@ -56,7 +56,7 @@ Local data (`state.json`: history, pins, cases, investigations) lives in `%LOCAL
 
 - **Interface.** A light theme by default with a graphite dark mode, one accent colour, and a compact density option in Settings.
 - **Settings** in grouped sections: General, Appearance, API keys (with the OS key store status), Providers, Data & history, Privacy, and About & legal.
-- **Bring your own keys.** Every keyed provider is listed by group with the modules it serves, a link to where the key is issued, a masked status (last four characters), show/hide, per-key removal, a local format check, a filter, and import/export of a JSON key file (export asks first, because the file is plain text). Keys stay in memory unless you tick "Remember keys on this device". Keys saved by earlier builds (`lattice.keys.v1`) still load.
+- **Bring your own keys.** Every keyed provider (39 in all) is listed by group with the modules it serves, a link to where the key is issued, a masked status (last four characters), show/hide, per-key removal, a local format check, a filter, and import/export of a JSON key file (export asks first, because the file is plain text). Keys stay in memory unless you tick "Remember keys on this device". Keys saved by earlier builds (`lattice.keys.v1`) still load.
 - **Entity graph (Maltego-style).** A shared model and renderer (`frontend/graph/entity-graph.js`) turns results into typed entities (Alias, Email Address, Phone Number, Domain, URL, IP Address, Crypto Wallet, Location, Person, Breach, Lookup Run and more) joined by labelled links that record their source and whether they were provider-reported, observed or candidate. Select an entity to see its properties, links and transforms; a transform loads the value into the matching lookup form and never runs it for you. Layouts: organic, hierarchy, circular. Filter by type, search, pan, zoom, drag, and export as JSON, GraphML (opens in Gephi, yEd and Maltego's graph import) or a CSV link table. It appears in:
   - Deep Dive results (every finding and pivot),
   - every other result, replacing the old entity map (kept as a collapsed "Radial overview"),
@@ -82,6 +82,7 @@ Workspace: Username, Email, Phone, IP / Domain, Crypto, Text, Image and Deep Div
 
 - **Canary calibration.** Each site is checked with a random control username; catch-all sites are reported as unknown.
 - **Profile fingerprints and backlinks.** Found profiles are compared by display name, bio, declared links and avatar (perceptual hash, Gravatar included); profiles that link to each other are marked as mutual backlinks (self-asserted). Matches are evidence to review, not proof.
+- **False-positive rules.** A matching display name alone is always a weak link. Weak signals reach medium only when two independent kinds of evidence agree, never strong on their own; shared links (link-in-bio services, a common employer's site, CDNs) and disposable mail domains do not count. A trap set (`tests/fixtures/accuracy/false-positive-traps.json`) keeps these rules from regressing.
 - **Independent sources and username rarity.** Agreement is counted per source family, so shared upstream data counts once; common handles get a weak-match note.
 - **Why? and Conflict flags.** Every score has a Why? breakdown (raised, lowered, unknown, sources) that never changes it. Self-reported values that disagree across linked profiles are shown side by side with a Conflict badge; Lattice never picks one and never geolocates anyone. Both travel with exports.
 - **Phone agreement.** When two or more phone providers answer, Lattice compares their country, validity, carrier, line type and region; disagreements are flagged, an unknown provider never counts against, and regions are only compared at state or province level (otherwise Not comparable).
@@ -121,6 +122,17 @@ API keys can be stored in the operating system's credential store (Windows DPAPI
 ## Accuracy core (username URL-status catalog)
 
 Every expected-status hit is verified through the local server with a bounded page fetch (`/probe-page`, 256 KB cap) and classified: soft 404s (fingerprinted against a cached control fetch, `lattice.negbase.v1`, 7-day TTL), challenge/bot-block, parked and login-wall pages each get their own bucket, and candidates survive only with page evidence and a confidence tier. Hits that cannot be fetched back stay inconclusive. Cross-origin redirects are denied and reported inconclusive. Every proxied response carries a provenance envelope (`X-Lattice-Final-Host`, `-Sha256`, `-Bytes`, `-Duration-Ms`, `-Fetched-At`) shown as "Response evidence" on each source card.
+
+## Anonymity
+
+Settings > Privacy > Anonymity (off by default) routes every lookup through Tor (the local SOCKS port, 9050 or 9150) or a SOCKS5 or HTTP proxy you run, so providers see the proxy's address, not yours.
+
+- DNS is resolved by the proxy, so no lookup is made on your computer. With Tor, each provider gets its own circuit.
+- One generic browser User-Agent for every provider, no cookies, no Referer.
+- Kill switch, on by default: if the proxy cannot be reached, lookups are blocked instead of going out directly. **Check my exit IP** shows the address providers see.
+- Holehe and remote images are blocked while anonymity is on.
+- **Still identifies you:** API keys you added (a keyed request ties to your account at that provider, even through Tor) and links you open in your own browser (use Tor Browser for those). Proxy usernames and passwords are kept in memory for the current launch only.
+- Anonymity hides your network address; it does not, and must not, get around a site's bans, rate limits or captchas.
 
 ## Ethical use
 

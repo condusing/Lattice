@@ -33,12 +33,12 @@ test('data-quality guards require meaningful provider fields',()=>{assert.match(
 
 test('provider-availability wording preserves FTC unknown status',()=>{assert.match(html,/FTC source unavailable/);assert.match(html,/not a negative result|no complaint conclusion can be drawn/);assert.match(html,/FTC source unavailable/);assert.match(html,/not a negative result|no complaint conclusion can be drawn/)});
 
-test('0.9.0 release identity is consistent in exported results and package docs',()=>{
-  assert.match(html,/VERSION = [\"']0\.9\.0[\"']/);
+test('1.0.0 release identity is consistent in exported results and package docs',()=>{
+  assert.match(html,/VERSION = [\"']1\.0\.0[\"']/);
   assert.match(html,/appVersion:\s*VERSION/);
   assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^# Lattice$/m);
-  assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^Version 0\.9\.0\b/m);
-  assert.match(fs.readFileSync(path.join(__dirname,'..','START HERE.txt'),'utf8'),/^LATTICE — VERSION 0\.9\.0$/m);
+  assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^Version 1\.0\.0\b/m);
+  assert.match(fs.readFileSync(path.join(__dirname,'..','START HERE.txt'),'utf8'),/^LATTICE — VERSION 1\.0\.0$/m);
 });
 
 test('modular backend is shipped with catalog, transport and provider modules',()=>{for(const file of ['local-proxy.cjs','server/catalog/registry.cjs','server/request.cjs','server/concurrency.cjs','server/providers.cjs'])assert.ok(fs.existsSync(path.join(__dirname,'..',file)),file);assert.match(fs.readFileSync(path.join(__dirname,'..','local-proxy.cjs'),'utf8'),/source-catalog|implementedSources/);assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'..','local-proxy.cjs'),'utf8'),/console\.log\([^)]*(?:query|body|key|token)/i);});
@@ -329,4 +329,28 @@ test('no unload listeners (blocked by Chromium permissions policy, keeps pages o
   const h=fs.readFileSync(path.join(__dirname,'..','frontend','insights','history-and-retention.js'),'utf8');
   assert.match(h,/addEventListener\("pagehide", __lattice_env\.relinquishHistoryLock\)/);
   assert.match(h,/addEventListener\("pageshow",e=>\{if\(e\.persisted\)\{__lattice_env\.historyLockPageActive=true; __lattice_env\.acquireHistoryLock\(\);\}\}\)/);
+});
+
+test('1.0 debug pass: long subjects stay headings, findings summaries end with one period, phone tab strip keeps the selected tab in view, run picker is not stretched', () => {
+  const R = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  // Risk Intelligence: a pasted Deep Dive / Text subject is clamped to two lines with the full text as a tooltip.
+  assert.match(R('frontend/insights/risk-view.js'), /class="ri-brief-subject" title="' \+ esc\(r\.query\)/);
+  assert.match(R('frontend/styles/risk-intelligence.css'), /\.ri-brief h2\.ri-brief-subject \{[^}]*-webkit-line-clamp: 2;[^}]*overflow: hidden;/);
+  // Result head: three lines, full query on hover.
+  assert.match(R('frontend/workbench/result-layout.js'), /N\("h2", "rv-query", [^)]*\), r\.query \? \{ title: String\(r\.query\)\.slice\(0, 2000\) \}/);
+  assert.match(R('frontend/styles/results.css'), /\.rv \.rv-query \{ display: -webkit-box;[^}]*-webkit-line-clamp: 3;/);
+  // Findings: "…before any conclusion.." came from a value that already ended a sentence.
+  const src = R('frontend/insights/findings-model.js');
+  assert.match(src, /\.replace\(\/\(\[\.!\?…\]\)\\\.\$\/, "\$1"\)/);
+  const tidy = (t) => t.replace(/([.!?…])\.$/, '$1');
+  assert.equal(tidy('Note: each must be checked separately before any conclusion..'), 'Note: each must be checked separately before any conclusion.');
+  assert.equal(tidy('Returned fields — A: 1.'), 'Returned fields — A: 1.');
+  // Insights tab strip at phone widths: only the strip scrolls to the selected tab.
+  const nav = R('frontend/insights/navigation.js');
+  assert.match(nav, /strip\.scrollLeft = Math\.max\(0, left - \(strip\.clientWidth - on\.offsetWidth\) \/ 2\)/);
+  assert.doesNotMatch(nav, /scrollIntoView/);
+  // Selected-run picker: label column fixed, select next to it (was an auto column that pushed it far right).
+  assert.match(R('frontend/styles/product-workspace.css'), /\.insights-run-context \{ display: grid; grid-template-columns: 128px minmax\(0, 640px\);/);
+  // Deep Dive Investigation facts fit one row at desktop (5 facts, 170px minimum).
+  assert.match(R('frontend/styles/results.css'), /\.rv \.rv-fact-grid \{ display: grid; grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 170px\), 1fr\)\);/);
 });

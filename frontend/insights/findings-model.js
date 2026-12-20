@@ -60,7 +60,7 @@
         .map(([k, v]) => `${__lattice_env.nice(k)}: ${__lattice_env.summaryValue(v)}`)
         .join("; ") +
       (entries.length > 7 ? "; additional fields available below." : ".")
-    );
+    ).replace(/([.!?…])\.$/, "$1"); // a value that already ends a sentence gets no second period
   };
 
   __lattice_env.finding = function finding(

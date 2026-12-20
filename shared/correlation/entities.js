@@ -186,6 +186,73 @@
   function urlHost(url) { try { return new URL(url).hostname.toLowerCase(); } catch (_) { return null; } }
   function isCorrelatable(type) { return !!CORRELATABLE[type]; }
 
+  /*
+   * Common infrastructure: values many unrelated people share, so two cases
+   * (or two domains) having one in common says nothing about a common owner.
+   * Free and disposable mail domains (a disposable inbox is public: anyone can
+   * use the same address), big platforms and CDNs, CDN/shared-hosting and
+   * public-resolver IP ranges, and private/reserved addresses. Such a value is
+   * shown as common infrastructure, never as shared evidence.
+   */
+  var COMMON_DOMAIN_LIST = ('gmail.com googlemail.com yahoo.com yahoo.co.uk yahoo.fr yahoo.de ymail.com outlook.com hotmail.com hotmail.co.uk live.com msn.com ' +
+    'icloud.com me.com mac.com aol.com proton.me protonmail.com protonmail.ch pm.me gmx.com gmx.de gmx.net mail.com mail.ru yandex.com yandex.ru ' +
+    'zoho.com tutanota.com tutanota.de tuta.io fastmail.com hey.com qq.com 163.com 126.com web.de ' +
+    'mailinator.com guerrillamail.com yopmail.com sharklasers.com trashmail.com 10minutemail.com dispostable.com maildrop.cc mailnesia.com ' +
+    'temp-mail.org throwawaymail.com getnada.com inboxbear.com mohmal.com fakeinbox.com mytemp.email emailondeck.com spam4.me trbvm.com ' +
+    'grr.la mailcatch.com mintemail.com tempinbox.com discard.email spambog.com tempmail.net ' +
+    'github.com github.io gitlab.com bitbucket.org twitter.com x.com facebook.com fb.com instagram.com youtube.com youtu.be linkedin.com ' +
+    'reddit.com tiktok.com medium.com substack.com wordpress.com blogspot.com tumblr.com linktr.ee google.com apple.com microsoft.com ' +
+    'amazon.com amazonaws.com cloudfront.net cloudflare.com akamaihd.net fastly.net herokuapp.com netlify.app vercel.app pages.dev ' +
+    'discord.com discord.gg t.me telegram.org twitch.tv bsky.app mastodon.social wikipedia.org gravatar.com googleusercontent.com ' +
+    'gstatic.com googleapis.com bit.ly t.co').split(' ');
+  var COMMON_DOMAINS = Object.create(null); COMMON_DOMAIN_LIST.forEach(function (d) { COMMON_DOMAINS[d] = 1; });
+  // Hosts under these are the provider's machines, not a person's site.
+  var INFRA_SUFFIXES = ['amazonaws.com', 'cloudfront.net', 'akamaihd.net', 'akamaiedge.net', 'edgekey.net', 'fastly.net', 'googleusercontent.com', 'cloudflare.net', 'azureedge.net', 'gstatic.com'];
+  // CIDR ranges: Cloudflare, Fastly, GitHub Pages, Vercel, Netlify load
+  // balancer, public DNS resolvers, private/reserved space.
+  var INFRA_V4 = ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20',
+    '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+    '151.101.0.0/16', '199.232.0.0/16', '185.199.108.0/22', '76.76.21.0/24', '75.2.60.5/32', '99.83.190.102/32',
+    '8.8.8.8/32', '8.8.4.4/32', '1.1.1.1/32', '1.0.0.1/32', '9.9.9.9/32', '149.112.112.112/32', '208.67.222.222/32', '208.67.220.220/32',
+    '0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16',
+    '198.18.0.0/15', '224.0.0.0/3'].map(function (c) {
+    var p = c.split('/'), n = ipNum(p[0]), bits = Number(p[1]);
+    var mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+    return [(n & mask) >>> 0, mask];
+  });
+  function ipNum(v) { return v.split('.').reduce(function (a, x) { return ((a * 256) + Number(x)) >>> 0; }, 0); }
+  function isCommonDomain(d) {
+    d = toAsciiDomain(String(d || '')).replace(/^www\./, '');
+    if (!d) return false;
+    if (COMMON_DOMAINS[d]) return true;
+    return INFRA_SUFFIXES.some(function (s) { return d.length > s.length && d.slice(-s.length - 1) === '.' + s; });
+  }
+  function isCommonIp(v) {
+    var s = String(v || '').trim().toLowerCase();
+    var four = ipv4(s);
+    if (four) { var n = ipNum(four); return INFRA_V4.some(function (r) { return ((n & r[1]) >>> 0) === r[0]; }); }
+    var six = ipv6(s);
+    if (!six) return false;
+    // Cloudflare 2606:4700::/32, 2400:cb00::/32, 2803:f800::/32, 2405:b500::/32, 2405:8100::/32, 2a06:98c0::/29, 2c0f:f248::/32;
+    // Fastly 2a04:4e40::/32; GitHub Pages 2606:50c0::/32; Google/Cloudflare/Quad9 resolvers; private/link-local/loopback.
+    if (/^(?:2606:4700|2400:cb00|2803:f800|2405:b500|2405:8100|2c0f:f248|2a04:4e40|2606:50c0):/.test(six)) return true;
+    if (/^2a06:98c[0-7]:/.test(six)) return true;
+    if (/^(?:2001:4860:4860::88(?:88|44)|2606:4700:4700::1(?:111|001)|2620:fe::(?:fe|9))$/.test(six)) return true;
+    return /^(?:::1?$|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/.test(six);
+  }
+  function isCommonInfrastructure(type, value) {
+    var t = typeOf(type), v = String(value == null ? '' : value).trim().toLowerCase();
+    if (t === 'domain') return isCommonDomain(v);
+    if (t === 'ip') return isCommonIp(v);
+    if (t === 'email') { var d = emailDomain(v); return !!d && isDisposableAddress(d); }
+    return false;
+  }
+  // A full address on a disposable domain is a public inbox; anyone can use it.
+  var DISPOSABLE = Object.create(null);
+  COMMON_DOMAIN_LIST.slice(COMMON_DOMAIN_LIST.indexOf('mailinator.com'), COMMON_DOMAIN_LIST.indexOf('tempmail.net') + 1).forEach(function (d) { DISPOSABLE[d] = 1; });
+  function isDisposableAddress(d) { return !!DISPOSABLE[d]; }
+
   return { TYPES: TYPES, typeOf: typeOf, normalize: normalize, detectType: detectType, providerMailbox: providerMailbox,
-    emailDomain: emailDomain, urlHost: urlHost, isCorrelatable: isCorrelatable, canonicalIPv6: ipv6, canonicalIPv4: ipv4 };
+    emailDomain: emailDomain, urlHost: urlHost, isCorrelatable: isCorrelatable, canonicalIPv6: ipv6, canonicalIPv4: ipv4,
+    isCommonInfrastructure: isCommonInfrastructure, isCommonDomain: isCommonDomain, isCommonIp: isCommonIp, isDisposableDomain: function (d) { return !!DISPOSABLE[toAsciiDomain(d)]; } };
 });

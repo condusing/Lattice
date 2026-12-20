@@ -939,6 +939,12 @@
     "protonmail.com", "protonmail.ch", "gmx.com", "gmx.de", "gmx.net",
     "mail.com", "mail.ru", "yandex.com", "yandex.ru", "zoho.com",
     "tutanota.com", "tutanota.de", "fastmail.com", "hey.com", "pm.me",
+    // Disposable inboxes are public: a domain shared by everyone who used one.
+    "mailinator.com", "guerrillamail.com", "yopmail.com", "sharklasers.com",
+    "trashmail.com", "10minutemail.com", "dispostable.com", "maildrop.cc",
+    "mailnesia.com", "temp-mail.org", "throwawaymail.com", "getnada.com",
+    "mohmal.com", "fakeinbox.com", "mytemp.email", "emailondeck.com",
+    "grr.la", "mintemail.com", "tempinbox.com", "discard.email", "tempmail.net",
   ]);
 
   // Role account local parts are organizational, not a person's handle:

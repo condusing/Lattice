@@ -3,6 +3,8 @@ const https = require('node:https');
 const zlib = require('node:zlib');
 const dns = require('node:dns').promises;
 const net = require('node:net');
+const tls = require('node:tls');
+const anonymity = require('./anonymity.cjs');
 const { URL } = require('node:url');
 const { ProviderPool } = require('./concurrency.cjs');
 const { isAllowedHost, isAllowedProbeHost } = require('./catalog/registry.cjs');
@@ -174,11 +176,14 @@ async function decodeBodyAsync(raw, enc, maxResponseBytes) {
 // callers can still override user-agent/accept/accept-encoding per request.
 const DEFAULT_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 function headersFor(input = {}, hostname = '') {
-  const out = { 'user-agent': DEFAULT_USER_AGENT, accept: 'application/json', 'accept-encoding': 'gzip, deflate' };
+  const anon = anonymity.shared().enabled();
+  const out = { 'user-agent': anon ? anonymity.GENERIC_USER_AGENT : DEFAULT_USER_AGENT, accept: 'application/json', 'accept-encoding': 'gzip, deflate' };
   const allowedCredentials = CREDENTIAL_HEADERS.get(String(hostname || '').toLowerCase()) || new Set();
   for (const [k, v] of Object.entries(input)) {
     const lower = k.toLowerCase();
     const allowed = SAFE_HEADERS.has(lower) || allowedCredentials.has(lower);
+    // Anonymity on: one fixed User-Agent for every provider (no per-caller value).
+    if (anon && lower === 'user-agent') continue;
     if (allowed && typeof v === 'string' && !/[\r\n]/.test(v))
       out[lower] = v.slice(0, 2048);
   }
@@ -186,16 +191,23 @@ function headersFor(input = {}, hostname = '') {
 }
 async function requestOnce(u, method, headers, body, timeoutMs, signal, { readBody=true, maxResponseBytes=MAX_RESPONSE, headersOnly=false, lane='default', deadline=0 }={}) {
   const started = Date.now();
-  const address = lane === 'scan' ? await scanLookup(u.hostname, signal, timeoutMs) : await publicLookup(u.hostname, signal, timeoutMs);
+  // Anonymity: a tunnel through Tor or the user's proxy, connected by host
+  // name so DNS is resolved by the proxy (no local lookup). With the kill
+  // switch on, a proxy failure throws instead of going out directly.
+  const route = await anonymity.shared().open(u.hostname.replace(/^\[|\]$/g, ''), Number(u.port) || 443, { timeoutMs, signal });
+  const address = route.socket ? null : lane === 'scan' ? await scanLookup(u.hostname, signal, timeoutMs) : await publicLookup(u.hostname, signal, timeoutMs);
   // One time budget for DNS, connect and response on the scan lane.
   if (deadline) timeoutMs = Math.max(1, Math.min(timeoutMs, deadline - Date.now()));
   else if (lane === 'scan') timeoutMs = Math.max(1, timeoutMs - (Date.now() - started));
   return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(Object.assign(new Error('Cancelled'), { code: 'ABORT_ERR' }));
+    if (signal?.aborted) { route.socket?.destroy(); return reject(Object.assign(new Error('Cancelled'), { code: 'ABORT_ERR' })); }
     let settled = false, timer;
     const finish = (err, value) => { if (settled) return; settled = true; clearTimeout(timer); signal?.removeEventListener('abort', onAbort); err ? reject(err) : resolve(value); };
     const onAbort = () => { req?.destroy(); finish(Object.assign(new Error('Cancelled'), { code: 'ABORT_ERR' })); };
-    const req = https.request(u, { method, headers, servername: u.hostname, lookup: (_h, opts, cb) => opts?.all ? cb(null, [{ address, family: net.isIP(address) }]) : cb(null, address, net.isIP(address)), timeout: timeoutMs }, (res) => {
+    const connection = route.socket
+      ? { agent: false, createConnection: () => tls.connect({ socket: route.socket, servername: net.isIP(u.hostname) ? undefined : u.hostname, ALPNProtocols: ['http/1.1'] }) }
+      : { lookup: (_h, opts, cb) => opts?.all ? cb(null, [{ address, family: net.isIP(address) }]) : cb(null, address, net.isIP(address)) };
+    const req = https.request(u, { method, headers, servername: u.hostname, ...connection, timeout: timeoutMs }, (res) => {
       // Early abort: a status-only check needs the status line and headers,
       // never the page, so the socket is closed as soon as they arrive.
       if (headersOnly) { finish(null,{status:res.statusCode||0,headers:res.headers,body:Buffer.alloc(0)}); res.destroy(); return; }

@@ -148,3 +148,6 @@ html[data-lattice-theme] .risk-rule-hit { margin-left: 8px; padding: 2px 6px; bo
   html[data-lattice-theme] .risk-rules-panel .risk-rule-points input[type="range"] { flex: 1; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .ri-dial-fill { transition: none; } }
+
+/* A long pasted subject (Text, Deep Dive) stays a heading: two lines, full text on hover. */
+.ri-brief h2.ri-brief-subject { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }

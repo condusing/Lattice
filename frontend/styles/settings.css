@@ -299,3 +299,68 @@ html[data-lattice-theme] #settings-dialog .st-chip input:focus-visible + span { 
   html[data-lattice-theme] #settings-dialog .st-saved { left: 12px; }
   html[data-lattice-theme] #settings-dialog .st-feature { padding: 14px; }
 }
+
+/* Spacing pass: one rhythm for titles, groups, toolbars and key rows. */
+html[data-lattice-theme] #settings-dialog .st-pane-head { margin: 0 0 8px; }
+html[data-lattice-theme] #settings-dialog .st-group-title, html[data-lattice-theme] #settings-dialog .byok-group-title { margin-left: 2px; }
+/* The sticky filter bar covers the whole top padding of the pane, so rows never show above it. */
+html[data-lattice-theme] #settings-dialog .byok-toolbar { top: -24px; margin: 0 -6px 8px; padding: 8px 6px; box-shadow: 0 1px 0 var(--st-bg); }
+html[data-lattice-theme] #settings-dialog .byok-toolbar input, html[data-lattice-theme] #settings-dialog .byok-toolbar select { height: 32px; }
+html[data-lattice-theme] #settings-dialog .byok-summary { white-space: nowrap; font-size: 12px; }
+/* Group header: chevron on the title column, count on the row status column. */
+html[data-lattice-theme] #settings-dialog summary.byok-group-title { min-height: 32px; padding: 0 14px 0 2px; margin-bottom: 6px; }
+html[data-lattice-theme] #settings-dialog details.byok-group { margin: 0 0 14px; }
+html[data-lattice-theme] #settings-dialog details.byok-group:not([open]) { margin-bottom: 4px; }
+/* Key rows: name/status line, description, then one aligned control line. */
+html[data-lattice-theme] #settings-dialog .byok-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+html[data-lattice-theme] #settings-dialog .byok-meta { margin: 3px 0 10px; }
+html[data-lattice-theme] #settings-dialog .byok-line { gap: 6px; row-gap: 6px; }
+html[data-lattice-theme] #settings-dialog .byok-line input { height: 30px; }
+html[data-lattice-theme] #settings-dialog .byok-line .byok-btn { flex: none; }
+html[data-lattice-theme] #settings-dialog .byok-line .byok-link { flex: none; margin-left: 4px; line-height: 30px; }
+/* Import / export: the same chevron and row padding as the provider groups. */
+html[data-lattice-theme] #settings-dialog details.byok-transfer.st-pad { padding: 0; margin-top: 6px; }
+html[data-lattice-theme] #settings-dialog .byok-transfer > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; list-style: none; border-radius: 10px; }
+html[data-lattice-theme] #settings-dialog .byok-transfer > summary::-webkit-details-marker { display: none; }
+html[data-lattice-theme] #settings-dialog .byok-transfer > summary::marker { content: ""; }
+html[data-lattice-theme] #settings-dialog .byok-transfer > summary::before { content: ""; flex: 0 0 auto; width: 6px; height: 6px; margin: 0 3px 0 2px; border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3); transform: rotate(-45deg); }
+html[data-lattice-theme] #settings-dialog .byok-transfer[open] > summary::before { transform: rotate(45deg); margin-top: -3px; }
+html[data-lattice-theme] #settings-dialog .byok-transfer > summary:focus { outline: none; }
+html[data-lattice-theme] #settings-dialog .byok-transfer > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+html[data-lattice-theme] #settings-dialog .byok-transfer > :not(summary) { margin-left: 14px; margin-right: 14px; }
+html[data-lattice-theme] #settings-dialog .byok-transfer > p { margin-top: 0; }
+html[data-lattice-theme] #settings-dialog .byok-transfer[open] { padding-bottom: 14px; }
+/* Action rows under a group: buttons the same height as the footer's. */
+html[data-lattice-theme] #settings-dialog .st-actions { margin: 12px 0 0; }
+html[data-lattice-theme] #settings-dialog .st-actions .secondary { min-height: 32px; height: 32px; padding: 0 14px; border-radius: 8px; font-size: 13px; }
+html[data-lattice-theme] #settings-dialog .st-foot-note { margin: 12px 2px 0; }
+@media (max-width: 720px) {
+  html[data-lattice-theme] #settings-dialog .byok-toolbar { top: -16px; }
+  html[data-lattice-theme] #settings-dialog .st-actions { gap: 8px; }
+}
+@media (max-width: 520px) {
+  /* Phone: the key field gets its own line, the buttons share the next one. */
+  html[data-lattice-theme] #settings-dialog .byok-line input { flex: 1 1 100%; }
+  html[data-lattice-theme] #settings-dialog .byok-toolbar select { flex: 0 0 auto; }
+  html[data-lattice-theme] #settings-dialog .byok-summary { flex: 1 1 100%; margin-left: 0; text-align: right; }
+}
+
+/* Privacy > Anonymity */
+html[data-lattice-theme] #settings-dialog .st-anon-fields { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 0 1 auto; }
+html[data-lattice-theme] #settings-dialog .st-anon-fields input { height: 30px; margin: 0; padding: 0 10px; border: 0; border-radius: 7px; background: var(--st-bg); box-shadow: inset 0 0 0 0.5px var(--border-strong); color: var(--text); font: 12.5px var(--mono); }
+html[data-lattice-theme] #settings-dialog .st-anon-fields input:focus { outline: none; box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft); }
+html[data-lattice-theme] #settings-dialog .st-anon-fields input[type="text"], html[data-lattice-theme] #settings-dialog .st-anon-fields input[type="password"] { width: 150px; }
+html[data-lattice-theme] #settings-dialog .st-anon-fields input[type="number"] { width: 84px; }
+html[data-lattice-theme] #settings-dialog .st-anon-fields .byok-btn { flex: none; }
+html[data-lattice-theme] #settings-dialog .st-anon-result { flex: 1 1 100%; margin: 0; }
+html[data-lattice-theme] #settings-dialog .st-anon-result:empty { display: none; }
+html[data-lattice-theme] #settings-dialog .st-anon-status { margin: 8px 2px 0; }
+html[data-lattice-theme] #settings-dialog .st-anon-status[data-state="error"] { color: var(--error); }
+html[data-lattice-theme] #settings-dialog .st-anon-ids .st-value { color: var(--warning); font-weight: 500; }
+html[data-lattice-theme] #settings-dialog .st-anon + .st-group-title { margin-top: 20px; }
+@media (max-width: 720px) {
+  html[data-lattice-theme] #settings-dialog .st-anon-addr .st-row-text { flex: 1 1 100%; }
+  html[data-lattice-theme] #settings-dialog .st-anon-fields { flex: 1 1 100%; }
+  html[data-lattice-theme] #settings-dialog .st-anon-fields input[type="text"], html[data-lattice-theme] #settings-dialog .st-anon-fields input[type="password"] { flex: 1 1 120px; width: auto; min-width: 0; }
+  html[data-lattice-theme] #settings-dialog .st-row-wrap:has(.st-seg) .st-row-text { flex: 1 1 100%; }
+}

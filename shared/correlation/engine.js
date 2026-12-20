@@ -49,7 +49,7 @@
     for (var i = 0; i < invs.length; i++) for (var j = i + 1; j < invs.length; j++) {
       var a = invs[i], b = invs[j];
       var shared = recurring.filter(function (r) { return r.investigations.indexOf(a.id) >= 0 && r.investigations.indexOf(b.id) >= 0; }).map(function (r) { return r.key; });
-      var common = Object.keys(domainsBy[i]).filter(function (k) { return domainsBy[j][k] && !COMMON_DOMAINS[domainsBy[i][k]]; }).map(function (k) { return domainsBy[i][k]; });
+      var common = Object.keys(domainsBy[i]).filter(function (k) { return domainsBy[j][k] && !COMMON_DOMAINS[domainsBy[i][k]] && !(E.isCommonDomain && E.isCommonDomain(domainsBy[i][k])); }).map(function (k) { return domainsBy[i][k]; });
       var inferred = inferredBetween(a, b, cfg);
       if (!shared.length && !common.length && !inferred.length) continue;
       pairs.push({ a: a.id, b: b.id, shared: shared, commonDomains: common.sort(), inferred: inferred, strength: shared.length * 3 + common.length + inferred.length * 0.5 });

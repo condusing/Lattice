@@ -125,6 +125,7 @@ module.exports = Object.freeze({
   "/frontend/workbench/run-summary.js": "frontend/workbench/run-summary.js",
   "/frontend/workbench/settings.js": "frontend/workbench/settings.js",
   "/frontend/workbench/search-settings.js": "frontend/workbench/search-settings.js",
+  "/frontend/workbench/anonymity.js": "frontend/workbench/anonymity.js",
   "/frontend/workbench/start.js": "frontend/workbench/start.js",
   "/frontend/workbench/state.js": "frontend/workbench/state.js",
 });

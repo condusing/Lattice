@@ -90,6 +90,8 @@
         var a = ents[r.source], b = ents[r.target]; if (!a || !b) return;
         var dom = a.type === 'domain' ? a : b.type === 'domain' ? b : null, ip = a.type === 'ip' ? a : b.type === 'ip' ? b : null;
         if (!dom || !ip) return;
+        // CDN, shared-hosting and private addresses front unrelated sites.
+        if (E.isCommonIp && E.isCommonIp(ip.value)) return;
         (byIp[ip.key] = byIp[ip.key] || { ip: ip, doms: [], rels: [] });
         if (byIp[ip.key].doms.indexOf(dom) < 0) { byIp[ip.key].doms.push(dom); byIp[ip.key].rels.push(r); }
       });
@@ -114,6 +116,9 @@
     (investigations || []).forEach(function (inv) {
       Object.keys(inv.entities || {}).forEach(function (k) {
         var e = inv.entities[k]; if (!E.isCorrelatable(e.type)) return;
+        // Common infrastructure (free/disposable mail, big platforms, CDN and
+        // private IPs) recurs across unrelated cases: not shared evidence.
+        if (E.isCommonInfrastructure && E.isCommonInfrastructure(e.type, e.value)) return;
         if (e.type === 'wallet' ? !on['wallet-reuse'] : !on['shared-identifier']) return;
         var s = seen[k] || (seen[k] = { key: k, type: e.type, value: e.value, investigations: [] });
         if (s.investigations.indexOf(inv.id) < 0) s.investigations.push(inv.id);

@@ -67,8 +67,16 @@
 
   // Strength of the fingerprint signals alone (the backlink is its own edge).
   function fpStrength(sigs) {
-    const top = sigs.reduce((m, s) => ((RANK_S[s.strength] || 0) > (RANK_S[m] || 0) ? s.strength : m), "weak");
-    return top === "medium" && sigs.filter((s) => s.strength !== "weak").length >= 2 ? "strong" : top;
+    // Same corroboration rules as the server (server/profile-backlinks.cjs
+    // strengthOf): weak signals reach medium only when two kinds agree.
+    sigs = sigs.filter((s) => s && !s.context);
+    if (!sigs.length) return "weak";
+    const kinds = (list) => new Set(list.map((s, i) => s.type || "#" + i)).size;
+    if (sigs.some((s) => s.strength === "strong")) return "strong";
+    const med = kinds(sigs.filter((s) => s.strength === "medium"));
+    if (med >= 2) return "strong";
+    if (med === 1) return "medium";
+    return kinds(sigs) >= 2 ? "medium" : "weak";
   }
   // Lead text: host as the URL parser gives it (punycode, so a look-alike
   // Unicode host cannot pose as a familiar one), path and query.
@@ -155,7 +163,7 @@
         li.append(pair, h("span", "ua-conf fp-strength fp-strength-" + m.strength, STRENGTH_TEXT[m.strength] || m.strength));
         const why = h("div", "fp-reasons");
         for (const s of m.signals) {
-          const text = BACKLINK_TYPES[s.type] ? BACKLINK_TYPES[s.type] + (s.type === "claimed_link" ? " · " + label(byId.get(s.from)) + " → " + label(byId.get(s.to)) : "") : s.label + (s.type === "avatar" ? " (" + s.distance + "/64 bits)" : s.type === "shared_link" && s.links && s.links[0] ? " · " + s.links[0].replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : s.type === "display_name" ? " · " + snippet(s.detail, 60) : "");
+          const text = BACKLINK_TYPES[s.type] ? BACKLINK_TYPES[s.type] + (s.type === "claimed_link" ? " · " + label(byId.get(s.from)) + " → " + label(byId.get(s.to)) : "") : s.label + (s.type === "avatar" ? " (" + s.distance + "/64 bits)" : s.type === "shared_link" && s.links && s.links[0] ? " · " + s.links[0].replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") + (s.context ? " (shared site, context only)" : "") : s.type === "display_name" ? " · " + snippet(s.detail, 60) : "");
           const chip = h("span", "fp-reason" + (BACKLINK_TYPES[s.type] ? " fp-backlink fp-backlink-" + (s.type === "mutual_backlink" ? "mutual" : "claims") : "") + (s.subsumed ? " fp-reason-subsumed" : ""), text);
           chip.dataset.signal = s.type;
           if (s.subsumed) chip.title = "Counted once, in the backlink: the same owner declared these links";

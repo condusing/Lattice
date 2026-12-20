@@ -8,7 +8,7 @@ const HOST=/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a
 const SETUP='Holehe is optional. Install Python 3.11.5 or newer from python.org (on Windows tick "Add python.exe to PATH"), then run start.bat (Windows) or ./start.sh / ./install-holehe.sh (macOS, Linux) again: it installs Holehe offline into .lattice-holehe from vendor/holehe. Restart Lattice afterwards. Until then the email registration checks stay unknown, not negative.';
 function pythonPath(){return process.env.LATTICE_HOLEHE_PYTHON||path.join(root,'.lattice-holehe',process.platform==='win32'?'Scripts/python.exe':'bin/python');}
 // Availability probe for the UI: no process is started and nothing is sent.
-function holeheStatus(){const installed=fs.existsSync(pythonPath());return {installed,busy:active,setup:installed?null:SETUP};}
+function holeheStatus(){const installed=fs.existsSync(pythonPath());const anon=require('./anonymity.cjs').shared().enabled();return {installed,busy:active,setup:installed?null:SETUP,...(anon?{blockedByAnonymity:true}:{})};}
 // Keep only known, bounded fields from each runner row. Optional display
 // metadata (category, domain, reason) is dropped when malformed instead of
 // failing the whole run; required fields are validated before this.
@@ -24,6 +24,9 @@ function fail(message,code,status=503){return Object.assign(new Error(message),{
 async function holeheCheck(email,signal){
  if(typeof email!=='string'||email.length>254||!/^[^\s@\x00-\x1f]+@[^\s@\x00-\x1f]+\.[^\s@\x00-\x1f]+$/.test(email))throw fail('A valid email address is required.','HOLEHE_BAD_INPUT',400);
  if(signal?.aborted)throw fail('Request cancelled.','ABORT_ERR',499);
+ // Holehe makes its own connections from a Python process that cannot be
+ // routed through the anonymity proxy, so it never runs while anonymity is on.
+ if(require('./anonymity.cjs').shared().enabled())throw fail('Holehe is off while anonymity is on: it makes its own connections, which cannot go through the proxy. Unknown, not negative.','ANONYMITY_BLOCKED');
  if(active)throw fail('A Holehe check is already running; try again when it finishes.','HOLEHE_BUSY',429);
  const python=pythonPath();
  if(!fs.existsSync(python))throw fail('Holehe is not installed. Run start.bat with Python 3.11.5 or newer, then restart Lattice.','HOLEHE_NOT_INSTALLED');

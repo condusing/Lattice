@@ -272,3 +272,16 @@ test('large graphs stay fast enough for interactive use', () => {
   assert.equal(comps.length, 1); assert.ok(path1); assert.ok(cl.length > 0); assert.equal(bc.sampled, true);
   assert.ok(build < 4000, 'build ' + build + 'ms'); assert.ok(algo < 8000, 'algorithms ' + algo + 'ms');
 });
+
+test('common infrastructure: free/disposable mail, platforms, CDN and private IPs are never shared evidence across cases', () => {
+  for (const [t, v] of [['domain', 'mailinator.com'], ['domain', 'gmail.com'], ['domain', 'twitter.com'], ['domain', 'd111.cloudfront.net'], ['ip', '104.16.132.229'], ['ip', '151.101.1.69'], ['ip', '185.199.108.153'], ['ip', '192.168.1.1'], ['ip', '10.0.0.5'], ['ip', '8.8.8.8'], ['ip', '2606:4700::6810:84e5'], ['ip', 'fe80::1'], ['email', 'test@mailinator.com']]) assert.equal(E.isCommonInfrastructure(t, v), true, t + ' ' + v);
+  for (const [t, v] of [['domain', 'zz-synth-acme.example'], ['domain', 'alice.github.io'], ['ip', '93.184.216.34'], ['ip', '2001:4860:1::1'], ['email', 'a@gmail.com'], ['email', 'jane@zz-synth.example']]) assert.equal(E.isCommonInfrastructure(t, v), false, t + ' ' + v);
+  const ent = (type, value) => { const n = E.normalize(type, value); return [n.key, { key: n.key, type: n.type, value: n.value }]; };
+  const inv = (id, list) => ({ id, title: id, entities: Object.fromEntries(list.map(([t, v]) => ent(t, v))), relationships: {} });
+  const a = inv('a', [['ip', '104.16.132.229'], ['email', 'test@mailinator.com'], ['url', 'https://twitter.com/zz_synth_a'], ['ip', '93.184.216.34']]);
+  const b = inv('b', [['ip', '104.16.132.229'], ['email', 'test@mailinator.com'], ['url', 'https://twitter.com/zz_synth_b'], ['ip', '93.184.216.34']]);
+  const rec = Rules.recurring([a, b]);
+  assert.deepEqual(rec.map((r) => r.value), ['93.184.216.34'], 'only the non-infrastructure IP recurs');
+  const pair = Eng.correlate([a, b]).pairs[0];
+  assert.deepEqual(pair.commonDomains, [], 'twitter.com / mailinator.com are not common infrastructure between cases');
+});

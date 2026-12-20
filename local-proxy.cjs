@@ -23,6 +23,7 @@ const { holeheCheck } = require('./server/holehe.cjs');
 const { catalog, getCatalog, isAllowedHost, isAllowedProbeHost, probeHosts, usernameCatalog } = require('./server/catalog/registry.cjs');
 const { serviceForTld, snapshot: rdapSnapshot } = require('./server/catalog/rdap-services.cjs');
 const keyTest = require('./server/key-test.cjs');
+const anonymity = require('./server/anonymity.cjs');
 const { ftcDailyCheck, runExifTool, platformFootprint, nvidiaSummary } = require('./server/providers.cjs');
 
 const FRONTEND_ASSETS = require('./server/frontend-assets.cjs');
@@ -154,7 +155,7 @@ const server = http.createServer(async (req,res)=>{
     assertLoopback(req);
     const pathname = new URL(req.url, `http://127.0.0.1:${PORT}`).pathname;
     if(req.method==='GET' && pathname==='/health') return json(res,200,{service:'lattice-local',releaseVersion:RELEASE_VERSION,version:RELEASE_VERSION,buildId:BUILD.buildId,status:'ok',launchId:process.env.LATTICE_LAUNCH_ID||null,storageMode:'local-file',legacyAccountArtifact:{present:fs.existsSync(path.join(storage.dataDir,'account.json')),status:'inactive-compatibility-artifact'},implementedSources:catalog.length,urlStatusHosts:probeHosts.length,usernameCatalog:usernameCatalogSummary()});
-    if(req.method==='GET' && (pathname==='/'||pathname==='/lattice.html')) { res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':CSP}); return res.end(localAppHtml); }
+    if(req.method==='GET' && (pathname==='/'||pathname==='/lattice.html')) { res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':anonymity.shared().enabled()?CSP.replace(" https:;",";"):CSP}); return res.end(localAppHtml); }
     // The app page was index.html before 0.1.1; old bookmarks redirect to it (query kept, the browser keeps the #fragment).
     if(req.method==='GET' && pathname==='/index.html') { res.writeHead(301,{'Location':'/lattice.html'+new URL(req.url,`http://127.0.0.1:${PORT}`).search,'Cache-Control':'no-store'}); return res.end(); }
     if(req.method==='GET' && Object.hasOwn(FRONTEND_ASSETS,pathname)) { const rel=FRONTEND_ASSETS[pathname], file=path.join(__dirname,rel); if(!fs.existsSync(file)) return json(res,404,{error:'Asset not found'}); res.writeHead(200,{'Content-Type':rel.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'}); return fs.createReadStream(file).pipe(res); }
@@ -175,6 +176,11 @@ const server = http.createServer(async (req,res)=>{
     }
     if(req.method==='POST' && pathname==='/stop'){ assertSameOrigin(req); const launch=process.env.LATTICE_LAUNCH_ID; if(!launch)throw fail(403,'Stop endpoint unavailable'); json(res,200,{stopping:true}); setTimeout(()=>process.exit(0),150); return; }
     // Settings > API keys > Test: one cheap read-only call to the provider; the key is never logged or returned.
+    // Settings > Privacy > Anonymity: route lookups through Tor or your proxy (server/anonymity.cjs).
+    if(req.method==='GET' && pathname==='/anonymity') { security.assertToken(req,API_TOKEN); return json(res,200,anonymity.shared().status()); }
+    if(req.method==='POST' && pathname==='/anonymity') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const d=await jsonBody(req,signal); try{return json(res,200,anonymity.shared().update(d&&typeof d==='object'?d:{}));}catch(e){return json(res,e.status||400,errorBody(e));} }
+    if(req.method==='POST' && pathname==='/anonymity/detect-tor') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); return json(res,200,await anonymity.shared().detectTor()); }
+    if(req.method==='POST' && pathname==='/anonymity/exit-check') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); try{return json(res,200,await anonymity.shared().checkExit({signal}));}catch(e){if(signal.aborted)throw e;return json(res,e.status||502,errorBody(e));} }
     if(req.method==='POST' && pathname==='/key-test') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const d=await jsonBody(req,signal); return json(res,200,await keyTest.testKey(d.provider,d.key,{signal})); }
     if(req.method==='POST' && pathname==='/platform-footprint') { assertSameOrigin(req); const signal=clientSignal(req,res); const data=await jsonBody(req,signal); try{return json(res,200,await tracked('Digital Footprint','api.digifootprint.dev',()=>platformFootprint({...data,signal})));}catch(e){return json(res,e.status||502,errorBody(e));} }
     if(req.method==='POST' && pathname==='/ftc-check') { assertSameOrigin(req); const signal=clientSignal(req,res); const data=await jsonBody(req,signal); if(typeof data.number!=='string'||!/^\+1[2-9]\d{9}$/.test(data.number))throw fail(400,'A +1 North American number is required'); try{return json(res,200,await ftcDailyCheck(data.number,signal));}catch(e){return json(res,e.status||502,errorBody(e));} }

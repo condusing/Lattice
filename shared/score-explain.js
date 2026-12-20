@@ -215,7 +215,7 @@
     opts = opts || {};
     var lab = typeof opts.labelOf === 'function' ? opts.labelOf : function (id) { return id; };
     var sigs = Array.isArray(m.signals) ? m.signals : [];
-    var counted = sigs.filter(function (s) { return !s.subsumed; });
+    var counted = sigs.filter(function (s) { return !s.subsumed && !s.context; });
     var top = counted.reduce(function (a, s) { return (STRENGTH[s.strength] || 0) > (STRENGTH[a] || 0) ? s.strength : a; }, 'weak');
     var raised = [], lowered = [], notes = [];
     var topSig = counted.filter(function (s) { return s.strength === top; })[0];
@@ -225,9 +225,12 @@
     });
     var nonWeak = counted.filter(function (s) { return s.strength !== 'weak'; }).length;
     if (top === 'medium' && nonWeak >= 2) raised.push({ text: nonWeak + ' independent medium signals together', delta: 1 });
+    var weakKinds = {}; counted.forEach(function (s, i) { weakKinds[s.type || '#' + i] = 1; });
+    if (top === 'weak' && m.strength === 'medium' && Object.keys(weakKinds).length >= 2) raised.push({ text: Object.keys(weakKinds).length + ' independent weak signals corroborate each other', delta: 1 });
+    sigs.filter(function (s) { return s.context && !s.subsumed; }).forEach(function (s) { notes.push((s.label || s.type) + ': a shared site such as an employer or project, shown as context and not counted.'); });
     sigs.filter(function (s) { return s.subsumed; }).forEach(function (s) { notes.push((s.label || s.type) + ': counted once, in the backlink (the same owner declared these links).'); });
     if (!counted.length) lowered.push({ text: 'No counted signal', delta: null });
-    else if (top === 'weak') lowered.push({ text: 'Only weak signals (such as a similar display name)', delta: null });
+    else if (top === 'weak' && m.strength !== 'medium') lowered.push({ text: 'Only weak signals (such as a shared display name): a name alone never links two accounts', delta: null });
     var cc = conflictCautions(opts.conflicts);
     if (cc.length) { lowered = lowered.concat(cc); notes.push(CONFLICT_NOTE); }
     var level = STRENGTH[m.strength] || 1;

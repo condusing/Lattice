@@ -401,7 +401,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .insights-tabs button { min-height: 36px; padding: 0 11px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-2); font-size: 12px; font-weight: 750; }
 .insights-tabs button:hover { color: var(--text); }
 .insights-tabs button[aria-selected="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
-.insights-run-context { display: grid; grid-template-columns: auto minmax(240px, 480px); gap: 4px 12px; align-items: center; margin-bottom: 15px; padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+.insights-run-context { display: grid; grid-template-columns: 128px minmax(0, 640px); gap: 4px 12px; align-items: center; margin-bottom: 15px; padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
 .insights-run-context label { color: var(--text-2); font-size: 11px; font-weight: 750; }
 .insights-run-context select { min-height: 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 .insights-run-context small { grid-column: 2; color: var(--text-3); font-size: 11px; line-height: 1.45; }

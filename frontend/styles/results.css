@@ -84,7 +84,7 @@ html[data-lattice-theme] .rv .rv-seg-not-checked { background: var(--faint); opa
 html[data-lattice-theme] .rv .rv-note { margin: 0 22px 18px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--hairline); color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
 
 /* ---------- 2. Key facts ---------- */
-html[data-lattice-theme] .rv .rv-fact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0; margin: 0; overflow: hidden; border: 1px solid var(--hairline); border-radius: 14px; background: var(--surface); }
+html[data-lattice-theme] .rv .rv-fact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 0; margin: 0; overflow: hidden; border: 1px solid var(--hairline); border-radius: 14px; background: var(--surface); }
 /* Cell dividers: each cell draws its own top and left hairline outside its
    box; the ones on the outer edge are clipped by the rounded container. */
 html[data-lattice-theme] .rv .rv-fact { min-width: 0; padding: 11px 14px; background: var(--surface); box-shadow: -1px -1px 0 var(--hairline); }
@@ -465,3 +465,6 @@ html[data-lattice-theme] a.run-live-site:hover { border-color: var(--accent); co
 .lt-wb-state { color: var(--text-3); font-size: 11.5px; }
 .lt-wb-link { font-size: 12px; }
 .cx-ents .cx-archive { margin-left: auto; flex: none; font-size: 11.5px; }
+
+/* A long pasted query (Text, Deep Dive) stays a heading: three lines, the full text on hover and in the summary bar. */
+html[data-lattice-theme] .rv .rv-query { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }

@@ -127,7 +127,8 @@ test('display-name similarity: normalized, token based, and names that repeat th
   assert.equal(m.length, 1);
   assert.equal(m[0].signals[0].type, 'display_name');
   assert.equal(m[0].signals[0].label, 'same display name');
-  assert.equal(m[0].strength, 'medium', 'a name alone is never strong');
+  assert.equal(m[0].strength, 'weak', 'a name alone is weak: different people share full names');
+  assert.equal(m[0].signals[0].strength, 'weak');
 });
 
 test('shared links: normalized (www, trailing slash, case) and only links to other sites', () => {

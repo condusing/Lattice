@@ -263,7 +263,7 @@
       const when = fmtDateTime(r.completedAt);
       title.append(
         N("div", "section-kicker", (mod?.label || "Lookup") + " result"),
-        N("h2", "rv-query", r.query || mod?.label || "Result"),
+        Object.assign(N("h2", "rv-query", r.query || mod?.label || "Result"), r.query ? { title: String(r.query).slice(0, 2000) } : {}),
         N("div", "result-sub", [mod?.label, when].filter(Boolean).join(" · ")),
       );
       const warn = ["partial", "unavailable", "invalid", "cancelled"].includes(r.status);

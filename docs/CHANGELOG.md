@@ -2,6 +2,25 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [1.0.0] - 2026-12-20
+
+### Added
+
+- **Built-in anonymity (Settings > Privacy > Anonymity, off by default).** Route every lookup through Tor or a SOCKS5 or HTTP proxy you run, so providers see the proxy's address instead of yours. DNS is resolved by the proxy, so no lookup is made on your computer. With Tor, each provider gets its own circuit, so providers cannot link your requests to each other by exit address. Every request carries one generic browser User-Agent, no cookies and no Referer. A kill switch (on by default) blocks lookups when the proxy cannot be reached instead of sending them directly. **Check my exit IP** shows the address providers see. While anonymity is on, Holehe is off (it makes its own connections that cannot use the proxy) and remote images are blocked. A **Still identifies you** list says what the proxy cannot hide: API keys you added (a keyed request ties to your account at that provider), links you open in your own browser, and Holehe. Anonymity does not, and must not, get around a site's bans, rate limits or captchas.
+
+### Changed
+
+- **Fewer false positives in profile links.** A matching display name alone is now always a weak link, never medium, even for an unusual two-word name. Weak signals reach medium only when two independent kinds of evidence agree, and never strong on their own; a strong link needs one strong signal or two independent medium ones. Shared links (link-in-bio services, a common employer's site, CDNs) and disposable mail domains no longer count as evidence that two profiles belong to one person. On a new set of false-positive traps (`tests/fixtures/accuracy/false-positive-traps.json`), medium-link precision went from 40% to 100%; on the synthetic accuracy set, from 75% to 100%.
+- **Settings spacing** tidied across sections.
+
+### Fixed
+
+- Long subjects in results are clamped instead of overflowing.
+- A sentence could end with a double period.
+- The **Selected run** picker works as expected.
+- The Deep Dive facts row lays out correctly.
+- The Insights tab fits at phone width.
+
 ## [0.9.0] - 2026-12-19
 
 ### Added

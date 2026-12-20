@@ -127,6 +127,15 @@
   __lattice_env.dash.hidden = true;
 
   __lattice_env.content.insertBefore(__lattice_env.dash, __lattice_env.content.querySelector(".foot"));
+
+  // Phone widths: the section tabs scroll sideways; keep the selected tab in
+  // view after every render (only the strip scrolls, never the page).
+  new MutationObserver(() => {
+    const strip = __lattice_env.dash.querySelector(".insights-tabs"), on = strip && strip.querySelector('[aria-selected="true"]');
+    if (!on || strip.scrollWidth <= strip.clientWidth) return;
+    const left = on.offsetLeft - strip.offsetLeft, right = left + on.offsetWidth;
+    if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = Math.max(0, left - (strip.clientWidth - on.offsetWidth) / 2);
+  }).observe(__lattice_env.dash, { childList: true });
     };
   });
 })(window.__LatticeFrontend);

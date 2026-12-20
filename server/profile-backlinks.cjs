@@ -182,11 +182,19 @@ function aliasKeys(c) {
 
 const ORDER = { strong: 3, medium: 2, weak: 1 };
 // A match's strength from the signals that count (subsumed ones do not).
+// Corroboration: one strong signal, or two independent medium ones, is strong;
+// one medium signal is medium; weak signals (a shared name, a shared
+// third-party link) reach medium only when two independent kinds agree, and
+// never strong on their own. Independent = different signal types.
 function strengthOf(signals) {
-  const live = signals.filter((s) => !s.subsumed);
+  const live = (Array.isArray(signals) ? signals : []).filter((s) => s && !s.subsumed && !s.context);
   if (!live.length) return 'weak';
-  const top = live.reduce((m, s) => (ORDER[s.strength] > ORDER[m] ? s.strength : m), 'weak');
-  return top === 'medium' && live.filter((s) => s.strength !== 'weak').length >= 2 ? 'strong' : top;
+  const kinds = (list) => new Set(list.map((s, i) => s.type || '#' + i)).size;
+  if (live.some((s) => s.strength === 'strong')) return 'strong';
+  const med = kinds(live.filter((s) => s.strength === 'medium'));
+  if (med >= 2) return 'strong';
+  if (med === 1) return 'medium';
+  return kinds(live) >= 2 ? 'medium' : 'weak';
 }
 
 const MUTUAL_NOTE = 'Both profiles link to each other: self-asserted by the account owner(s), still not proof of a real-world identity.';
@@ -230,12 +238,16 @@ function analyze({ profiles = [], hits = [], matches = [] } = {}) {
   for (let i = out.length - 1; i >= 0; i--) {
     const m = out[i];
     if (!Array.isArray(m.signals)) continue;
+    const toFound = [];
     for (const s of m.signals) {
       if (s.type !== 'shared_link' || !Array.isArray(s.links)) continue;
-      s.links = s.links.filter((u) => { const c = canonical(u); return !(c && (byKey.has(c.key) || aliasKeys(c).some((al) => byKey.has(al.key)))); });
+      s.links = s.links.filter((u) => { const c = canonical(u); const found = !!(c && (byKey.has(c.key) || aliasKeys(c).some((al) => byKey.has(al.key)))); if (found) toFound.push(u); return !found; });
       if (s.links.length) s.detail = s.links.slice(0, 2).map((u) => (canonical(u) || {}).key || u).join(', ');
     }
     m.signals = m.signals.filter((s) => s.type !== 'shared_link' || (s.links && s.links.length));
+    // Both declaring the same found profile never links the pair alone (each
+    // side's link is its own claim), but it corroborates another signal.
+    if (toFound.length && m.signals.length) m.signals.push({ type: 'common_claim', label: 'both link to the same found profile', strength: 'weak', links: toFound.slice(0, 2), detail: toFound.slice(0, 2).map((u) => (canonical(u) || {}).key || u).join(', ') });
     if (!m.signals.length) out.splice(i, 1);
     else m.strength = strengthOf(m.signals);
   }
