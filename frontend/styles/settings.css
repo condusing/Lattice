@@ -122,7 +122,18 @@ html[data-lattice-theme] #settings-dialog .byok-toolbar input, html[data-lattice
 html[data-lattice-theme] #settings-dialog .byok-toolbar input { flex: 1 1 180px; width: auto; min-width: 0; }
 html[data-lattice-theme] #settings-dialog .byok-summary { margin-left: auto; font-weight: 500 !important; color: var(--text-3); }
 html[data-lattice-theme] #settings-dialog .byok-group { margin: 0 0 16px; }
+html[data-lattice-theme] #settings-dialog .byok-file-note { margin: 0 0 10px 2px; font-size: 12px; color: var(--text-3); }
 html[data-lattice-theme] #settings-dialog .byok-group-title { margin: 0 0 6px 2px; font: 600 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-2) !important; }
+html[data-lattice-theme] #settings-dialog summary.byok-group-title { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px 0 2px; cursor: pointer; list-style: none; border-radius: 7px; -webkit-tap-highlight-color: transparent; }
+html[data-lattice-theme] #settings-dialog summary.byok-group-title::-webkit-details-marker { display: none; }
+html[data-lattice-theme] #settings-dialog summary.byok-group-title::marker { content: ""; }
+html[data-lattice-theme] #settings-dialog summary.byok-group-title::before { content: ""; flex: 0 0 auto; width: 6px; height: 6px; margin: 0 3px 0 2px; border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3); transform: rotate(-45deg); }
+html[data-lattice-theme] #settings-dialog details.byok-group[open] > summary.byok-group-title::before { transform: rotate(45deg); margin-top: -3px; }
+html[data-lattice-theme] #settings-dialog summary.byok-group-title:focus { outline: none; }
+html[data-lattice-theme] #settings-dialog summary.byok-group-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+html[data-lattice-theme] #settings-dialog .byok-group-name { flex: 1 1 auto; min-width: 0; }
+html[data-lattice-theme] #settings-dialog .byok-group-count { flex: 0 0 auto; font-weight: 500; color: var(--text-3); }
+html[data-lattice-theme] #settings-dialog details.byok-group:not([open]) { margin-bottom: 6px; }
 html[data-lattice-theme] #settings-dialog .byok-row { position: relative; margin: 0; padding: 12px 14px; border: 0; background: var(--st-group); box-shadow: -0.5px 0 0 var(--border-strong), 0.5px 0 0 var(--border-strong); }
 html[data-lattice-theme] #settings-dialog .byok-group-title + .byok-row { border-radius: 10px 10px 0 0; box-shadow: 0 -0.5px 0 var(--border-strong), -0.5px 0 0 var(--border-strong), 0.5px 0 0 var(--border-strong); }
 html[data-lattice-theme] #settings-dialog .byok-row:last-child { border-radius: 0 0 10px 10px; box-shadow: 0 0.5px 0 var(--border-strong), -0.5px 0 0 var(--border-strong), 0.5px 0 0 var(--border-strong); }

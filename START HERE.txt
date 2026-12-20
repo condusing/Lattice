@@ -1,4 +1,4 @@
-LATTICE — VERSION 0.8.0
+LATTICE — VERSION 0.9.0
 
 1. Install Node.js 20 or newer from https://nodejs.org/.
 2. Extract the entire ZIP to a folder. Install Python 3.11.5+ (python.org; macOS/Linux: python3) only if you want the optional Holehe email checks.

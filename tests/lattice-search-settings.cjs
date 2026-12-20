@@ -278,15 +278,19 @@ test('username scan: quick-only skips the deep tier and reports the skipped coun
 
 /* ---------- Settings markup ---------- */
 
-test('Settings: Search pane, Veriphone card and guide are present; hard rules hold', () => {
+test('Settings: Search pane, Veriphone row and guide are present; hard rules hold', () => {
   const html = read('lattice.html');
-  for (const id of ['settings-tab-search', 'settings-pane-search', 'search-usernameConcurrency', 'search-usernameTimeoutMs', 'search-requestTimeoutMs', 'search-resultView', 'search-sourceFilter', 'search-candidateLeads', 'search-pivotHop', 'search-pivotHopCap', 'search-providers', 'search-exportFormat', 'search-history', 'search-reset', 'veriphone-card', 'veriphone-key-slot', 'provider-test-btn', 'provider-test-select', 'provider-test-status', 'settings-find', 'settings-overview']) assert.match(html, new RegExp('id="' + id + '"'), id);
+  for (const id of ['settings-tab-search', 'settings-pane-search', 'search-usernameConcurrency', 'search-usernameTimeoutMs', 'search-requestTimeoutMs', 'search-resultView', 'search-sourceFilter', 'search-candidateLeads', 'search-pivotHop', 'search-pivotHopCap', 'search-providers', 'search-exportFormat', 'search-history', 'search-reset', 'provider-test-btn', 'provider-test-select', 'provider-test-status', 'settings-find', 'settings-overview']) assert.match(html, new RegExp('id="' + id + '"'), id);
+  // Veriphone is a normal provider row; the featured card is gone.
+  for (const id of ['veriphone-card', 'veriphone-key-slot']) assert.doesNotMatch(html, new RegExp('id="' + id + '"'), id);
   for (const name of ['search-usernameTier', 'search-minConfidence']) assert.match(html, new RegExp('name="' + name + '"'), name);
   const dialog = html.slice(html.indexOf('<dialog id="settings-dialog"'), html.indexOf('</dialog>', html.indexOf('<dialog id="settings-dialog"')));
   assert.doesNotMatch(dialog, /local-only|localOnly/i, 'no local-only toggle');
   assert.doesNotMatch(dialog, /stealer[^.]*(toggle|switch|checkbox)|id="[^"]*stealer/i, 'no stealer-log control');
-  assert.match(dialog, /href="https:\/\/veriphone\.io" target="_blank" rel="noopener noreferrer"/);
-  assert.match(dialog, /Numbering-plan information<\/b>, not live location/);
+  const vp = /veriphone: \{[^\n]*\}/.exec(read('frontend/workbench/settings.js'))[0];
+  assert.match(vp, /group: "Phone[^"]*"/, 'Veriphone sits in the Phone group');
+  assert.match(vp, /site: "https:\/\/veriphone\.io"/);
+  assert.match(vp, /not live location/);
   const guide = html.slice(html.indexOf('id="g-settings"'), html.indexOf('id="g-exporting"'));
   for (const s of ['Search', 'Scan depth', 'Parallel site checks', 'Provider request timeout', 'Minimum confidence', 'candidate leads', 'Export button format', 'Test a key', 'Invalid key', 'Couldn&rsquo;t reach', 'Veriphone']) assert.ok(guide.includes(s), 'guide mentions ' + s);
   for (const f of ['frontend/runtime/search-prefs.js', 'frontend/workbench/search-settings.js']) {

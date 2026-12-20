@@ -32,6 +32,14 @@ const CREDENTIAL_HEADERS = new Map([
   ['urlscan.io', new Set(['api-key'])],
   ['otx.alienvault.com', new Set(['x-otx-api-key'])],
   ['emailrep.io', new Set(['key'])],
+  ['api.platform.censys.io', new Set(['authorization'])],
+  ['fullhunt.io', new Set(['x-api-key'])],
+  ['app.netlas.io', new Set(['authorization'])],
+  ['api.criminalip.io', new Set(['x-api-key'])],
+  ['api.dnsdumpster.com', new Set(['x-api-key'])],
+  ['threatfox-api.abuse.ch', new Set(['auth-key'])],
+  ['www.hybrid-analysis.com', new Set(['api-key'])],
+  ['lookups.twilio.com', new Set(['authorization'])],
 ]);
 const blockedNames = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.home\.arpa|.*\.lan)$/i;
 function ipv6Words(ip) {

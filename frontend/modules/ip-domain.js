@@ -1006,6 +1006,95 @@
             (d) => d.data,
           )
         : Promise.resolve(),
+      type === "ip" && !isCidr
+        ? __lattice_env.keyed(
+            ctx,
+            "ipinfo",
+            "IPinfo",
+            (k) => "https://ipinfo.io/" + e + "?token=" + encodeURIComponent(k),
+            {},
+            (d) => {
+              if (!d || typeof d !== "object" || !d.ip) throw Error("Unexpected IPinfo response");
+              return {
+                ip: d.ip,
+                hostname: d.hostname || null,
+                city: d.city || null,
+                region: d.region || null,
+                country: d.country || null,
+                org: d.org || null,
+                timezone: d.timezone || null,
+                anycast: d.anycast === true || d.is_anycast === true || undefined,
+                privacy: d.privacy && typeof d.privacy === "object" ? d.privacy : undefined,
+                notice: "Network geolocation describes where the network is registered or routed, not a person or device.",
+              };
+            },
+          )
+        : Promise.resolve(),
+      type === "ip" && !isCidr
+        ? __lattice_env.keyed(
+            ctx,
+            "greynoise",
+            "GreyNoise",
+            "https://api.greynoise.io/v3/community/" + e,
+            (k) => ({ key: k }),
+            (d) => {
+              if (!d || typeof d !== "object" || !("noise" in d || "riot" in d)) throw Error("Unexpected GreyNoise response");
+              return {
+                noise: d.noise,
+                riot: d.riot,
+                classification: d.classification || null,
+                name: d.name || null,
+                lastSeen: d.last_seen || null,
+                notice: "noise means the address was seen scanning the internet; riot means a known common business service. Neither identifies a person.",
+              };
+            },
+          )
+        : Promise.resolve(),
+      type === "ip" && !isCidr
+        ? __lattice_env.keyed(
+            ctx,
+            "ipqualityscore",
+            "IPQualityScore IP reputation",
+            (k) => "https://www.ipqualityscore.com/api/json/ip/" + encodeURIComponent(k) + "/" + e + "?strictness=0",
+            {},
+            (d) => {
+              if (!d || d.success !== true) throw Error("IPQualityScore did not return a result");
+              return {
+                fraudScore: d.fraud_score,
+                proxy: d.proxy,
+                vpn: d.vpn,
+                tor: d.tor,
+                recentAbuse: d.recent_abuse,
+                botStatus: d.bot_status,
+                isp: d.ISP || null,
+                asn: d.ASN || null,
+                country: d.country_code || null,
+                notice: "Heuristic IP reputation; shared, mobile and carrier-grade NAT addresses can score high without wrongdoing.",
+              };
+            },
+          )
+        : Promise.resolve(),
+      isCidr
+        ? Promise.resolve()
+        : __lattice_env.keyed(
+            ctx,
+            "pulsedive",
+            "Pulsedive",
+            (k) => "https://pulsedive.com/api/info.php?indicator=" + e + "&key=" + encodeURIComponent(k),
+            {},
+            (d) => {
+              if (!d || typeof d !== "object" || d.error || !("risk" in d)) throw Error("Unexpected Pulsedive response");
+              return {
+                risk: d.risk,
+                riskRecommended: d.risk_recommended || null,
+                threats: Array.isArray(d.threats) ? d.threats.map((t) => t && t.name).filter(Boolean).slice(0, 20) : [],
+                feeds: Array.isArray(d.feeds) ? d.feeds.map((f) => f && f.name).filter(Boolean).slice(0, 20) : [],
+                seen: d.stamp_seen || null,
+                updated: d.stamp_updated || null,
+                notice: "Community and feed-based risk context; not a verdict on the owner.",
+              };
+            },
+          ),
       isCidr
         ? Promise.resolve()
         : __lattice_env.keyed(
@@ -1029,7 +1118,7 @@
         : Promise.resolve(),
     ]);
     if (isCidr)
-      for (const n of ["Shodan", "AbuseIPDB", "VirusTotal"])
+      for (const n of ["Shodan", "AbuseIPDB", "VirusTotal", "IPinfo", "GreyNoise", "IPQualityScore IP reputation", "Pulsedive"])
         notApplicable(ctx, n, "Not run for a network range (" + input.cidr + "); this provider describes single addresses.");
     // Stage 3: ASN context. For a domain, the first public resolved IPv4
     // addresses; for an IP, the holder name of the announcing AS.

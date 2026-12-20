@@ -7,6 +7,8 @@
       const u = new URL(raw);
       for (const k of [...u.searchParams.keys()])
         if (__lattice_env.sensitive.test(k)) u.searchParams.set(k, "[REDACTED]");
+      // IPQualityScore carries the key as a path segment.
+      if (/(^|\.)ipqualityscore\.com$/i.test(u.hostname)) u.pathname = u.pathname.replace(/^(\/api\/json\/[a-z]+\/)[^/]+/i, "$1[REDACTED]");
       return u.href;
     } catch (_) {
       return String(raw);
@@ -416,6 +418,7 @@
     try {
       const parsed = new URL(url);
       if ([...parsed.searchParams.keys()].some((key) => __lattice_env.sensitive.test(key))) return null;
+      if (/(^|\.)ipqualityscore\.com$/i.test(parsed.hostname)) return null;
       const headers = new Headers(options.headers || {});
       for (const [key, value] of headers.entries()) {
         if (__lattice_env.sensitive.test(key) || __lattice_env.sensitive.test(value)) return null;
@@ -727,7 +730,7 @@
     return function initializeSection() {
 
 
-  __lattice_env.VERSION = "0.8.0";
+  __lattice_env.VERSION = "0.9.0";
 
   // A loopback URL is only a transport location.  The local-proxy marker is
   // the verified capability; static localhost fixtures remain browser-only.

@@ -18,20 +18,40 @@
     hibp: { group: "Accounts & breach exposure", modules: "Email, automatic breach context", site: "https://haveibeenpwned.com/API/Key", note: "Breach names, dates and data classes. Paid subscription.", format: /^[a-f0-9]{32}$/i },
     intelbase: { group: "Accounts & breach exposure", modules: "Email, automatic breach context", site: "https://intelbase.is", note: "Lattice requests no stealer logs and keeps only breach names and dates; passwords and hashes are dropped by the local server.", format: /^\S{16,200}$/ },
     github: { group: "Accounts & breach exposure", modules: "Username, Email, Deep Dive", site: "https://github.com/settings/tokens", note: "Raises GitHub's anonymous rate limit. A token with no scopes is enough.", format: /^(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|[a-f0-9]{40})$/ },
-    hunter: { group: "Email & phone", modules: "Email", site: "https://hunter.io/api-keys", note: "Email deliverability verification.", format: /^[a-f0-9]{40}$/i },
-    abstract: { group: "Email & phone", modules: "Phone", site: "https://www.abstractapi.com/api/phone-validation-api", note: "Carrier and line-type validation.", format: /^[a-f0-9]{32}$/i },
-    numverify: { group: "Email & phone", modules: "Phone", site: "https://numverify.com/product", note: "Carrier and line-type validation (APILayer).", format: /^[a-f0-9]{32}$/i },
-    veriphone: { group: "Email & phone", modules: "Phone", site: "https://veriphone.io", note: "Carrier and line type (mobile, fixed line, VoIP) for Phone lookups, from numbering-plan data; not live location or the current subscriber.", format: /^[a-f0-9]{32}$/i },
-    shodan: { group: "Infrastructure", modules: "IP / Domain", site: "https://account.shodan.io", note: "Open ports, banners and host history.", format: /^[A-Za-z0-9]{32}$/ },
-    abuseipdb: { group: "Infrastructure", modules: "IP / Domain", site: "https://www.abuseipdb.com/account/api", note: "Abuse reports for an IP address.", format: /^[a-f0-9]{80}$/i },
-    virustotal: { group: "Infrastructure", modules: "IP / Domain", site: "https://www.virustotal.com/gui/my-apikey", note: "Reputation and passive DNS.", format: /^[a-f0-9]{64}$/i },
-    securitytrails: { group: "Infrastructure", modules: "IP / Domain", site: "https://securitytrails.com/app/account/credentials", note: "Historical DNS and subdomains.", format: /^\S{20,64}$/ },
-    ipinfo: { group: "Infrastructure", modules: "", site: "https://ipinfo.io/account/token", note: "IP geolocation and ASN data. Not used by a lookup yet (IP lookups use ipwho.is); you can keep and test the key here.", format: /^[a-f0-9]{14}$/i },
-    greynoise: { group: "Infrastructure", modules: "", site: "https://viz.greynoise.io/account/api-key", note: "Internet-scanner and benign-service context for an IP address. Not used by a lookup yet; you can keep and test the key here.", format: /^\S{20,100}$/ },
-    urlscan: { group: "Infrastructure", modules: "IP / Domain", site: "https://urlscan.io/user/profile/", note: "Optional: raises urlscan.io search limits. Searches still run without a key.", format: /^[a-f0-9-]{36}$/i },
-    otx: { group: "Infrastructure", modules: "IP / Domain", site: "https://otx.alienvault.com/api", note: "Optional: AlienVault OTX lookups with your account's limits. They still run without a key.", format: /^[a-f0-9]{64}$/i },
-    emailrep: { group: "Email & phone", modules: "Email", site: "https://emailrep.io/key", note: "Optional: EmailRep reputation with your key's limits. It still runs without a key.", format: /^\S{20,100}$/ },
-    etherscan: { group: "Blockchain", modules: "Crypto, Deep Dive", site: "https://etherscan.io/myapikey", note: "EVM balance and first/latest transaction for Ethereum addresses.", format: /^[A-Z0-9]{34}$/i },
+    hunter: { group: "Email verification", modules: "Email", site: "https://hunter.io/api-keys", note: "Email deliverability verification.", format: /^[a-f0-9]{40}$/i },
+    emailrep: { group: "Email verification", modules: "Email", site: "https://emailrep.io/key", note: "Optional: EmailRep reputation with your key's limits. It still runs without a key.", format: /^\S{20,100}$/ },
+    zerobounce: { group: "Email verification", modules: "", site: "https://www.zerobounce.net/members/API", note: "Email deliverability verification. Key test only for now; not used by a lookup yet.", format: /^[a-f0-9]{32}$/i },
+    neverbounce: { group: "Email verification", modules: "", site: "https://app.neverbounce.com/apps", note: "Email deliverability verification. Key test only for now; not used by a lookup yet.", format: /^\S{20,100}$/ },
+    kickbox: { group: "Email verification", modules: "", site: "https://app.kickbox.com/settings/keys", note: "Email deliverability verification. Key test only for now; use a live_ key (sandbox keys cannot read the balance).", format: /^(live|test)_\S{20,}$/ },
+    abstract: { group: "Phone (carrier and line type)", modules: "Phone", site: "https://www.abstractapi.com/api/phone-validation-api", note: "Carrier and line-type validation.", format: /^[a-f0-9]{32}$/i },
+    numverify: { group: "Phone (carrier and line type)", modules: "Phone", site: "https://numverify.com/product", note: "Carrier and line-type validation (APILayer).", format: /^[a-f0-9]{32}$/i },
+    veriphone: { group: "Phone (carrier and line type)", modules: "Phone", site: "https://veriphone.io", note: "Carrier and line type (mobile, fixed line, VoIP) for Phone lookups, from numbering-plan data; not live location or the current subscriber.", format: /^[a-f0-9]{32}$/i },
+    numlookup: { group: "Phone (carrier and line type)", modules: "Phone", site: "https://app.numlookupapi.com", note: "Validity, carrier and line type from numbering-plan data; not the subscriber or a live location.", format: /^\S{20,100}$/ },
+    twilio: { group: "Phone (carrier and line type)", modules: "", site: "https://console.twilio.com", note: "Enter Account SID:Auth Token. Key test only (a free basic Lookup); Lattice never requests caller name, SIM-swap or identity packages.", format: /^AC[a-f0-9]{32}:[A-Za-z0-9]{32}$/ },
+    shodan: { group: "Hosts & attack surface", modules: "IP / Domain", site: "https://account.shodan.io", note: "Open ports, banners and host history.", format: /^[A-Za-z0-9]{32}$/ },
+    censys: { group: "Hosts & attack surface", modules: "", site: "https://accounts.censys.io/settings/personal-access-tokens", note: "Hosts, services and certificates (Platform personal access token). Key test only for now.", format: /^\S{20,200}$/ },
+    fullhunt: { group: "Hosts & attack surface", modules: "", site: "https://fullhunt.io/user/settings/", note: "Attack-surface and subdomain data. Key test only for now.", format: /^\S{20,100}$/ },
+    netlas: { group: "Hosts & attack surface", modules: "", site: "https://app.netlas.io/profile/", note: "Internet scan data for hosts and domains. Key test only for now.", format: /^\S{20,100}$/ },
+    criminalip: { group: "Hosts & attack surface", modules: "", site: "https://www.criminalip.io/mypage/information", note: "Host, port and risk context for IPs and domains. Key test only for now.", format: /^\S{20,200}$/ },
+    securitytrails: { group: "Domains & DNS", modules: "IP / Domain", site: "https://securitytrails.com/app/account/credentials", note: "Historical DNS and subdomains.", format: /^\S{20,64}$/ },
+    whoisxml: { group: "Domains & DNS", modules: "", site: "https://user.whoisxmlapi.com/products", note: "WHOIS and DNS history. Key test only for now (domain lookups use registry RDAP).", format: /^at_\S{20,}$|^\S{20,64}$/ },
+    dnsdumpster: { group: "Domains & DNS", modules: "", site: "https://dnsdumpster.com/my-account/", note: "Passive DNS and subdomain records. Key test only for now.", format: /^\S{20,100}$/ },
+    abuseipdb: { group: "IP reputation & geolocation", modules: "IP / Domain", site: "https://www.abuseipdb.com/account/api", note: "Abuse reports for an IP address.", format: /^[a-f0-9]{80}$/i },
+    ipinfo: { group: "IP reputation & geolocation", modules: "IP / Domain", site: "https://ipinfo.io/account/token", note: "Network geolocation, ASN and privacy flags (VPN, proxy, hosting) for an IP address. Network location is not a person's location.", format: /^[a-f0-9]{14}$/i },
+    greynoise: { group: "IP reputation & geolocation", modules: "IP / Domain", site: "https://viz.greynoise.io/account/api-key", note: "Whether an IP address is a known internet scanner or a common benign service (community API).", format: /^\S{20,100}$/ },
+    ipqualityscore: { group: "IP reputation & geolocation", modules: "IP / Domain", site: "https://www.ipqualityscore.com/user/settings", note: "IP reputation only: fraud score and proxy, VPN or Tor flags for an IP address.", format: /^[A-Za-z0-9]{32}$/ },
+    ipgeolocation: { group: "IP reputation & geolocation", modules: "", site: "https://app.ipgeolocation.io/", note: "Approximate network geolocation. Key test only for now (IP lookups use ipwho.is and IPinfo).", format: /^[a-f0-9]{32}$/i },
+    ipdata: { group: "IP reputation & geolocation", modules: "", site: "https://dashboard.ipdata.co/", note: "Network geolocation and threat flags. Key test only for now.", format: /^[a-f0-9]{56}$/i },
+    virustotal: { group: "Threat intelligence", modules: "IP / Domain", site: "https://www.virustotal.com/gui/my-apikey", note: "Reputation and passive DNS.", format: /^[a-f0-9]{64}$/i },
+    urlscan: { group: "Threat intelligence", modules: "IP / Domain", site: "https://urlscan.io/user/profile/", note: "Optional: raises urlscan.io search limits. Searches still run without a key.", format: /^[a-f0-9-]{36}$/i },
+    otx: { group: "Threat intelligence", modules: "IP / Domain", site: "https://otx.alienvault.com/api", note: "Optional: AlienVault OTX lookups with your account's limits. They still run without a key.", format: /^[a-f0-9]{64}$/i },
+    pulsedive: { group: "Threat intelligence", modules: "IP / Domain", site: "https://pulsedive.com/account", note: "Risk rating, linked threats and feeds for an IP address or domain.", format: /^[a-f0-9]{64}$/i },
+    abusech: { group: "Threat intelligence", modules: "", site: "https://auth.abuse.ch/", note: "One Auth-Key for ThreatFox, URLhaus and MalwareBazaar. Key test only for now.", format: /^\S{20,100}$/ },
+    safebrowsing: { group: "Threat intelligence", modules: "", site: "https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com", note: "Google Safe Browsing URL threat lists. Key test only for now.", format: /^AIza[0-9A-Za-z_-]{35}$/ },
+    hybridanalysis: { group: "Threat intelligence", modules: "", site: "https://www.hybrid-analysis.com/my-account?tab=%23api-key-tab", note: "Sandbox reports for files and URLs. Key test only for now.", format: /^\S{20,100}$/ },
+    etherscan: { group: "Blockchain", modules: "Crypto, Deep Dive", site: "https://etherscan.io/myapikey", note: "EVM balance and first/latest transaction for Ethereum addresses. One Etherscan V2 key also covers BNB Chain, Polygon and other EVM chains.", format: /^[A-Z0-9]{34}$/i },
+    blockcypher: { group: "Blockchain", modules: "", site: "https://accounts.blockcypher.com/tokens", note: "Bitcoin, Litecoin and Dogecoin address data. Key test only for now (Crypto lookups use keyless explorers).", format: /^[a-f0-9]{32}$/i },
+    blockchair: { group: "Blockchain", modules: "", site: "https://api.blockchair.com/premium", note: "Higher Blockchair limits. Key test only for now (Crypto lookups use the keyless tier).", format: /^\S{16,100}$/ },
     nvidia: { group: "AI summary", modules: "Optional AI summary", site: "https://build.nvidia.com", note: "Used only when you press Generate AI summary and approve the payload.", format: /^nvapi-\S{20,}$/ },
   };
 
@@ -129,7 +149,6 @@
     else if (value) { state = "set"; text = "Set " + __lattice_env.maskKey(value); }
     status.dataset.state = state;
     status.textContent = text;
-    if (id === "veriphone") __lattice_env.refreshVeriphoneCard?.();
     if (value && p.format && !p.format.test(value)) {
       hint.hidden = false;
       hint.textContent = "This does not look like a typical " + (__lattice_env.fields.find(f => f[0] === id)?.[1] || "provider") + " key. It will still be sent if you save it.";
@@ -153,7 +172,14 @@
       const setMatch = show === "all" || (show === "set") === (row.dataset.set === "true");
       row.hidden = !(textMatch && setMatch);
     });
-    __lattice_env.$$(".byok-group").forEach((g) => { g.hidden = !g.querySelector(".byok-row:not([hidden])"); });
+    __lattice_env.$$(".byok-group").forEach((g) => {
+      g.hidden = !g.querySelector(".byok-row:not([hidden])");
+      // A filter opens every group with a match, so matches are never hidden behind a closed group.
+      if ((q || show !== "all") && !g.hidden) g.open = true;
+      const rows = Array.from(g.querySelectorAll(".byok-row")), set = rows.filter((r) => r.dataset.set === "true").length;
+      const count = g.querySelector(".byok-group-count");
+      if (count) count.textContent = rows.length + (set ? " · " + set + " set" : "");
+    });
   };
 
   // Settings > Test: one generic key check for any provider. The local
@@ -352,19 +378,39 @@
     ["intelbase", "IntelBase.is email intelligence"],
     ["github", "GitHub"],
     ["hunter", "Hunter email verifier"],
+    ["emailrep", "EmailRep"],
+    ["zerobounce", "ZeroBounce"],
+    ["neverbounce", "NeverBounce"],
+    ["kickbox", "Kickbox"],
     ["abstract", "Abstract phone validation"],
     ["numverify", "NumVerify / APILayer"],
     ["veriphone", "Veriphone"],
+    ["numlookup", "Numlookup API"],
+    ["twilio", "Twilio Lookup (Account SID:Auth Token)"],
     ["shodan", "Shodan"],
-    ["abuseipdb", "AbuseIPDB"],
-    ["virustotal", "VirusTotal"],
+    ["censys", "Censys"],
+    ["fullhunt", "FullHunt"],
+    ["netlas", "Netlas"],
+    ["criminalip", "Criminal IP"],
     ["securitytrails", "SecurityTrails"],
-    ["emailrep", "EmailRep"],
+    ["whoisxml", "WhoisXML API"],
+    ["dnsdumpster", "DNSDumpster"],
+    ["abuseipdb", "AbuseIPDB"],
     ["ipinfo", "IPinfo"],
     ["greynoise", "GreyNoise"],
+    ["ipqualityscore", "IPQualityScore (IP reputation)"],
+    ["ipgeolocation", "ipgeolocation.io"],
+    ["ipdata", "ipdata"],
+    ["virustotal", "VirusTotal"],
     ["urlscan", "urlscan.io"],
     ["otx", "AlienVault OTX"],
+    ["pulsedive", "Pulsedive"],
+    ["abusech", "abuse.ch Auth-Key (ThreatFox, URLhaus)"],
+    ["safebrowsing", "Google Safe Browsing"],
+    ["hybridanalysis", "Hybrid Analysis"],
     ["etherscan", "Etherscan (EVM explorer)"],
+    ["blockcypher", "BlockCypher"],
+    ["blockchair", "Blockchair"],
     ["nvidia", "AI summary provider key"],
   ];
 
@@ -378,8 +424,13 @@
   for (const [id, label] of __lattice_env.fields) {
     const p = __lattice_env.PROVIDERS[id] || { group: "Other", modules: "", site: "", note: "" };
     if (!groups.has(p.group)) {
-      const g = __lattice_env.node("div", "byok-group");
-      g.append(__lattice_env.node("h4", "byok-group-title", p.group));
+      // Collapsible groups keep the long provider list usable on a phone:
+      // open on wide screens, closed at phone width until opened or filtered.
+      const g = __lattice_env.node("details", "byok-group");
+      g.open = !window.matchMedia?.("(max-width: 640px)").matches;
+      const title = __lattice_env.node("summary", "byok-group-title");
+      title.append(__lattice_env.node("span", "byok-group-name", p.group), __lattice_env.node("span", "byok-group-count"));
+      g.append(title);
       groups.set(p.group, g);
       __lattice_env.kl.append(g);
     }
@@ -440,10 +491,7 @@
     hint.hidden = true;
     inp.addEventListener("input", () => { __lattice_env.refreshKeyRow(id); result.hidden = true; result.replaceChildren(); result.dataset.state = ""; });
     row.append(head, meta, line, hint, result);
-    // Veriphone has its own card at the top of API keys; its key row lives there.
-    const slot = id === "veriphone" ? __lattice_env.$("veriphone-key-slot") : null;
-    if (slot) slot.append(row);
-    else groups.get(p.group).append(row);
+    groups.get(p.group).append(row);
   }
 
   __lattice_env.restoreStoredKeys();
@@ -457,14 +505,14 @@
   } catch (_) {}
 
   if (!__lattice_env.isLocal) {
-    __lattice_env.kl.hidden = true;
+    // The provider list always shows; without the local server its inputs and Test stay disabled.
+    if (__lattice_env.$("byok-file-note")) __lattice_env.$("byok-file-note").hidden = false;
     __lattice_env.$("settings-clear").hidden = true;
     __lattice_env.$("settings-form").querySelector("button[type=submit]").textContent =
       "Close";
     document.querySelector(".dialog-foot").hidden = true;
     __lattice_env.$("remember-keys").closest("label").hidden = true;
     if (__lattice_env.$("byok-export")) __lattice_env.$("byok-export").closest("details").hidden = true;
-    if (__lattice_env.$("byok-filter")) __lattice_env.$("byok-filter").closest(".byok-toolbar").hidden = true;
   }
 
   __lattice_env.$("settings-btn").onclick = () => __lattice_env.openSettings();

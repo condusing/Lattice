@@ -132,26 +132,9 @@
     }));
   };
 
-  // Veriphone card: key state (its key row carries the generic Test button).
-  __lattice_env.refreshVeriphoneCard = function refreshVeriphoneCard() {
-    const pill = __lattice_env.$("veriphone-state"), input = __lattice_env.$("key-veriphone");
-    if (!pill || !input) return;
-    const value = input.value.trim(), applied = __lattice_env.keys?.veriphone || "";
-    const fmt = __lattice_env.PROVIDERS?.veriphone?.format;
-    let state = "unset", text = "Not set";
-    if (value && fmt && !fmt.test(value)) { state = "warn"; text = "Check format"; }
-    else if (value && value !== applied) { state = "pending"; text = "Unsaved"; }
-    else if (value) { state = "set"; text = "Key set"; }
-    pill.dataset.state = state;
-    pill.textContent = text;
-    const card = __lattice_env.$("veriphone-card");
-    if (card) card.dataset.state = state;
-  };
-
   __lattice_env.onSettingsOpen = function onSettingsOpen() {
     __lattice_env.renderSearchSettings();
     __lattice_env.renderSettingsOverview();
-    __lattice_env.refreshVeriphoneCard();
     const find = __lattice_env.$("settings-find");
     if (find && find.value) { find.value = ""; __lattice_env.filterSettingsTabs(""); }
   };

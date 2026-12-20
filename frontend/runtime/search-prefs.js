@@ -24,8 +24,8 @@
   const PROVIDERS = Object.freeze({
     username: Object.freeze([["wmn", "WhatsMyName catalog"], ["maigret", "Maigret catalog"], ["sherlock", "Sherlock catalog"], ["github", "GitHub API (token)"], ["footprint", "Digital Footprint"]]),
     email: Object.freeze([["holehe", "Holehe modules"], ["hibp", "Have I Been Pwned"], ["intelbase", "IntelBase.is"], ["hunter", "Hunter verifier"], ["github", "GitHub API (token)"], ["footprint", "Digital Footprint"]]),
-    phone: Object.freeze([["veriphone", "Veriphone"], ["numverify", "NumVerify / APILayer"], ["abstract", "Abstract phone validation"], ["footprint", "Digital Footprint"]]),
-    ip: Object.freeze([["shodan", "Shodan"], ["abuseipdb", "AbuseIPDB"], ["virustotal", "VirusTotal"], ["securitytrails", "SecurityTrails"]]),
+    phone: Object.freeze([["veriphone", "Veriphone"], ["numverify", "NumVerify / APILayer"], ["abstract", "Abstract phone validation"], ["numlookup", "Numlookup API"], ["footprint", "Digital Footprint"]]),
+    ip: Object.freeze([["shodan", "Shodan"], ["abuseipdb", "AbuseIPDB"], ["virustotal", "VirusTotal"], ["securitytrails", "SecurityTrails"], ["ipinfo", "IPinfo"], ["greynoise", "GreyNoise"], ["ipqualityscore", "IPQualityScore"], ["pulsedive", "Pulsedive"]]),
     crypto: Object.freeze([["etherscan", "Etherscan"]]),
   });
 

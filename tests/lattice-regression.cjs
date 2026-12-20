@@ -33,12 +33,12 @@ test('data-quality guards require meaningful provider fields',()=>{assert.match(
 
 test('provider-availability wording preserves FTC unknown status',()=>{assert.match(html,/FTC source unavailable/);assert.match(html,/not a negative result|no complaint conclusion can be drawn/);assert.match(html,/FTC source unavailable/);assert.match(html,/not a negative result|no complaint conclusion can be drawn/)});
 
-test('0.8.0 release identity is consistent in exported results and package docs',()=>{
-  assert.match(html,/VERSION = [\"']0\.8\.0[\"']/);
+test('0.9.0 release identity is consistent in exported results and package docs',()=>{
+  assert.match(html,/VERSION = [\"']0\.9\.0[\"']/);
   assert.match(html,/appVersion:\s*VERSION/);
   assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^# Lattice$/m);
-  assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^Version 0\.8\.0\b/m);
-  assert.match(fs.readFileSync(path.join(__dirname,'..','START HERE.txt'),'utf8'),/^LATTICE — VERSION 0\.8\.0$/m);
+  assert.match(fs.readFileSync(path.join(__dirname,'..','README.md'),'utf8'),/^Version 0\.9\.0\b/m);
+  assert.match(fs.readFileSync(path.join(__dirname,'..','START HERE.txt'),'utf8'),/^LATTICE — VERSION 0\.9\.0$/m);
 });
 
 test('modular backend is shipped with catalog, transport and provider modules',()=>{for(const file of ['local-proxy.cjs','server/catalog/registry.cjs','server/request.cjs','server/concurrency.cjs','server/providers.cjs'])assert.ok(fs.existsSync(path.join(__dirname,'..',file)),file);assert.match(fs.readFileSync(path.join(__dirname,'..','local-proxy.cjs'),'utf8'),/source-catalog|implementedSources/);assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'..','local-proxy.cjs'),'utf8'),/console\.log\([^)]*(?:query|body|key|token)/i);});

@@ -186,7 +186,7 @@ test('BYOK settings cover every key field with grouping, masking, per-key remova
   const html = read('lattice.html'), settings = read('frontend/workbench/settings.js');
   for (const id of ['settings-tab-keys', 'settings-tab-network', 'settings-tab-appearance', 'settings-tab-about', 'key-list', 'remember-keys', 'byok-filter', 'byok-import', 'byok-export', 'provider-test-btn', 'provider-test-select', 'settings-clear']) assert.match(html, new RegExp('id="' + id + '"'), id);
   const fields = [...settings.matchAll(/\["([a-z]+)", "[^"]+"\],?\n/g)].map((m) => m[1]);
-  assert.equal(fields.length, 19);
+  assert.equal(fields.length, 39);
   for (const id of fields) assert.match(settings, new RegExp('\\n    ' + id + ': \\{ group: '), 'provider registry entry for ' + id);
   assert.match(settings, /keyStorage = "lattice\.keys\.v1"/, 'existing remembered keys still load');
   assert.match(settings, /"••••" \+ s\.slice\(-4\)/);

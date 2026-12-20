@@ -1,5 +1,5 @@
 'use strict';
-// Settings > Search and the Veriphone card in a real browser against the real
+// Settings > Search and the API keys list in a real browser against the real
 // local server (temporary data folder). Every request that would leave the
 // machine is blocked or answered by a fixture; identifiers are synthetic.
 const test = require('node:test'), assert = require('node:assert/strict'), { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -390,22 +390,23 @@ test('provider switch and History module switch change what a lookup does', asyn
   await c.close();
 });
 
-test('Veriphone card: key format hint, generic Test states, key never shown', async () => {
+test('Veriphone row: a normal Phone-group row with format hint, generic Test states, key never shown', async () => {
   let answer = { status: 200, body: { provider: 'veriphone', state: 'valid', label: 'Valid', httpStatus: 200, message: 'Veriphone accepted the key.', cost: 'Credit balance; no lookup credit is used.' } };
   const tested = [];
   const { c, p, errors } = await open(1280, { '/key-test': (r, body) => { tested.push({ body, token: r.request().headers()['x-lattice-token'] }); return answer ? r.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) }) : r.abort(); } });
   await openSettings(p, 'keys');
-  assert.equal(await p.locator('#veriphone-card #key-veriphone').count(), 1, 'the Veriphone key field lives in its card');
-  assert.equal(await p.locator('#key-list #key-veriphone').count(), 0);
-  assert.equal(await p.locator('#veriphone-card .st-feature-actions a[href="https://veriphone.io"]').count(), 1);
+  assert.equal(await p.locator('#veriphone-card, .st-feature').count(), 0, 'no featured Veriphone card');
+  const row = p.locator('.byok-row[data-provider="veriphone"]'), out = row.locator('.byok-test'), status = row.locator('.byok-status');
+  assert.equal(await p.locator('#key-list details.byok-group', { has: row }).locator('.byok-group-name').textContent(), 'Phone (carrier and line type)');
+  assert.equal(await row.locator('a.byok-link[href="https://veriphone.io"]').count(), 1);
   assert.equal(await p.locator('#veriphone-test').count(), 0, 'no provider-specific Test key button');
   assert.equal(await p.locator('#settings-dialog').getByText(/Test with/).count(), 0, 'no "Test with X" buttons anywhere in Settings');
-  assert.equal(await p.locator('#veriphone-state').textContent(), 'Not set');
+  assert.equal(await status.textContent(), 'Not set');
   await p.locator('#key-veriphone').fill('not-a-key');
-  assert.equal(await p.locator('#veriphone-state').textContent(), 'Check format');
+  assert.equal(await row.locator('.byok-hint').isVisible(), true, 'format hint for an odd key');
   await p.locator('#key-veriphone').fill(VP_KEY.toUpperCase());
-  assert.equal(await p.locator('#veriphone-state').textContent(), 'Unsaved', 'upper-case hex is a valid format');
-  const row = p.locator('.byok-row[data-provider="veriphone"]'), out = row.locator('.byok-test');
+  assert.equal(await row.locator('.byok-hint').isHidden(), true, 'upper-case hex is a valid format');
+  assert.equal(await status.textContent(), 'Unsaved change');
   await row.getByRole('button', { name: 'Test Veriphone key' }).click();
   await p.waitForFunction(() => /^Valid/.test(document.querySelector('.byok-row[data-provider="veriphone"] .byok-test').textContent));
   assert.deepEqual(tested.at(-1).body, { provider: 'veriphone', key: VP_KEY.toUpperCase() });
@@ -425,10 +426,49 @@ test('Veriphone card: key format hint, generic Test states, key never shown', as
   assert.doesNotMatch(await p.locator('#settings-dialog').innerText(), new RegExp(VP_KEY, 'i'), 'the key is never printed');
   await p.locator('#settings-form button[type="submit"]').click();
   await openSettings(p, 'keys');
-  assert.equal(await p.locator('#veriphone-state').textContent(), 'Key set');
+  assert.match(await status.textContent(), /^Set /);
   assert.equal(await out.isHidden(), true, 'stale results are cleared when Settings opens again');
   assert.deepEqual(errors, []);
   await c.close();
+});
+
+test('API keys list: grouped, never empty, no featured card, in server mode and when opened as a file', async () => {
+  // Server mode.
+  const { c, p, errors } = await open(1280);
+  await openSettings(p, 'keys');
+  assert.equal(await p.locator('#veriphone-card, .st-feature').count(), 0, 'no featured card (server)');
+  assert.ok(await p.locator('#key-list .byok-row').count() >= 39, 'provider list rendered (server)');
+  assert.equal(await p.locator('#key-list').isVisible(), true);
+  assert.ok(await p.locator('#key-list details.byok-group').count() >= 8, 'providers grouped by category');
+  assert.equal(await p.locator('#byok-file-note').isHidden(), true);
+  assert.equal(await p.locator('#key-shodan').isEnabled(), true);
+  // The filter opens a closed group that holds a match.
+  const hosts = p.locator('#key-list details.byok-group', { has: p.locator('.byok-row[data-provider="censys"]') });
+  await hosts.locator('summary').click();
+  assert.equal(await hosts.evaluate((d) => d.open), false);
+  await p.locator('#byok-filter').fill('censys');
+  assert.equal(await hosts.evaluate((d) => d.open), true, 'filter opens the matching group');
+  assert.equal(await p.locator('#key-list .byok-row:not([hidden])').count(), 1);
+  assert.deepEqual(errors, []);
+  await c.close();
+  // File mode: the same list, inputs and Test disabled, one line about the local server.
+  for (const width of [1280, 390]) {
+    const fc = await browser.newContext({ viewport: { width, height: 860 } }), fp = await fc.newPage(), ferr = [];
+    fp.on('pageerror', (e) => ferr.push(e.message));
+    await fp.route(/^https?:/, (r) => r.abort());
+    await fp.goto('file://' + path.join(root, 'lattice.html') + '#workbench');
+    await fp.locator('#module-nav').waitFor({ state: 'visible' });
+    await openSettings(fp, 'keys', width);
+    assert.equal(await fp.locator('#veriphone-card, .st-feature').count(), 0, 'no featured card (file)');
+    assert.ok(await fp.locator('#key-list .byok-row').count() >= 39, 'provider list rendered (file, ' + width + ')');
+    assert.equal(await fp.locator('#key-list').isVisible(), true);
+    assert.equal(await fp.locator('#byok-file-note').isVisible(), true);
+    assert.match(await fp.locator('#byok-file-note').textContent(), /local server/);
+    assert.equal(await fp.locator('#key-veriphone').isDisabled(), true);
+    assert.equal(await fp.locator('.byok-row[data-provider="veriphone"] .byok-test-btn').isDisabled(), true);
+    assert.deepEqual(ferr, []);
+    await fc.close();
+  }
 });
 
 test('generic key test: every provider row has a small Test, Providers pane tests any keyed provider, 390px fits', async () => {
@@ -436,9 +476,14 @@ test('generic key test: every provider row has a small Test, Providers pane test
   const { c, p, errors } = await open(390, { '/key-test': (r, body) => { tested.push(body); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ provider: body.provider, state: 'valid', label: 'Valid', httpStatus: 200, message: 'Accepted.' }) }); } });
   await openSettings(p, 'keys', 390);
   const rows = await p.locator('.byok-row').count();
-  assert.ok(rows >= 19, 'at least 19 providers: ' + rows);
+  assert.ok(rows >= 39, 'at least 39 providers: ' + rows);
   assert.equal(await p.locator('.byok-row .byok-test-btn').count(), rows, 'one Test button per provider');
-  for (const id of ['ipinfo', 'greynoise', 'urlscan', 'otx', 'emailrep']) assert.equal(await p.locator('#key-' + id).count(), 1, id + ' key field');
+  // At phone width the groups start closed; opening one shows its rows.
+  assert.equal(await p.locator('#key-list details.byok-group[open]').count(), 0, 'groups start closed at 390px');
+  for (const id of ['shodan', 'otx']) await p.locator('#key-list details.byok-group', { has: p.locator('.byok-row[data-provider="' + id + '"]') }).locator('summary').click();
+  const head = await p.locator('#key-list summary.byok-group-title').first().boundingBox();
+  assert.ok(head.x + head.width <= 390, 'group header fits at 390px');
+  for (const id of ['ipinfo', 'greynoise', 'urlscan', 'otx', 'emailrep', 'censys', 'pulsedive', 'twilio', 'blockchair', 'numlookup']) assert.equal(await p.locator('#key-' + id).count(), 1, id + ' key field');
   // Empty key: a plain hint, no request.
   await p.locator('.byok-row[data-provider="shodan"] .byok-test-btn').click();
   assert.match(await p.locator('.byok-row[data-provider="shodan"] .byok-test').textContent(), /Paste a Shodan key first/);

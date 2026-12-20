@@ -2,6 +2,19 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.9.0] - 2026-12-19
+
+### Added
+
+- **20 more API-key providers (39 in all), each with its own key Test.** Hosts and attack surface: Censys, FullHunt, Netlas, Criminal IP. Domains and DNS: WhoisXML API, DNSDumpster. IP reputation and geolocation: IPQualityScore (IP reputation only), ipgeolocation.io, ipdata. Threat intelligence: Pulsedive, abuse.ch (one Auth-Key for ThreatFox, URLhaus and MalwareBazaar), Google Safe Browsing, Hybrid Analysis. Email verification: ZeroBounce, NeverBounce, Kickbox. Phone (carrier and line type only): Numlookup API, Twilio Lookup (basic Lookup; no caller name, SIM-swap or identity packages). Blockchain: BlockCypher, Blockchair. Each Test makes the provider's cheapest read-only call and answers Valid, Invalid key, Rate-limited or Couldn't reach; the key goes only to that provider's own address.
+- **New keys used by lookups.** IP lookups now use IPinfo (network geolocation, ASN, privacy flags), GreyNoise (community scanner context), IPQualityScore (fraud score, proxy, VPN, Tor flags) and Pulsedive (also for domains) when their keys are set and keyed checks are on. Phone lookups use Numlookup API alongside the other carrier and line-type providers. Each can be switched off per module in Settings > Search; a provider that does not answer is unknown, never a negative. The other new keys can be kept and tested now and are not used by a lookup yet.
+
+### Changed
+
+- **Grouped, collapsible provider list.** Settings > API keys groups providers by category in collapsible groups with a count of keys set; groups start closed on a phone and the filter opens every group with a match.
+- **No more Veriphone card.** Veriphone is a normal row in the Phone group like every other provider.
+- **The provider list always shows.** Opened as a file, Settings > API keys still lists every provider, with key fields and Test disabled and one line saying keys need the local server (it used to show an empty list).
+
 ## [0.8.0] - 2026-12-19
 
 ### Added

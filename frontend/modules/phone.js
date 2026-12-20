@@ -116,6 +116,7 @@
     const names = {
       abstract: "Abstract phone validation",
       numverify: "NumVerify / APILayer number verification",
+      numlookup: "Numlookup API number validation",
       veriphone: "Veriphone validation (static)",
     };
     const src = (n) => ctx.sources.find((s) => s.name === n);
@@ -329,6 +330,27 @@
             ...(typeof d.location === "string" && __lattice_env.formatNumVerifyLocation(d.location) !== d.location
               ? { locationAsReported: d.location }
               : {}),
+            carrier: d.carrier,
+            lineType: d.line_type,
+            note: "Provider numbering-plan assessment, not current location; carrier may reflect original allocation, not current service or subscriber.",
+          };
+        },
+      ),
+      __lattice_env.keyed(
+        ctx,
+        "numlookup",
+        "Numlookup API number validation",
+        (k) => "https://api.numlookupapi.com/v1/validate/" + e + "?apikey=" + encodeURIComponent(k),
+        {},
+        (d) => {
+          if (typeof d.valid !== "boolean") throw Error("Unexpected Numlookup response");
+          return {
+            valid: d.valid,
+            internationalFormat: d.international_format,
+            localFormat: d.local_format,
+            country: d.country_name,
+            countryCode: d.country_code,
+            location: d.location || null,
             carrier: d.carrier,
             lineType: d.line_type,
             note: "Provider numbering-plan assessment, not current location; carrier may reflect original allocation, not current service or subscriber.",

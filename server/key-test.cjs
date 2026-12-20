@@ -95,6 +95,107 @@ const PROVIDERS = {
     req: (k) => ({ url: 'https://otx.alienvault.com/api/v1/user/me', headers: { 'x-otx-api-key': k } }) },
   emailrep: { name: 'EmailRep', cost: 'One reputation query for a public sample address (uses one query).',
     req: (k) => ({ url: 'https://emailrep.io/bill@microsoft.com', headers: { key: k } }) },
+  // Hosts and attack surface.
+  censys: { name: 'Censys', cost: 'Free-account credit balance; no search and no credit used.',
+    req: (k) => ({ url: 'https://api.platform.censys.io/v3/accounts/users/credits', headers: { authorization: 'Bearer ' + k } }) },
+  fullhunt: { name: 'FullHunt', cost: 'Key status; no search.',
+    req: (k) => ({ url: 'https://fullhunt.io/api/v1/auth/status', headers: { 'x-api-key': k } }) },
+  netlas: { name: 'Netlas', cost: 'Your Netlas profile; no request allowance or coins used.',
+    req: (k) => ({ url: 'https://app.netlas.io/api/users/current/', headers: { authorization: 'Bearer ' + k } }) },
+  criminalip: { name: 'Criminal IP', cost: 'Your account information; no search credit.',
+    req: (k) => ({ url: 'https://api.criminalip.io/v1/user/me', method: 'POST', headers: { 'x-api-key': k, 'content-length': '0' }, body: '' }),
+    // Criminal IP repeats the outcome in a JSON status field, sometimes under HTTP 200.
+    classify: (s, d) => (isObj(d) && Number.isInteger(Number(d.status)) && Number(d.status) >= 200 ? byStatus(Number(d.status)) : byStatus(s)) },
+  // Domains and DNS.
+  whoisxml: { name: 'WhoisXML API', cost: 'Account balance; no lookup credit.',
+    req: (k) => ({ url: 'https://user.whoisxmlapi.com/user-service/account-balance?apiKey=' + enc(k) }) },
+  dnsdumpster: { name: 'DNSDumpster', cost: 'One domain query for example.com (uses one request of your quota).',
+    req: (k) => ({ url: 'https://api.dnsdumpster.com/domain/example.com', headers: { 'x-api-key': k } }) },
+  // IP reputation and geolocation.
+  ipqualityscore: { name: 'IPQualityScore', cost: 'One IP reputation check of a public resolver address (uses one lookup of your quota).',
+    req: (k) => ({ url: 'https://www.ipqualityscore.com/api/json/ip/' + enc(k) + '/8.8.8.8' }),
+    // IPQS answers errors in the body with HTTP 200.
+    classify: (s, d) => {
+      if (s !== 200 || !isObj(d)) return byStatus(s);
+      if (d.success === true) return 'valid';
+      const m = String(d.message || '');
+      if (/invalid|unauthori[sz]ed key/i.test(m)) return 'invalid';
+      if (/exceeded|quota|credits|too many|limit/i.test(m)) return 'rate_limited';
+      return null;
+    } },
+  ipgeolocation: { name: 'ipgeolocation.io', cost: 'One geolocation of a public resolver address (uses one request of your quota).',
+    req: (k) => ({ url: 'https://api.ipgeolocation.io/ipgeo?apiKey=' + enc(k) + '&ip=8.8.8.8&fields=geo' }) },
+  ipdata: { name: 'ipdata', cost: 'One lookup of a public resolver address, IP field only (uses one request of your quota).',
+    req: (k) => ({ url: 'https://api.ipdata.co/8.8.8.8?api-key=' + enc(k) + '&fields=ip' }),
+    // ipdata uses 403 for an exhausted quota.
+    classify: (s, d) => (s === 403 && isObj(d) && /quota|exceeded/i.test(String(d.message || '')) ? 'rate_limited' : byStatus(s)) },
+  // Threat intelligence.
+  pulsedive: { name: 'Pulsedive', cost: 'One indicator read for pulsedive.com (uses one request of your quota).',
+    req: (k) => ({ url: 'https://pulsedive.com/api/info.php?indicator=pulsedive.com&key=' + enc(k) }),
+    classify: (s, d) => {
+      const e = isObj(d) ? String(d.error || '') : '';
+      if (/invalid api key/i.test(e)) return 'invalid';
+      if (/rate limit/i.test(e)) return 'rate_limited';
+      // "Indicator not found" is an answer to an accepted key.
+      if (s === 404 && /not found/i.test(e)) return 'valid';
+      return byStatus(s);
+    } },
+  abusech: { name: 'abuse.ch (ThreatFox, URLhaus, MalwareBazaar)', cost: 'One ThreatFox search for a public resolver address; no submission.',
+    req: (k) => {
+      const body = JSON.stringify({ query: 'search_ioc', search_term: '8.8.8.8' });
+      return { url: 'https://threatfox-api.abuse.ch/api/v1/', method: 'POST', headers: { 'auth-key': k, 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)) }, body };
+    },
+    classify: (s, d) => (s === 200 && !(isObj(d) && 'query_status' in d) ? null : byStatus(s)) },
+  safebrowsing: { name: 'Google Safe Browsing', cost: 'One lookup of http://example.com/; no usage charge.',
+    req: (k) => {
+      const body = JSON.stringify({ client: { clientId: 'lattice', clientVersion: '1' }, threatInfo: { threatTypes: ['MALWARE'], platformTypes: ['ANY_PLATFORM'], threatEntryTypes: ['URL'], threatEntries: [{ url: 'http://example.com/' }] } });
+      return { url: 'https://safebrowsing.googleapis.com/v4/threatMatches:find?key=' + enc(k), method: 'POST', headers: { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)) }, body };
+    },
+    // Google answers a bad key with 400 INVALID_ARGUMENT "API key not valid".
+    classify: (s, d) => (s === 400 && /api key not valid|api_key_invalid/i.test(JSON.stringify(d || {})) ? 'invalid' : byStatus(s)),
+    detail: (st, d, s) => (s === 403 ? 'Google refused the key for this API: it may be restricted, or the Safe Browsing API is not enabled for its project.' : '') },
+  hybridanalysis: { name: 'Hybrid Analysis', cost: 'Key information; no search or submission.',
+    req: (k) => ({ url: 'https://www.hybrid-analysis.com/api/v2/key/current', headers: { 'api-key': k, 'user-agent': 'Falcon Sandbox' } }) },
+  // Email verification.
+  zerobounce: { name: 'ZeroBounce', cost: 'Credit balance; no validation credit.',
+    req: (k) => ({ url: 'https://api.zerobounce.net/v2/getcredits?api_key=' + enc(k) }),
+    // An unknown key reads as Credits "-1" under HTTP 200.
+    classify: (s, d) => {
+      if (s === 200 && isObj(d) && 'Credits' in d) return Number(d.Credits) < 0 ? 'invalid' : 'valid';
+      return s === 200 ? null : byStatus(s);
+    } },
+  neverbounce: { name: 'NeverBounce', cost: 'Account information; no verification credit.',
+    req: (k) => ({ url: 'https://api.neverbounce.com/v4/account/info?key=' + enc(k) }),
+    classify: (s, d) => {
+      const st = isObj(d) ? String(d.status || '') : '';
+      if (st === 'success') return 'valid';
+      if (st === 'auth_failure') return 'invalid';
+      if (st === 'throttle_triggered') return 'rate_limited';
+      return s === 200 ? null : byStatus(s);
+    } },
+  kickbox: { name: 'Kickbox', cost: 'Credit balance; no verification credit.',
+    req: (k) => ({ url: 'https://api.kickbox.com/v2/balance?apikey=' + enc(k) }),
+    // Kickbox answers 403 for a bad key and for an empty balance; the message says which.
+    classify: (s, d) => (s === 403 && /balance|credit/i.test(JSON.stringify(d || {})) ? 'valid' : byStatus(s)),
+    detail: (st, d, s) => (st === 'valid' && s === 403 ? 'Key accepted, but no verification credits are left.' : '') },
+  // Phone (carrier and line type only).
+  numlookup: { name: 'Numlookup API', cost: 'Quota status; no lookup.',
+    req: (k) => ({ url: 'https://api.numlookupapi.com/v1/status?apikey=' + enc(k) }) },
+  twilio: { name: 'Twilio Lookup', cost: 'One basic Lookup of a public sample number (free; no line-type data requested).',
+    // The key is "Account SID:Auth Token", sent as HTTP Basic credentials.
+    req: (k) => ({ url: 'https://lookups.twilio.com/v2/PhoneNumbers/%2B14155552671', headers: { authorization: 'Basic ' + Buffer.from(k).toString('base64') } }) },
+  // Blockchain.
+  blockcypher: { name: 'BlockCypher', cost: 'Token usage and limits; no address lookup.',
+    req: (k) => ({ url: 'https://api.blockcypher.com/v1/tokens/' + enc(k) }) },
+  blockchair: { name: 'Blockchair', cost: 'Premium key usage stats; costs no request points.',
+    req: (k) => ({ url: 'https://api.blockchair.com/premium/stats?key=' + enc(k) }),
+    // Blockchair uses 402 both for an unknown key and for a spent limit, and 430-437 for blocks.
+    classify: (s, d) => {
+      const e = JSON.stringify(isObj(d) ? d.context || d : {});
+      if (s === 402) return /invalid|unknown|not found/i.test(e) && /key|token/i.test(e) ? 'invalid' : 'rate_limited';
+      if (s >= 430 && s <= 437) return 'rate_limited';
+      return byStatus(s);
+    } },
   nvidia: { name: 'NVIDIA AI summary', cost: 'A one-token request to the summary model.',
     req: (k) => {
       const body = JSON.stringify({ model: 'nvidia/nemotron-3.5-lightning-30b-a3b', messages: [{ role: 'user', content: 'ok' }], max_tokens: 1 });
@@ -110,7 +211,7 @@ const LABELS = { valid: 'Valid', invalid: 'Invalid key', unreachable: "Couldn't 
 function messageFor(p, state, status, extra) {
   const tail = extra ? ' ' + extra : '';
   if (state === 'valid') return p.name + ' accepted the key.' + tail;
-  if (state === 'invalid') return p.name + ' rejected this key (HTTP ' + status + '). Check it where it was issued.';
+  if (state === 'invalid') return p.name + ' rejected this key (HTTP ' + status + '). Check it where it was issued.' + tail;
   if (state === 'rate_limited') return p.name + ' is rate-limiting this key right now (HTTP ' + status + '). The key itself may be fine; try again later.';
   return (Number.isInteger(status) ? 'Unexpected answer from ' + p.name + ' (HTTP ' + status + '). ' : '') + UNREACHABLE;
 }

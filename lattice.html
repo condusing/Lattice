@@ -271,7 +271,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li>Open the folder you extracted.</li>
 <li>Windows: double-click <code>start.bat</code>. A console window titled <b>Lattice - Local Windows server</b> opens. macOS or Linux: open a terminal in the folder and run <code>./start.sh</code> (or <code>sh start.sh</code>). On any system, <code>node launch.cjs</code> starts Lattice without the Holehe setup.</li>
 <li>The launcher checks for Node.js, then runs the Holehe setup (<code>install-holehe.bat</code> or <code>install-holehe.sh</code>). If Python is missing, it prints a warning and continues without Holehe.</li>
-<li>The console prints <code>Starting Lattice 0.8.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
+<li>The console prints <code>Starting Lattice 0.9.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
 <li>Your browser opens to that address. If it does not open, copy the address from the console or terminal into your browser.</li>
 <li>Keep the console window or terminal open while you use Lattice. Closing it stops the local server.</li>
 </ol>
@@ -1021,7 +1021,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 </table>
 
 <h3>Veriphone</h3>
-<p>The <b>Veriphone</b> card sits at the top of <b>API keys</b>. With a key set, Phone lookups add the carrier the number range was allocated to and the line type (mobile, fixed line, VoIP, toll-free). This is numbering-plan information, not live location; it does not show the current carrier after porting or who uses the number. Paste a key (32 letters and digits, 0-9 and a-f) and click <b>Test</b> on its row: Lattice asks Veriphone's credit balance, which uses no lookup credit. Click <b>Save</b> to use the key.</p>
+<p><b>Veriphone</b> is a row in the <b>Phone</b> group of <b>API keys</b>. Providers are grouped by category; click a group to open or close it, or type in <b>Filter providers</b>. With a key set, Phone lookups add the carrier the number range was allocated to and the line type (mobile, fixed line, VoIP, toll-free). This is numbering-plan information, not live location; it does not show the current carrier after porting or who uses the number. Paste a key (32 letters and digits, 0-9 and a-f) and click <b>Test</b> on its row: Lattice asks Veriphone's credit balance, which uses no lookup credit. Click <b>Save</b> to use the key.</p>
 
 <h3>API keys</h3>
 <p>Lattice works without keys. Each key you add turns on one more provider. You get keys from the providers directly. Providers may charge for requests.</p>
@@ -1045,17 +1045,27 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <tr><td>Hunter</td><td>Email deliverability verification.</td><td>Email</td><td><code>hunter.io/api-keys</code></td></tr>
 <tr><td>Abstract</td><td>Carrier and line-type validation.</td><td>Phone</td><td><code>abstractapi.com/api/phone-validation-api</code></td></tr>
 <tr><td>NumVerify / APILayer</td><td>Carrier and line-type validation.</td><td>Phone</td><td><code>numverify.com/product</code></td></tr>
-<tr><td>Veriphone</td><td>Carrier and line type from numbering-plan data, and validity. Has its own card at the top of API keys.</td><td>Phone</td><td><code>veriphone.io</code></td></tr>
+<tr><td>Veriphone</td><td>Carrier and line type from numbering-plan data, and validity.</td><td>Phone</td><td><code>veriphone.io</code></td></tr>
 <tr><td>Shodan</td><td>Open ports, banners and host history.</td><td>IP / Domain</td><td><code>account.shodan.io</code></td></tr>
 <tr><td>AbuseIPDB</td><td>Abuse reports for an IP address.</td><td>IP / Domain</td><td><code>abuseipdb.com/account/api</code></td></tr>
 <tr><td>VirusTotal</td><td>Reputation and passive DNS.</td><td>IP / Domain</td><td><code>virustotal.com/gui/my-apikey</code></td></tr>
 <tr><td>SecurityTrails</td><td>Historical DNS and subdomains.</td><td>IP / Domain</td><td><code>securitytrails.com/app/account/credentials</code></td></tr>
 <tr><td>EmailRep</td><td>Optional key for EmailRep reputation; it still runs without one.</td><td>Email</td><td><code>emailrep.io/key</code></td></tr>
-<tr><td>IPinfo</td><td>IP geolocation and ASN data. Key test only for now.</td><td>None yet</td><td><code>ipinfo.io/account/token</code></td></tr>
-<tr><td>GreyNoise</td><td>Internet-scanner context for an IP address. Key test only for now.</td><td>None yet</td><td><code>viz.greynoise.io/account/api-key</code></td></tr>
+<tr><td>IPinfo</td><td>Network geolocation, ASN and privacy flags for an IP address. Network location is not a person's location.</td><td>IP / Domain</td><td><code>ipinfo.io/account/token</code></td></tr>
+<tr><td>GreyNoise</td><td>Whether an IP address is a known internet scanner or common benign service (community API).</td><td>IP / Domain</td><td><code>viz.greynoise.io/account/api-key</code></td></tr>
 <tr><td>urlscan.io</td><td>Optional key for higher urlscan search limits; searches still run without one.</td><td>IP / Domain</td><td><code>urlscan.io/user/profile</code></td></tr>
 <tr><td>AlienVault OTX</td><td>Optional key for OTX lookups; they still run without one.</td><td>IP / Domain</td><td><code>otx.alienvault.com/api</code></td></tr>
 <tr><td>Etherscan</td><td>EVM balance and first and latest transaction for Ethereum addresses.</td><td>Crypto, Deep Dive</td><td><code>etherscan.io/myapikey</code></td></tr>
+<tr><td>Numlookup API</td><td>Validity, carrier and line type from numbering-plan data.</td><td>Phone</td><td><code>app.numlookupapi.com</code></td></tr>
+<tr><td>IPQualityScore</td><td>IP reputation only: fraud score and proxy, VPN or Tor flags.</td><td>IP / Domain</td><td><code>ipqualityscore.com/user/settings</code></td></tr>
+<tr><td>Pulsedive</td><td>Risk rating, linked threats and feeds for an IP address or domain.</td><td>IP / Domain</td><td><code>pulsedive.com/account</code></td></tr>
+<tr><td>ZeroBounce, NeverBounce, Kickbox</td><td>Email deliverability verification. Key test only for now.</td><td>None yet</td><td><code>zerobounce.net, neverbounce.com, kickbox.com</code></td></tr>
+<tr><td>Twilio Lookup</td><td>Account SID:Auth Token. Key test only (free basic Lookup); no caller name, SIM-swap or identity packages.</td><td>None yet</td><td><code>console.twilio.com</code></td></tr>
+<tr><td>Censys, FullHunt, Netlas, Criminal IP</td><td>Hosts, services and attack-surface data. Key test only for now.</td><td>None yet</td><td><code>censys.io, fullhunt.io, netlas.io, criminalip.io</code></td></tr>
+<tr><td>WhoisXML API, DNSDumpster</td><td>WHOIS, DNS history and subdomains. Key test only for now.</td><td>None yet</td><td><code>whoisxmlapi.com, dnsdumpster.com</code></td></tr>
+<tr><td>ipgeolocation.io, ipdata</td><td>Approximate network geolocation and threat flags. Key test only for now.</td><td>None yet</td><td><code>ipgeolocation.io, ipdata.co</code></td></tr>
+<tr><td>abuse.ch, Google Safe Browsing, Hybrid Analysis</td><td>Threat feeds, URL threat lists and sandbox reports. Key test only for now.</td><td>None yet</td><td><code>auth.abuse.ch, console.cloud.google.com, hybrid-analysis.com</code></td></tr>
+<tr><td>BlockCypher, Blockchair</td><td>Higher blockchain explorer limits. Key test only for now (Crypto uses keyless explorers).</td><td>None yet</td><td><code>blockcypher.com, blockchair.com</code></td></tr>
 <tr><td>AI summary provider key (NVIDIA)</td><td>The optional AI summary. Used only when you ask for a summary and approve the payload.</td><td>Optional AI summary</td><td><code>build.nvidia.com</code></td></tr>
 </tbody>
 </table>
@@ -1409,7 +1419,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <button type="button" role="tab" id="settings-tab-appearance" aria-controls="settings-pane-appearance" aria-selected="false" data-settings-tab="appearance" data-keywords="appearance theme light dark density compact comfortable" class="st-tab st-tab-appearance" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none"/></svg></span><span class="st-tab-label">Appearance</span></button>
 <p class="st-side-label" aria-hidden="true">Lookups</p>
 <button type="button" role="tab" id="settings-tab-search" aria-controls="settings-pane-search" aria-selected="false" data-settings-tab="search" data-keywords="search scan username quick deep tier calibrate calibration canary control catch-all profile profiles fingerprint fingerprints backlink backlinks avatar gravatar display name bio concurrency parallel timeout request results filter not found hits confidence candidate leads pivot hop deep dive export format history auto-save providers modules veriphone holehe maigret sherlock whatsmyname" class="st-tab st-tab-search" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="st-tab-label">Search</span></button>
-<button type="button" role="tab" id="settings-tab-keys" aria-controls="settings-pane-keys" aria-selected="true" data-settings-tab="keys" data-keywords="api keys key store remember veriphone phone carrier line type hibp intelbase github hunter abstract numverify shodan abuseipdb virustotal securitytrails etherscan nvidia import export" class="st-tab st-tab-keys"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.2"/></svg></span><span class="st-tab-label">API keys</span> <span id="byok-count" class="settings-tab-count">0</span></button>
+<button type="button" role="tab" id="settings-tab-keys" aria-controls="settings-pane-keys" aria-selected="true" data-settings-tab="keys" data-keywords="api keys key store remember veriphone phone carrier line type hibp intelbase github hunter abstract numverify shodan abuseipdb virustotal securitytrails etherscan nvidia ipinfo greynoise urlscan otx emailrep censys fullhunt netlas criminalip whoisxml dnsdumpster ipqualityscore ipgeolocation ipdata pulsedive abuse.ch threatfox urlhaus safe browsing hybrid analysis zerobounce neverbounce kickbox numlookup twilio blockcypher blockchair import export" class="st-tab st-tab-keys"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.2"/></svg></span><span class="st-tab-label">API keys</span> <span id="byok-count" class="settings-tab-count">0</span></button>
 <button type="button" role="tab" id="settings-tab-network" aria-controls="settings-pane-network" aria-selected="false" data-settings-tab="network" data-keywords="providers keyed services test digital footprint" class="st-tab st-tab-network" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="17.5" r="2"/><path d="M8 7h8M7 8.8l4 7M17 8.8l-4 7"/></svg></span><span class="st-tab-label">Providers</span></button>
 <p class="st-side-label" aria-hidden="true">Data</p>
 <button type="button" role="tab" id="settings-tab-data" aria-controls="settings-pane-data" aria-selected="false" data-settings-tab="data" data-keywords="data history retention stored state.json exports delete" class="st-tab st-tab-data" tabindex="-1"><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"/><path d="M5.5 6.5v11c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-11M5.5 12c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/></svg></span><span class="st-tab-label">Data &amp; history</span></button>
@@ -1474,17 +1484,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 </section>
 <section class="settings-pane" id="settings-pane-keys" role="tabpanel" aria-labelledby="settings-tab-keys" data-settings-pane="keys">
 <header class="st-pane-head byok-intro"><h3>API keys</h3><p id="settings-notice"></p></header>
-<h4 class="st-group-title">Phone intelligence</h4>
-<section class="st-feature" id="veriphone-card" aria-labelledby="veriphone-title">
-<div class="st-feature-head"><span class="st-feature-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 18h3"/></svg></span><div class="st-feature-title"><h5 id="veriphone-title">Veriphone</h5><p>Phone validation with carrier and line type</p></div><span class="st-pill" id="veriphone-state" data-state="unset">Not set</span></div>
-<ul class="st-feature-facts">
-<li><b>Adds</b> the carrier the number range was allocated to, the line type (mobile, fixed line, VoIP, toll-free) and validity to Phone lookups.</li>
-<li><b>Numbering-plan information</b>, not live location. It does not show the current carrier after porting or who uses the number.</li>
-<li><b>Free plan</b> available. Each phone lookup uses one Veriphone credit; testing the key uses none.</li>
-</ul>
-<div class="st-feature-key" id="veriphone-key-slot"></div>
-<div class="st-feature-actions"><a class="byok-link" href="https://veriphone.io" target="_blank" rel="noopener noreferrer">Get a key at veriphone.io</a></div>
-</section>
 <h4 class="st-group-title">Key storage</h4>
 <div class="st-group">
 <div class="st-row"><span class="st-row-text"><b>Key store</b><small id="settings-keystore-help">Where remembered keys are kept.</small></span><span class="st-value st-keystore" id="settings-keystore" data-state="memory">Memory only</span></div>
@@ -1492,6 +1491,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 </div>
 <h4 class="st-group-title">All providers</h4>
 <div class="byok-toolbar"><input type="search" id="byok-filter" placeholder="Filter providers" aria-label="Filter providers" autocomplete="off"><select id="byok-show" aria-label="Show providers"><option value="all">All providers</option><option value="set">Keys set</option><option value="unset">Keys not set</option></select><span id="byok-summary" class="byok-summary" role="status" aria-live="polite"></span></div>
+<p class="byok-file-note" id="byok-file-note" hidden>Keys need the local server. Start Lattice with start.bat, start.sh or node launch.cjs to add or test them.</p>
 <div class="key-list" id="key-list"></div>
 <details class="byok-transfer st-group st-pad"><summary>Import or export a key file</summary><p>Move keys between machines with a JSON file of the form {"hibp": "…", "shodan": "…"}. Exported files contain keys in plain text; store them like a password.</p><div class="byok-transfer-row"><label class="secondary byok-file">Import file<input type="file" id="byok-import" accept=".json,application/json" class="sr-only"></label><button type="button" class="secondary" id="byok-export">Export key file</button><span id="byok-transfer-status" role="status" aria-live="polite"></span></div></details>
 </section>
