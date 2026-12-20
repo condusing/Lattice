@@ -245,10 +245,21 @@ html[data-lattice-theme] #settings-dialog .st-feature-key .byok-head, html[data-
 html[data-lattice-theme] #settings-dialog .st-feature-key .byok-line { display: flex; gap: 6px; align-items: center; }
 html[data-lattice-theme] #settings-dialog .st-feature-key .byok-line input { flex: 1; min-width: 0; font-family: var(--mono); }
 html[data-lattice-theme] #settings-dialog .st-feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; }
-html[data-lattice-theme] #settings-dialog .st-test-result { flex: 1 1 100%; color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
-html[data-lattice-theme] #settings-dialog .st-test-result:empty { display: none; }
-html[data-lattice-theme] #settings-dialog .st-test-result[data-state="valid"] { color: var(--positive); }
-html[data-lattice-theme] #settings-dialog .st-test-result[data-state="invalid"] { color: var(--error); }
+/* Settings > Test: one compact result line per key, the same for every provider. */
+html[data-lattice-theme] #settings-dialog .byok-test { margin: 6px 0 0; color: var(--text-2); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+html[data-lattice-theme] #settings-dialog .byok-test b { font-weight: 600; color: var(--text); }
+html[data-lattice-theme] #settings-dialog .byok-test[data-state="valid"] b { color: var(--positive); }
+html[data-lattice-theme] #settings-dialog .byok-test[data-state="invalid"] b { color: var(--error); }
+html[data-lattice-theme] #settings-dialog .byok-test[data-state="rate_limited"] b { color: var(--warning); }
+html[data-lattice-theme] #settings-dialog .byok-test[data-state="unreachable"] b { color: var(--text-2); }
+html[data-lattice-theme] #settings-dialog .byok-dots { display: inline-flex; gap: 3px; margin-right: 6px; vertical-align: middle; }
+html[data-lattice-theme] #settings-dialog .byok-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); animation: lt-pulse 1s ease-in-out infinite; }
+html[data-lattice-theme] #settings-dialog .byok-dots i:nth-child(2) { animation-delay: .15s; }
+html[data-lattice-theme] #settings-dialog .byok-dots i:nth-child(3) { animation-delay: .3s; }
+html[data-lattice-theme] #settings-dialog .byok-test-btn { color: var(--accent); }
+html[data-lattice-theme] #settings-dialog .provider-test-row { display: flex; gap: 8px; align-items: center; }
+html[data-lattice-theme] #settings-dialog .provider-test-row select { flex: 1 1 auto; min-width: 0; max-width: 320px; }
+html[data-lattice-theme] #settings-dialog .provider-test-help { display: block; margin-top: 8px; color: var(--text-2); font-size: 12px; line-height: 1.45; }
 
 /* Providers by module */
 html[data-lattice-theme] #settings-dialog .st-modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

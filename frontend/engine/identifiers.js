@@ -461,6 +461,15 @@
     );
   };
 
+  // Optional key for a source that also works without one (urlscan, OTX,
+  // EmailRep): sent only with keyed checks on, the local server running and
+  // the provider not switched off; otherwise the keyless request runs.
+  __lattice_env.optionalKeyHeaders = async function optionalKeyHeaders(ctx, id, header) {
+    if (!__lattice_env.isLocalPage || !ctx.options.useKeyed || __lattice_env.providerDisabled(ctx, id)) return {};
+    let key = "";
+    try { key = (await ctx.key(id)) || ""; } catch (_) { key = ""; }
+    return key ? { [header]: key } : {};
+  };
   __lattice_env.keyed = async function keyed(ctx, id, name, url, headers = {}, transform = (x) => x) {
     if (__lattice_env.providerDisabled(ctx, id)) {
       __lattice_env.skippedBySettings(ctx, name);

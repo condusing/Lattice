@@ -2,6 +2,17 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [0.8.0] - 2026-12-19
+
+### Added
+
+- **Test any key.** Every provider in Settings > API keys has a small **Test** button on its row, and Settings > Providers has one **Test** next to a list of the providers you have keys for. Lattice asks the provider for its cheapest read-only answer (an account, quota or ping page where one exists) through the local server and shows **Valid**, **Invalid key**, **Rate-limited** or **Couldn't reach**. Couldn't reach is unknown, never a verdict on the key. Hover a result to see what the test sent. The key goes only to that provider's own address and is never shown, logged or returned.
+- **More providers:** EmailRep, IPinfo, GreyNoise, urlscan.io and AlienVault OTX. A urlscan.io, OTX or EmailRep key is sent with the existing urlscan, OTX and EmailRep lookups (they still run without one); IPinfo and GreyNoise keys can be kept and tested now and are not used by a lookup yet.
+
+### Changed
+
+- Removed the large **Test with current target** button (it ran a real Digital Footprint lookup) and the Veriphone card's own **Test key** button; both are replaced by the generic Test.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added

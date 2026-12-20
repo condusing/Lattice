@@ -731,11 +731,11 @@
         { cache: false },
         (d) => __lattice_env.parseOrcidSearch(d),
       ),
-      __lattice_env.source(
+      __lattice_env.optionalKeyHeaders(ctx, "emailrep", "Key").then((headers) => __lattice_env.source(
         ctx,
         "EmailRep reputation context",
         "https://emailrep.io/" + encodeURIComponent(q),
-        { cache: false },
+        { cache: false, headers },
         (d) => ({
           reputation: d.reputation,
           suspicious: d.suspicious,
@@ -743,7 +743,7 @@
           details: d.details,
           note: "Third-party reputation and exposure signals; not proof of ownership or malicious intent.",
         }),
-      ),
+      )),
       __lattice_env.source(
         ctx,
         "GitHub public commit email associations",

@@ -132,7 +132,7 @@
     }));
   };
 
-  // Veriphone card: key state and the Test key button.
+  // Veriphone card: key state (its key row carries the generic Test button).
   __lattice_env.refreshVeriphoneCard = function refreshVeriphoneCard() {
     const pill = __lattice_env.$("veriphone-state"), input = __lattice_env.$("key-veriphone");
     if (!pill || !input) return;
@@ -148,31 +148,10 @@
     if (card) card.dataset.state = state;
   };
 
-  __lattice_env.testVeriphone = async function testVeriphone() {
-    const out = __lattice_env.$("veriphone-test-status"), btn = __lattice_env.$("veriphone-test");
-    const key = (__lattice_env.$("key-veriphone")?.value || "").trim() || __lattice_env.keys?.veriphone || "";
-    if (!out) return null;
-    out.dataset.state = "";
-    if (!key) { out.textContent = "Paste a Veriphone key first."; out.dataset.state = "unknown"; return null; }
-    if (typeof window.LatticeEngine?.testVeriphoneKey !== "function") { out.textContent = "Key test is unavailable in this build. This is not a verdict on the key."; out.dataset.state = "unknown"; return null; }
-    if (btn) btn.disabled = true;
-    out.textContent = "Testing with Veriphone…";
-    let r;
-    try { r = await window.LatticeEngine.testVeriphoneKey(key); }
-    catch (_) { r = { state: "unknown", message: "Could not reach Veriphone. This is not a verdict on the key; try again later." }; }
-    finally { if (btn) btn.disabled = false; }
-    const label = { valid: "Valid", invalid: "Invalid", unknown: "Unknown" }[r.state] || "Unknown";
-    out.dataset.state = ["valid", "invalid"].includes(r.state) ? r.state : "unknown";
-    out.textContent = label + " · " + String(r.message || "");
-    return r;
-  };
-
   __lattice_env.onSettingsOpen = function onSettingsOpen() {
     __lattice_env.renderSearchSettings();
     __lattice_env.renderSettingsOverview();
     __lattice_env.refreshVeriphoneCard();
-    const status = __lattice_env.$("veriphone-test-status");
-    if (status) { status.textContent = ""; status.dataset.state = ""; }
     const find = __lattice_env.$("settings-find");
     if (find && find.value) { find.value = ""; __lattice_env.filterSettingsTabs(""); }
   };
@@ -223,7 +202,6 @@
     __lattice_env.renderSearchSettings();
     __lattice_env.renderSettingsOverview();
   };
-  if (__lattice_env.$("veriphone-test")) __lattice_env.$("veriphone-test").onclick = __lattice_env.testVeriphone;
   const find = __lattice_env.$("settings-find");
   if (find) {
     find.addEventListener("input", () => __lattice_env.filterSettingsTabs(find.value));

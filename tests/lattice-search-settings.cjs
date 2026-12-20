@@ -280,7 +280,7 @@ test('username scan: quick-only skips the deep tier and reports the skipped coun
 
 test('Settings: Search pane, Veriphone card and guide are present; hard rules hold', () => {
   const html = read('lattice.html');
-  for (const id of ['settings-tab-search', 'settings-pane-search', 'search-usernameConcurrency', 'search-usernameTimeoutMs', 'search-requestTimeoutMs', 'search-resultView', 'search-sourceFilter', 'search-candidateLeads', 'search-pivotHop', 'search-pivotHopCap', 'search-providers', 'search-exportFormat', 'search-history', 'search-reset', 'veriphone-card', 'veriphone-key-slot', 'veriphone-test', 'veriphone-test-status', 'settings-find', 'settings-overview']) assert.match(html, new RegExp('id="' + id + '"'), id);
+  for (const id of ['settings-tab-search', 'settings-pane-search', 'search-usernameConcurrency', 'search-usernameTimeoutMs', 'search-requestTimeoutMs', 'search-resultView', 'search-sourceFilter', 'search-candidateLeads', 'search-pivotHop', 'search-pivotHopCap', 'search-providers', 'search-exportFormat', 'search-history', 'search-reset', 'veriphone-card', 'veriphone-key-slot', 'provider-test-btn', 'provider-test-select', 'provider-test-status', 'settings-find', 'settings-overview']) assert.match(html, new RegExp('id="' + id + '"'), id);
   for (const name of ['search-usernameTier', 'search-minConfidence']) assert.match(html, new RegExp('name="' + name + '"'), name);
   const dialog = html.slice(html.indexOf('<dialog id="settings-dialog"'), html.indexOf('</dialog>', html.indexOf('<dialog id="settings-dialog"')));
   assert.doesNotMatch(dialog, /local-only|localOnly/i, 'no local-only toggle');
@@ -288,7 +288,7 @@ test('Settings: Search pane, Veriphone card and guide are present; hard rules ho
   assert.match(dialog, /href="https:\/\/veriphone\.io" target="_blank" rel="noopener noreferrer"/);
   assert.match(dialog, /Numbering-plan information<\/b>, not live location/);
   const guide = html.slice(html.indexOf('id="g-settings"'), html.indexOf('id="g-exporting"'));
-  for (const s of ['Search', 'Scan depth', 'Parallel site checks', 'Provider request timeout', 'Minimum confidence', 'candidate leads', 'Export button format', 'Test key', 'Veriphone']) assert.ok(guide.includes(s), 'guide mentions ' + s);
+  for (const s of ['Search', 'Scan depth', 'Parallel site checks', 'Provider request timeout', 'Minimum confidence', 'candidate leads', 'Export button format', 'Test a key', 'Invalid key', 'Couldn&rsquo;t reach', 'Veriphone']) assert.ok(guide.includes(s), 'guide mentions ' + s);
   for (const f of ['frontend/runtime/search-prefs.js', 'frontend/workbench/search-settings.js']) {
     assert.equal(require('../server/frontend-assets.cjs')['/' + f], f, f + ' is registered');
     const src = read(f);

@@ -173,7 +173,7 @@ test('email module: provider, mail policy, canonical pivot and graph links (stub
       if (fixtures[name]) { rec.data = transform(fixtures[name]); rec.status = rec.data ? 'ok' : 'empty'; }
       return rec.data;
     },
-    keyed: async () => null, keyedPost: async () => null, omitted: () => {}, link: () => {},
+    keyed: async () => null, optionalKeyHeaders: async () => ({}), keyedPost: async () => null, omitted: () => {}, link: () => {},
     enrichProfileSources: async () => {},
     parseXon: (d, q) => ({ breachCategories: d.breaches.flat(), records: d.breaches.flat().map((n) => ({ provider: 'XposedOrNot', queriedIdentifier: q, breachName: n, breachDate: null, exposedDataCategories: null })) }),
     parseHibp: () => null, parseIntelbase: () => null,

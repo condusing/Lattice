@@ -22,6 +22,7 @@ const profileFingerprint = require('./server/profile-fingerprint.cjs');
 const { holeheCheck } = require('./server/holehe.cjs');
 const { catalog, getCatalog, isAllowedHost, isAllowedProbeHost, probeHosts, usernameCatalog } = require('./server/catalog/registry.cjs');
 const { serviceForTld, snapshot: rdapSnapshot } = require('./server/catalog/rdap-services.cjs');
+const keyTest = require('./server/key-test.cjs');
 const { ftcDailyCheck, runExifTool, platformFootprint, nvidiaSummary } = require('./server/providers.cjs');
 
 const FRONTEND_ASSETS = require('./server/frontend-assets.cjs');
@@ -173,6 +174,8 @@ const server = http.createServer(async (req,res)=>{
       const types={png:'image/png',ico:'image/x-icon',mp4:'video/mp4'}; res.writeHead(200,{'Content-Type':types[rel.split('.').pop()]||'application/octet-stream','Cache-Control':'no-store'}); return fs.createReadStream(file).pipe(res);
     }
     if(req.method==='POST' && pathname==='/stop'){ assertSameOrigin(req); const launch=process.env.LATTICE_LAUNCH_ID; if(!launch)throw fail(403,'Stop endpoint unavailable'); json(res,200,{stopping:true}); setTimeout(()=>process.exit(0),150); return; }
+    // Settings > API keys > Test: one cheap read-only call to the provider; the key is never logged or returned.
+    if(req.method==='POST' && pathname==='/key-test') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const d=await jsonBody(req,signal); return json(res,200,await keyTest.testKey(d.provider,d.key,{signal})); }
     if(req.method==='POST' && pathname==='/platform-footprint') { assertSameOrigin(req); const signal=clientSignal(req,res); const data=await jsonBody(req,signal); try{return json(res,200,await tracked('Digital Footprint','api.digifootprint.dev',()=>platformFootprint({...data,signal})));}catch(e){return json(res,e.status||502,errorBody(e));} }
     if(req.method==='POST' && pathname==='/ftc-check') { assertSameOrigin(req); const signal=clientSignal(req,res); const data=await jsonBody(req,signal); if(typeof data.number!=='string'||!/^\+1[2-9]\d{9}$/.test(data.number))throw fail(400,'A +1 North American number is required'); try{return json(res,200,await ftcDailyCheck(data.number,signal));}catch(e){return json(res,e.status||502,errorBody(e));} }
     if(req.method==='POST' && pathname==='/exiftool') { assertSameOrigin(req); const signal=clientSignal(req,res); if(!String(req.headers['content-type']||'').startsWith('application/octet-stream'))throw fail(415,'Binary image required'); try{return json(res,200,{metadata:await runExifTool(await body(req,MAX_IMAGE_BODY,signal),signal)});}catch(e){return json(res,e.status||502,errorBody(e));} }

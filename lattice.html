@@ -271,7 +271,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li>Open the folder you extracted.</li>
 <li>Windows: double-click <code>start.bat</code>. A console window titled <b>Lattice - Local Windows server</b> opens. macOS or Linux: open a terminal in the folder and run <code>./start.sh</code> (or <code>sh start.sh</code>). On any system, <code>node launch.cjs</code> starts Lattice without the Holehe setup.</li>
 <li>The launcher checks for Node.js, then runs the Holehe setup (<code>install-holehe.bat</code> or <code>install-holehe.sh</code>). If Python is missing, it prints a warning and continues without Holehe.</li>
-<li>The console prints <code>Starting Lattice 0.7.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
+<li>The console prints <code>Starting Lattice 0.8.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
 <li>Your browser opens to that address. If it does not open, copy the address from the console or terminal into your browser.</li>
 <li>Keep the console window or terminal open while you use Lattice. Closing it stops the local server.</li>
 </ol>
@@ -1021,7 +1021,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 </table>
 
 <h3>Veriphone</h3>
-<p>The <b>Veriphone</b> card sits at the top of <b>API keys</b>. With a key set, Phone lookups add the carrier the number range was allocated to and the line type (mobile, fixed line, VoIP, toll-free). This is numbering-plan information, not live location; it does not show the current carrier after porting or who uses the number. Paste a key (32 letters and digits, 0-9 and a-f) and click <b>Test key</b>: Lattice asks Veriphone's account endpoint, which uses no lookup credit, and shows <b>Valid</b>, <b>Invalid</b> or <b>Unknown</b>. Unknown means the test could not reach a verdict, not that the key is bad. Click <b>Save</b> to use the key.</p>
+<p>The <b>Veriphone</b> card sits at the top of <b>API keys</b>. With a key set, Phone lookups add the carrier the number range was allocated to and the line type (mobile, fixed line, VoIP, toll-free). This is numbering-plan information, not live location; it does not show the current carrier after porting or who uses the number. Paste a key (32 letters and digits, 0-9 and a-f) and click <b>Test</b> on its row: Lattice asks Veriphone's credit balance, which uses no lookup credit. Click <b>Save</b> to use the key.</p>
 
 <h3>API keys</h3>
 <p>Lattice works without keys. Each key you add turns on one more provider. You get keys from the providers directly. Providers may charge for requests.</p>
@@ -1045,11 +1045,16 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <tr><td>Hunter</td><td>Email deliverability verification.</td><td>Email</td><td><code>hunter.io/api-keys</code></td></tr>
 <tr><td>Abstract</td><td>Carrier and line-type validation.</td><td>Phone</td><td><code>abstractapi.com/api/phone-validation-api</code></td></tr>
 <tr><td>NumVerify / APILayer</td><td>Carrier and line-type validation.</td><td>Phone</td><td><code>numverify.com/product</code></td></tr>
-<tr><td>Veriphone</td><td>Carrier and line type from numbering-plan data, and validity. Has its own card with <b>Test key</b>.</td><td>Phone</td><td><code>veriphone.io</code></td></tr>
+<tr><td>Veriphone</td><td>Carrier and line type from numbering-plan data, and validity. Has its own card at the top of API keys.</td><td>Phone</td><td><code>veriphone.io</code></td></tr>
 <tr><td>Shodan</td><td>Open ports, banners and host history.</td><td>IP / Domain</td><td><code>account.shodan.io</code></td></tr>
 <tr><td>AbuseIPDB</td><td>Abuse reports for an IP address.</td><td>IP / Domain</td><td><code>abuseipdb.com/account/api</code></td></tr>
 <tr><td>VirusTotal</td><td>Reputation and passive DNS.</td><td>IP / Domain</td><td><code>virustotal.com/gui/my-apikey</code></td></tr>
 <tr><td>SecurityTrails</td><td>Historical DNS and subdomains.</td><td>IP / Domain</td><td><code>securitytrails.com/app/account/credentials</code></td></tr>
+<tr><td>EmailRep</td><td>Optional key for EmailRep reputation; it still runs without one.</td><td>Email</td><td><code>emailrep.io/key</code></td></tr>
+<tr><td>IPinfo</td><td>IP geolocation and ASN data. Key test only for now.</td><td>None yet</td><td><code>ipinfo.io/account/token</code></td></tr>
+<tr><td>GreyNoise</td><td>Internet-scanner context for an IP address. Key test only for now.</td><td>None yet</td><td><code>viz.greynoise.io/account/api-key</code></td></tr>
+<tr><td>urlscan.io</td><td>Optional key for higher urlscan search limits; searches still run without one.</td><td>IP / Domain</td><td><code>urlscan.io/user/profile</code></td></tr>
+<tr><td>AlienVault OTX</td><td>Optional key for OTX lookups; they still run without one.</td><td>IP / Domain</td><td><code>otx.alienvault.com/api</code></td></tr>
 <tr><td>Etherscan</td><td>EVM balance and first and latest transaction for Ethereum addresses.</td><td>Crypto, Deep Dive</td><td><code>etherscan.io/myapikey</code></td></tr>
 <tr><td>AI summary provider key (NVIDIA)</td><td>The optional AI summary. Used only when you ask for a summary and approve the payload.</td><td>Optional AI summary</td><td><code>build.nvidia.com</code></td></tr>
 </tbody>
@@ -1066,8 +1071,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li><b>Import file</b> loads keys from a JSON file up to 64 KB. Click <b>Save</b> to apply them.</li>
 </ul>
 
-<h3>Test Digital Footprint</h3>
-<p><b>Test with current target</b> sends the target in the current Username, Email or Phone form to Digital Footprint and reports how many platforms were checked. It is a real lookup and may use credits. Lattice asks you to confirm first.</p>
+<h3>Test a key</h3>
+<p>Every provider row has a small <b>Test</b> button, and the Providers section has one Test next to a provider list. Lattice asks the provider for its cheapest read-only answer (an account, quota or ping page where one exists) and shows <b>Valid</b>, <b>Invalid key</b>, <b>Rate-limited</b> or <b>Couldn&rsquo;t reach</b>. Couldn&rsquo;t reach is unknown, never a verdict on the key. Hover the result to see what the test sent.</p>
 
 <h3>General and Providers</h3>
 <ul>
@@ -1478,7 +1483,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li><b>Free plan</b> available. Each phone lookup uses one Veriphone credit; testing the key uses none.</li>
 </ul>
 <div class="st-feature-key" id="veriphone-key-slot"></div>
-<div class="st-feature-actions"><button type="button" class="secondary st-small-btn" id="veriphone-test">Test key</button><a class="byok-link" href="https://veriphone.io" target="_blank" rel="noopener noreferrer">Get a key at veriphone.io</a><span class="st-test-result" id="veriphone-test-status" role="status" aria-live="polite"></span></div>
+<div class="st-feature-actions"><a class="byok-link" href="https://veriphone.io" target="_blank" rel="noopener noreferrer">Get a key at veriphone.io</a></div>
 </section>
 <h4 class="st-group-title">Key storage</h4>
 <div class="st-group">
@@ -1494,8 +1499,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <header class="st-pane-head"><h3>Providers</h3><p>The services Lattice can query for you, and whether each one has a key. Every provider has its own terms and privacy policy, and may log the identifiers you send and your IP address.</p></header>
 <h4 class="st-group-title">Keyed providers</h4>
 <div class="st-group" id="settings-provider-list"></div>
-<h4 class="st-group-title">Test a provider</h4>
-<section class="provider-test st-group st-pad" aria-labelledby="provider-test-title"><b id="provider-test-title">Test Digital Footprint</b><p>Uses the currently selected module and target through the local backend. This sends a real lookup and may use provider credits; the key is never displayed, logged or included in results.</p><button type="button" class="secondary" id="provider-test-btn">Test with current target</button><p id="provider-test-status" class="result-note" role="status" aria-live="polite"></p></section>
+<h4 class="st-group-title">Test a key</h4>
+<div class="provider-test st-group st-pad" role="group" aria-labelledby="provider-test-title"><span class="sr-only" id="provider-test-title">Test a provider key</span><div class="provider-test-row"><select id="provider-test-select" class="st-select" aria-label="Provider to test"></select><button type="button" class="secondary st-small-btn" id="provider-test-btn">Test</button></div><p id="provider-test-status" class="byok-test" role="status" aria-live="polite" hidden></p><small class="provider-test-help">Checks the key with the provider&rsquo;s cheapest read-only call, such as an account or quota page. Couldn&rsquo;t reach is unknown, never a verdict on the key. The key is never shown, logged or saved by the test.</small></div>
 </section>
 <section class="settings-pane" id="settings-pane-data" role="tabpanel" aria-labelledby="settings-tab-data" data-settings-pane="data" hidden>
 <header class="st-pane-head"><h3>Data &amp; history</h3><p>Everything Lattice saves stays on this device.</p></header>

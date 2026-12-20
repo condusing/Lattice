@@ -28,6 +28,10 @@ const CREDENTIAL_HEADERS = new Map([
   ['haveibeenpwned.com', new Set(['hibp-api-key'])],
   ['api.veriphone.io', new Set(['authorization'])],
   ['integrate.api.nvidia.com', new Set(['authorization'])],
+  ['api.greynoise.io', new Set(['key'])],
+  ['urlscan.io', new Set(['api-key'])],
+  ['otx.alienvault.com', new Set(['x-otx-api-key'])],
+  ['emailrep.io', new Set(['key'])],
 ]);
 const blockedNames = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.home\.arpa|.*\.lan)$/i;
 function ipv6Words(ip) {

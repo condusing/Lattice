@@ -889,13 +889,13 @@
       ptrName && scope?.scope === "public"
         ? __lattice_env.source(ctx, "Reverse DNS (PTR)", "https://dns.google/resolve?name=" + encodeURIComponent(ptrName) + "&type=PTR", {}, dohRecords)
         : Promise.resolve(),
-      __lattice_env.source(
+      __lattice_env.optionalKeyHeaders(ctx, "urlscan", "API-Key").then((headers) => __lattice_env.source(
         ctx,
         "urlscan existing public records",
         "https://urlscan.io/api/v1/search/?q=" +
           encodeURIComponent((type === "ip" ? "ip:" : "domain:") + host) +
           "&size=10",
-        {},
+        { headers },
         (d) => ({
           total: d.total,
           results: (d.results || [])
@@ -908,15 +908,15 @@
               report: x.result,
             })),
         }),
-      ),
-      __lattice_env.source(
+      )),
+      __lattice_env.optionalKeyHeaders(ctx, "otx", "X-OTX-API-KEY").then((headers) => __lattice_env.source(
         ctx,
         "AlienVault OTX public intelligence",
         "https://otx.alienvault.com/api/v1/indicators/" +
           (type === "ip" ? (host.includes(":") ? "IPv6/" : "IPv4/") : "domain/") +
           e +
           "/general",
-        {},
+        { headers },
         (d) => ({
           pulseCount: Number(d.pulse_info?.count || 0),
           reputation: d.reputation,
@@ -924,7 +924,7 @@
           sections: d.sections,
           note: "Public threat-intelligence context; an empty response is not a clean-security verdict.",
         }),
-      ),
+      )),
       type === "domain"
         ? __lattice_env.source(
             ctx,

@@ -26,6 +26,11 @@
     abuseipdb: { group: "Infrastructure", modules: "IP / Domain", site: "https://www.abuseipdb.com/account/api", note: "Abuse reports for an IP address.", format: /^[a-f0-9]{80}$/i },
     virustotal: { group: "Infrastructure", modules: "IP / Domain", site: "https://www.virustotal.com/gui/my-apikey", note: "Reputation and passive DNS.", format: /^[a-f0-9]{64}$/i },
     securitytrails: { group: "Infrastructure", modules: "IP / Domain", site: "https://securitytrails.com/app/account/credentials", note: "Historical DNS and subdomains.", format: /^\S{20,64}$/ },
+    ipinfo: { group: "Infrastructure", modules: "", site: "https://ipinfo.io/account/token", note: "IP geolocation and ASN data. Not used by a lookup yet (IP lookups use ipwho.is); you can keep and test the key here.", format: /^[a-f0-9]{14}$/i },
+    greynoise: { group: "Infrastructure", modules: "", site: "https://viz.greynoise.io/account/api-key", note: "Internet-scanner and benign-service context for an IP address. Not used by a lookup yet; you can keep and test the key here.", format: /^\S{20,100}$/ },
+    urlscan: { group: "Infrastructure", modules: "IP / Domain", site: "https://urlscan.io/user/profile/", note: "Optional: raises urlscan.io search limits. Searches still run without a key.", format: /^[a-f0-9-]{36}$/i },
+    otx: { group: "Infrastructure", modules: "IP / Domain", site: "https://otx.alienvault.com/api", note: "Optional: AlienVault OTX lookups with your account's limits. They still run without a key.", format: /^[a-f0-9]{64}$/i },
+    emailrep: { group: "Email & phone", modules: "Email", site: "https://emailrep.io/key", note: "Optional: EmailRep reputation with your key's limits. It still runs without a key.", format: /^\S{20,100}$/ },
     etherscan: { group: "Blockchain", modules: "Crypto, Deep Dive", site: "https://etherscan.io/myapikey", note: "EVM balance and first/latest transaction for Ethereum addresses.", format: /^[A-Z0-9]{34}$/i },
     nvidia: { group: "AI summary", modules: "Optional AI summary", site: "https://build.nvidia.com", note: "Used only when you press Generate AI summary and approve the payload.", format: /^nvapi-\S{20,}$/ },
   };
@@ -151,57 +156,49 @@
     __lattice_env.$$(".byok-group").forEach((g) => { g.hidden = !g.querySelector(".byok-row:not([hidden])"); });
   };
 
-  __lattice_env.testConfiguredFootprint = async function testConfiguredFootprint() {
-    const status = __lattice_env.$("provider-test-status");
-    const button = __lattice_env.$("provider-test-btn");
-    if (!__lattice_env.isLocal) {
-      status.textContent = "Available only with the local server.";
-      return;
-    }
-    if (__lattice_env.localOnlyActive()) {
-      status.textContent = "Local-only mode is on. Turn it off to test a provider.";
-      return;
-    }
-    if (!["username", "email", "phone"].includes(__lattice_env.selected)) {
-      status.textContent = "Select a username, email or phone module first.";
-      return;
-    }
-    const key = __lattice_env.$("key-footprint").value.trim() || __lattice_env.keys.footprint || "";
-    const query = __lattice_env.selected === "phone" ? __lattice_env.phoneValueForLookup() : __lattice_env.$("target-input").value.trim();
-    if (!key) {
-      status.textContent = "Enter a Digital Footprint key in this dialog first.";
-      return;
-    }
-    if (!query) {
-      status.textContent = __lattice_env.selected === "phone" ? "Enter a valid international number or select its country for a national number; extensions are not supported." : "Enter a target in the workbench first.";
-      return;
-    }
-    if (!confirm("Send this target to Digital Footprint now? The lookup may use provider credits or incur charges.")) return;
-    button.disabled = true;
-    status.textContent = "Testing the configured provider…";
+  // Settings > Test: one generic key check for any provider. The local
+  // server makes the provider's cheapest read-only call (server/key-test.cjs)
+  // and answers Valid, Invalid key, Couldn't reach or Rate-limited. Couldn't
+  // reach is unknown, never a verdict on the key. The key is not shown.
+  const TEST_LABELS = { valid: "Valid", invalid: "Invalid key", unreachable: "Couldn't reach", rate_limited: "Rate-limited" };
+  __lattice_env.testProviderKey = async function testProviderKey(id, out, button) {
+    const label = __lattice_env.fields.find(f => f[0] === id)?.[1] || "this provider";
+    const show = (state, text) => {
+      if (!out) return;
+      out.dataset.state = state || "";
+      out.replaceChildren();
+      if (state === "testing") { const dots = __lattice_env.node("span", "byok-dots"); dots.setAttribute("aria-hidden", "true"); dots.append(__lattice_env.node("i"), __lattice_env.node("i"), __lattice_env.node("i")); out.append(dots); }
+      else if (state) out.append(__lattice_env.node("b", null, TEST_LABELS[state] || "Couldn't reach"));
+      if (text) out.append(document.createTextNode((state && state !== "testing" ? " · " : "") + text));
+      out.hidden = !state && !text;
+    };
+    const key = (__lattice_env.$("key-" + id)?.value || "").trim() || __lattice_env.keys[id] || "";
+    if (!key) { show("", "Paste a " + label + " key first."); return null; }
+    const token = document.querySelector('meta[name="lattice-api-token"]')?.content;
+    if (!__lattice_env.isLocal || !token) { show("unreachable", "Testing a key needs the local server. Start Lattice with start.bat, start.sh or node launch.cjs."); return null; }
+    if (button) button.disabled = true;
+    show("testing", "Testing");
+    let r = null;
     try {
-      const response = await fetch("/platform-footprint", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: __lattice_env.selected, query, key }),
-      });
-      let data = {};
-      try { data = await response.json(); } catch (_) {}
-      if (!response.ok) {
-        const code = typeof data.code === "string" ? ` [${data.code}]` : "";
-        const origin = Number.isInteger(data.upstreamStatus) ? `Upstream provider HTTP ${data.upstreamStatus}` : `Local backend or network HTTP ${response.status} (upstream status unknown)`;
-        status.textContent = `Provider test failed: ${origin}${code}: ${data.error || "No safe provider message returned."}`;
-        return;
-      }
-      const checked = Number.isFinite(Number(data.platformsChecked)) ? data.platformsChecked : "unknown";
-      const matches = Number.isFinite(Number(data.reportedMatches)) ? data.reportedMatches : "unknown";
-      status.textContent = `Provider responded: ${checked} platforms checked, ${matches} reported matches${data.complete === false ? " (partial)" : ""}.`;
-    } catch (_) {
-      status.textContent = "Provider test could not complete. No negative conclusion can be drawn.";
-    } finally {
-      button.disabled = false;
-    }
+      const res = await fetch("/key-test", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Lattice-Token": token }, body: JSON.stringify({ provider: id, key }) });
+      r = res.ok ? await res.json() : null;
+    } catch (_) { r = null; }
+    finally { if (button) button.disabled = false; }
+    if (!r || !TEST_LABELS[r.state]) r = { state: "unreachable", message: "Could not reach the provider or read its answer. This is not a verdict on the key; try again later." };
+    show(r.state, String(r.message || ""));
+    if (out) out.title = r.cost ? "What the test sends: " + String(r.cost) : "";
+    return r;
+  };
+
+  __lattice_env.renderProviderTestSelect = function renderProviderTestSelect() {
+    const sel = __lattice_env.$("provider-test-select");
+    if (!sel) return;
+    const keep = sel.value;
+    sel.replaceChildren();
+    const withKey = __lattice_env.fields.filter(([id]) => (__lattice_env.$("key-" + id)?.value || "").trim() || __lattice_env.keys[id]);
+    const list = withKey.length ? withKey : __lattice_env.fields;
+    for (const [id, label] of list) { const o = __lattice_env.node("option", null, label); o.value = id; sel.append(o); }
+    if (list.some(([id]) => id === keep)) sel.value = keep;
   };
 
   __lattice_env.selectSettingsTab = function selectSettingsTab(name) {
@@ -213,6 +210,8 @@
     __lattice_env.$$("[data-settings-pane]").forEach((p) => { p.hidden = p.dataset.settingsPane !== name; });
     const dlg = __lattice_env.$("settings-dialog");
     if (dlg) dlg.dataset.tab = name;
+    // Keys typed in this visit count too, before Save.
+    if (name === "network") __lattice_env.renderProviderTestSelect?.();
     const panes = document.querySelector("#settings-dialog .settings-panes");
     if (panes) panes.scrollTop = 0;
   };
@@ -258,6 +257,7 @@
         factRow("Command palette", "Jump to any module or action.", /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘K" : "Ctrl+K"),
       );
     }
+    __lattice_env.renderProviderTestSelect();
     const list = __lattice_env.$("settings-provider-list");
     if (list) {
       list.replaceChildren();
@@ -286,6 +286,7 @@
       __lattice_env.$("key-" + id).type = "password";
       __lattice_env.refreshKeyRow(id);
     }
+    __lattice_env.$$("#settings-dialog .byok-test, #provider-test-status").forEach((o) => { o.replaceChildren(); o.dataset.state = ""; o.hidden = true; });
     __lattice_env.$("remember-keys").checked = __lattice_env.isLocal && (__lattice_env.vaultSaved.length > 0 || !!store().getItem(__lattice_env.keyStorage));
     if (__lattice_env.$("settings-local-only")) __lattice_env.$("settings-local-only").checked = __lattice_env.localOnlyActive();
     if (__lattice_env.$("settings-keyed-default")) __lattice_env.$("settings-keyed-default").checked = __lattice_env.readKeyedDefault();
@@ -358,6 +359,11 @@
     ["abuseipdb", "AbuseIPDB"],
     ["virustotal", "VirusTotal"],
     ["securitytrails", "SecurityTrails"],
+    ["emailrep", "EmailRep"],
+    ["ipinfo", "IPinfo"],
+    ["greynoise", "GreyNoise"],
+    ["urlscan", "urlscan.io"],
+    ["otx", "AlienVault OTX"],
     ["etherscan", "Etherscan (EVM explorer)"],
     ["nvidia", "AI summary provider key"],
   ];
@@ -412,7 +418,16 @@
     remove.setAttribute("aria-label", "Remove " + label + " key");
     remove.disabled = !__lattice_env.isLocal;
     remove.onclick = () => { inp.value = ""; __lattice_env.refreshKeyRow(id); inp.focus(); };
-    line.append(inp, reveal, remove);
+    const tester = __lattice_env.node("button", "byok-btn byok-test-btn", "Test");
+    tester.type = "button";
+    tester.setAttribute("aria-label", "Test " + label + " key");
+    tester.disabled = !__lattice_env.isLocal;
+    const result = __lattice_env.node("p", "byok-test");
+    result.setAttribute("role", "status");
+    result.setAttribute("aria-live", "polite");
+    result.hidden = true;
+    tester.onclick = () => __lattice_env.testProviderKey(id, result, tester);
+    line.append(inp, tester, reveal, remove);
     if (p.site) {
       const a = __lattice_env.node("a", "byok-link", "Get a key");
       a.href = p.site;
@@ -423,8 +438,8 @@
     }
     const hint = __lattice_env.node("p", "byok-hint");
     hint.hidden = true;
-    inp.addEventListener("input", () => __lattice_env.refreshKeyRow(id));
-    row.append(head, meta, line, hint);
+    inp.addEventListener("input", () => { __lattice_env.refreshKeyRow(id); result.hidden = true; result.replaceChildren(); result.dataset.state = ""; });
+    row.append(head, meta, line, hint, result);
     // Veriphone has its own card at the top of API keys; its key row lives there.
     const slot = id === "veriphone" ? __lattice_env.$("veriphone-key-slot") : null;
     if (slot) slot.append(row);
@@ -489,7 +504,10 @@
     if (Object.values(__lattice_env.keys).some(Boolean)) window.LatticeUI?.toast?.("Keys saved " + (__lattice_env.$("remember-keys").checked ? "on this device." : "in memory for this session."));
   };
 
-  __lattice_env.$("provider-test-btn").onclick = __lattice_env.testConfiguredFootprint;
+  __lattice_env.$("provider-test-btn").onclick = () => {
+    const id = __lattice_env.$("provider-test-select")?.value;
+    if (id) __lattice_env.testProviderKey(id, __lattice_env.$("provider-test-status"), __lattice_env.$("provider-test-btn"));
+  };
 
   __lattice_env.$("settings-clear").onclick = () => {
     if (Object.values(__lattice_env.keys).some(Boolean) && !confirm("Remove every API key from memory and from this device?")) return;

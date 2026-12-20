@@ -6,7 +6,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), { chr
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), net = require('node:net'), { spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 let browser, child, base, dataDir;
-const UPSTREAM = /^\/(proxy|probe|probe-page|integrated-probe|wmn-probe|lookup\/email|rdap-domain|ftc-check|platform-footprint|holehe-check|nvidia-summary|exiftool|username-scan|profile-fingerprints)$/;
+const UPSTREAM = /^\/(proxy|probe|probe-page|integrated-probe|wmn-probe|lookup\/email|rdap-domain|ftc-check|platform-footprint|key-test|holehe-check|nvidia-summary|exiftool|username-scan|profile-fingerprints)$/;
 const VP_KEY = '0123456789abcdef0123456789abcdef';
 
 test.before(async () => {
@@ -390,35 +390,76 @@ test('provider switch and History module switch change what a lookup does', asyn
   await c.close();
 });
 
-test('Veriphone card: key format hint, Test key states, key never shown in results', async () => {
-  let answer = { status: 200, body: { email: 'x@example.com', counter: 1, active: true, payg: 0, limit: 1000, plan: 'FREE' } };
-  const proxied = [];
-  const { c, p, errors } = await open(1280, { '/proxy': (r, body) => { proxied.push(body); return answer ? r.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) }) : r.abort(); } });
+test('Veriphone card: key format hint, generic Test states, key never shown', async () => {
+  let answer = { status: 200, body: { provider: 'veriphone', state: 'valid', label: 'Valid', httpStatus: 200, message: 'Veriphone accepted the key.', cost: 'Credit balance; no lookup credit is used.' } };
+  const tested = [];
+  const { c, p, errors } = await open(1280, { '/key-test': (r, body) => { tested.push({ body, token: r.request().headers()['x-lattice-token'] }); return answer ? r.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) }) : r.abort(); } });
   await openSettings(p, 'keys');
   assert.equal(await p.locator('#veriphone-card #key-veriphone').count(), 1, 'the Veriphone key field lives in its card');
   assert.equal(await p.locator('#key-list #key-veriphone').count(), 0);
   assert.equal(await p.locator('#veriphone-card .st-feature-actions a[href="https://veriphone.io"]').count(), 1);
+  assert.equal(await p.locator('#veriphone-test').count(), 0, 'no provider-specific Test key button');
+  assert.equal(await p.locator('#settings-dialog').getByText(/Test with/).count(), 0, 'no "Test with X" buttons anywhere in Settings');
   assert.equal(await p.locator('#veriphone-state').textContent(), 'Not set');
   await p.locator('#key-veriphone').fill('not-a-key');
   assert.equal(await p.locator('#veriphone-state').textContent(), 'Check format');
   await p.locator('#key-veriphone').fill(VP_KEY.toUpperCase());
   assert.equal(await p.locator('#veriphone-state').textContent(), 'Unsaved', 'upper-case hex is a valid format');
-  await p.locator('#veriphone-test').click();
-  await p.waitForFunction(() => /^Valid/.test(document.getElementById('veriphone-test-status').textContent));
-  assert.equal(proxied.at(-1).url, 'https://api.veriphone.io/v3/credits');
-  assert.equal(proxied.at(-1).headers.Authorization, 'Bearer ' + VP_KEY.toUpperCase());
-  answer = { status: 401, body: { status: 'error', code: 401, type: 'Unauthorized', message: 'API key or token required' } };
-  await p.locator('#veriphone-test').click();
-  await p.waitForFunction(() => /^Invalid/.test(document.getElementById('veriphone-test-status').textContent));
+  const row = p.locator('.byok-row[data-provider="veriphone"]'), out = row.locator('.byok-test');
+  await row.getByRole('button', { name: 'Test Veriphone key' }).click();
+  await p.waitForFunction(() => /^Valid/.test(document.querySelector('.byok-row[data-provider="veriphone"] .byok-test').textContent));
+  assert.deepEqual(tested.at(-1).body, { provider: 'veriphone', key: VP_KEY.toUpperCase() });
+  assert.ok(tested.at(-1).token, 'the local API token is sent');
+  assert.equal(await out.getAttribute('data-state'), 'valid');
+  answer = { status: 200, body: { provider: 'veriphone', state: 'invalid', label: 'Invalid key', httpStatus: 401, message: 'Veriphone rejected this key (HTTP 401).' } };
+  await row.getByRole('button', { name: 'Test Veriphone key' }).click();
+  await p.waitForFunction(() => /^Invalid key/.test(document.querySelector('.byok-row[data-provider="veriphone"] .byok-test').textContent));
+  answer = { status: 200, body: { provider: 'veriphone', state: 'rate_limited', label: 'Rate-limited', httpStatus: 429, message: 'Veriphone is rate-limiting this key right now (HTTP 429).' } };
+  await row.getByRole('button', { name: 'Test Veriphone key' }).click();
+  await p.waitForFunction(() => /^Rate-limited/.test(document.querySelector('.byok-row[data-provider="veriphone"] .byok-test').textContent));
   answer = null; // network failure
-  await p.locator('#veriphone-test').click();
-  await p.waitForFunction(() => /^Unknown/.test(document.getElementById('veriphone-test-status').textContent));
-  assert.match(await p.locator('#veriphone-test-status').textContent(), /not a verdict on the key/);
-  assert.equal(await p.locator('#veriphone-test-status').getAttribute('data-state'), 'unknown');
+  await row.getByRole('button', { name: 'Test Veriphone key' }).click();
+  await p.waitForFunction(() => /^Couldn't reach/.test(document.querySelector('.byok-row[data-provider="veriphone"] .byok-test').textContent));
+  assert.match(await out.textContent(), /not a verdict on the key/);
+  assert.equal(await out.getAttribute('data-state'), 'unreachable');
   assert.doesNotMatch(await p.locator('#settings-dialog').innerText(), new RegExp(VP_KEY, 'i'), 'the key is never printed');
   await p.locator('#settings-form button[type="submit"]').click();
   await openSettings(p, 'keys');
   assert.equal(await p.locator('#veriphone-state').textContent(), 'Key set');
+  assert.equal(await out.isHidden(), true, 'stale results are cleared when Settings opens again');
+  assert.deepEqual(errors, []);
+  await c.close();
+});
+
+test('generic key test: every provider row has a small Test, Providers pane tests any keyed provider, 390px fits', async () => {
+  const tested = [];
+  const { c, p, errors } = await open(390, { '/key-test': (r, body) => { tested.push(body); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ provider: body.provider, state: 'valid', label: 'Valid', httpStatus: 200, message: 'Accepted.' }) }); } });
+  await openSettings(p, 'keys', 390);
+  const rows = await p.locator('.byok-row').count();
+  assert.ok(rows >= 19, 'at least 19 providers: ' + rows);
+  assert.equal(await p.locator('.byok-row .byok-test-btn').count(), rows, 'one Test button per provider');
+  for (const id of ['ipinfo', 'greynoise', 'urlscan', 'otx', 'emailrep']) assert.equal(await p.locator('#key-' + id).count(), 1, id + ' key field');
+  // Empty key: a plain hint, no request.
+  await p.locator('.byok-row[data-provider="shodan"] .byok-test-btn').click();
+  assert.match(await p.locator('.byok-row[data-provider="shodan"] .byok-test').textContent(), /Paste a Shodan key first/);
+  assert.equal(tested.length, 0);
+  await p.locator('#key-otx').fill('a'.repeat(64));
+  await p.locator('.byok-row[data-provider="otx"] .byok-test-btn').scrollIntoViewIfNeeded();
+  await p.locator('.byok-row[data-provider="otx"] .byok-test-btn').click();
+  await p.waitForFunction(() => /^Valid/.test(document.querySelector('.byok-row[data-provider="otx"] .byok-test').textContent));
+  assert.deepEqual(tested.at(-1), { provider: 'otx', key: 'a'.repeat(64) });
+  const line = await p.locator('.byok-row[data-provider="otx"] .byok-line').boundingBox();
+  assert.ok(line.x + line.width <= 390, 'key line fits at 390px');
+  await p.locator('#settings-tab-network').scrollIntoViewIfNeeded();
+  await p.locator('#settings-tab-network').click();
+  assert.equal(await p.locator('#provider-test-btn').textContent(), 'Test');
+  const options = await p.locator('#provider-test-select option').evaluateAll((o) => o.map((x) => x.value));
+  assert.deepEqual(options, ['otx'], 'the list offers providers that have a key');
+  await p.locator('#provider-test-btn').click();
+  await p.waitForFunction(() => /^Valid/.test(document.getElementById('provider-test-status').textContent));
+  assert.equal(tested.length, 2);
+  const btn = await p.locator('#provider-test-btn').boundingBox();
+  assert.ok(btn.x + btn.width <= 390 && btn.height <= 40, 'compact Test button fits at 390px');
   assert.deepEqual(errors, []);
   await c.close();
 });
