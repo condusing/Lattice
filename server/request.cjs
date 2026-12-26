@@ -205,7 +205,7 @@ async function requestOnce(u, method, headers, body, timeoutMs, signal, { readBo
     const finish = (err, value) => { if (settled) return; settled = true; clearTimeout(timer); signal?.removeEventListener('abort', onAbort); err ? reject(err) : resolve(value); };
     const onAbort = () => { req?.destroy(); finish(Object.assign(new Error('Cancelled'), { code: 'ABORT_ERR' })); };
     const connection = route.socket
-      ? { agent: false, createConnection: () => tls.connect({ socket: route.socket, servername: net.isIP(u.hostname) ? undefined : u.hostname, ALPNProtocols: ['http/1.1'] }) }
+      ? { defaultPort: 443, createConnection: () => tls.connect({ socket: route.socket, servername: net.isIP(u.hostname) ? undefined : u.hostname, ALPNProtocols: ['http/1.1'] }) }
       : { lookup: (_h, opts, cb) => opts?.all ? cb(null, [{ address, family: net.isIP(address) }]) : cb(null, address, net.isIP(address)) };
     const req = https.request(u, { method, headers, servername: u.hostname, ...connection, timeout: timeoutMs }, (res) => {
       // Early abort: a status-only check needs the status line and headers,

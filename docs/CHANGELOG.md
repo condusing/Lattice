@@ -2,6 +2,20 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [1.0.1] - 2026-12-26
+
+### Security
+
+- **Anonymity now really routes lookups through Tor or your proxy.** In 1.0.0, turning anonymity on opened the tunnel but each lookup was still sent directly from your computer, with a local DNS lookup, so providers saw your own address. **Check my exit IP** used the same path and reported "not Tor", which is how this was found. If you used anonymity with 1.0.0, assume those lookups were not anonymous. Lookups and the exit check now go through the tunnel, with DNS at the proxy. Verified against a live Tor client: the exit check reports Tor, two providers see two different exit addresses, no DNS lookup is made on your computer, the kill switch blocks lookups when Tor is down, and real providers (GitHub, RDAP) answer normally.
+
+### Fixed
+
+- Requests sent through the tunnel carried a wrong `Host` header (`host:80`), which some providers rejected.
+
+### Tests
+
+- New offline test proves the HTTPS request itself travels through the proxy tunnel, with a correct `Host` header and no local DNS lookup. It fails on 1.0.0.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added

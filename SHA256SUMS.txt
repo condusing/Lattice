@@ -7,8 +7,8 @@ fcd6ec7a5341a63ed7ef147371b3d2d8371ce2fdf29da68fb7146c439cec4cbe  ./LICENSE-APAC
 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  ./LICENSE-GPL
 b9966bacb511c54e1d1732d8fadf4e4dfb9282be1c262b4cab82a9a4c262cfa9  ./NOTICE
 b6ca795afc4db537f08a83d0a158c55c91dc74306b551c6f3d674112b78f2ee4  ./PORT.txt
-2f5c2e6c673edf91d53ad4b75dd1622a10f71a9d3475772dd2ec96442b9902ad  ./README.md
-51077dd88f7cef829c006553fde9cf5d20edc8266c4a1eb231fbdbf8762eeb97  ./START HERE.txt
+fb3be66a7d6f3c30994f2791df8e4e1fb1c9b1ec0a9e43984e81456769cf79c3  ./README.md
+7f683532e346103dd360d1f28a670bd74fd2bd5cff298a1e423b87303ea6b742  ./START HERE.txt
 ac9ef6f171a76c51f98d50481c214a9c62ad4d9fb6d7e2adde5c01d16e70b6c0  ./THIRD_PARTY_NOTICES.txt
 9955da3276fafae728eafb4ced1f9be3ce45e30abeb5f1eb12eaa331a165ca28  ./branding/Lattice-icon-dark.png
 30e58043ea5411be427cfc0a3361a2b4b386a85d85b37204e30f0fa62290be8d  ./branding/Lattice-icon-dark.svg
@@ -16,8 +16,8 @@ ac9ef6f171a76c51f98d50481c214a9c62ad4d9fb6d7e2adde5c01d16e70b6c0  ./THIRD_PARTY_
 2704eaa7df1ecb6a9e92c646d0ef6676254098135a7c8e2435bf93a06f12d733  ./branding/Lattice-icon.png
 27ad647141421b2b0cf7aca8428af11df800735b9fc2221a9ee96314672210df  ./branding/Lattice-icon.svg
 065f40b22ed4cbc5277a09bfc60afdfaa22dacebe764c769f495cf1710c88b5d  ./branding/Lattice-logo-reveal.mp4
-dbdc7b9f81d8766a2bf1c62d828c56595f8268af3d624e550f14ec576c90e70e  ./build-version.json
-51d88e0552745b51173e7c8a7f61834777fd97edddb452658f5effb44b78d162  ./docs/CHANGELOG.md
+26eeb4e67d6abdf177d7d49418095e862bc90409a3811c3912ce986e61238740  ./build-version.json
+811204a4a0195af2d9538720f67f2ff934560bf7ffdae8615aaba22166c21c71  ./docs/CHANGELOG.md
 c2f8576c2c91b7dcfbc73b5b2d76fea225418f3c969fac013d75af85816ebefd  ./docs/PRIVACY.md
 f8bcc1fddbf71c8e6df8df39db9470a13d074e2784b0f168e51491236f228398  ./docs/TERMS.md
 460779b40d9ab8fc6e73f50d5509aba55a92c1f3826952c76d68facfbee15c2a  ./docs/demo.gif
@@ -27,7 +27,7 @@ fa736f4005810f13c8a4662defa76dceedcf9c7917de935ab3272d10320fdd84  ./docs/screens
 c386161fde84aa30c280538e727c8097d70a2ae7aafbfc7c75b09bbecaee3ed7  ./frontend/advanced/bootstrap.js
 74022a116b8c86dbf0c483b2cc94cbd30089f099a9ff93dfcb9768a54e4d4e21  ./frontend/catalog/username-catalog.js
 bff959f561d4a12164d08d505863037c9e1fdaf4de3204251a8fcecc16e47302  ./frontend/engine/bootstrap.js
-c1863105b6f0b6d4d15565b4b03c8e7fb9654aa483c8567acef64eb1ce4d65c6  ./frontend/engine/core-transport.js
+c7fe81edddcea2d7082abe1196468dd92e6e8d28b3432974efb5f51d6a0bc5a2  ./frontend/engine/core-transport.js
 cf26c1ca5d903642b58dc514075ce2c7a6dbe95d429e3f4e5c5b45d5d962cf93  ./frontend/engine/identifiers.js
 0d57e6f69e06e2389b127c1dc03d5de0e418aafecbb46ce5c748f18c9945a763  ./frontend/engine/phone-numbering.js
 78fb34775de488b23d6e6bdefc0e7bac08143a8d3a0b709e202e7a18155eb31a  ./frontend/engine/run.js
@@ -132,7 +132,7 @@ a5212810e62cd01c1118c09bd29cc89bca20ed17ea18f0cc7a2ac01d4a760da4  ./frontend/wor
 83f17fb006671c138e00f98be9798161d4e108cbe094f7458f25ee24a45d5dca  ./frontend/workbench/state.js
 5d45d356cf16a8b4018bdb080732ec403950b92f8812ca57644968700fdc1ee0  ./install-holehe.bat
 5dd7cc3c763bcdb45125c13c3f82ae49cf4a792f02481403fb0cbcda5bac021a  ./install-holehe.sh
-82eecbf91509d66d2a021202a4933e9fe7fcf780539ed5e51044a9dfc03eb8b8  ./lattice.html
+97e42aed732193837f244af0735b239904fa582763c0ec1b0cbb15700edaf965  ./lattice.html
 ebbec0bd2851016e92ec44a1e0448bb43d0b50c90fdbf5e39b1cdd9d71c6bf7b  ./launch.cjs
 28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5  ./licenses/CC-BY-SA-4.0-full.txt
 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  ./licenses/Holehe-GPL-3.0-LICENSE.md
@@ -148,7 +148,7 @@ c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8  ./licenses/jpe
 4bcea9436b882567f477e749d71880143eaeeada6225f558fa31f6319348f265  ./licenses/username-words-PUBLIC-DOMAIN.txt
 c86b78454729ebc93df325d63216ddbdc91b18a4248ae021e108db1d1cbd8749  ./local-proxy.cjs
 0b5243855b9ef4ff913d8af758853630651e17da8f6387a84a2212870fbf0191  ./local-storage.js
-edf61dcbe396835818407a972746dee0342ab386a01d45cfda2def9ecc821095  ./server/anonymity.cjs
+388cdb7a0137450dab6d0cc0e43624c400c7147a607cdc512a8cc2e19cc5ab59  ./server/anonymity.cjs
 4894b154662d0b2a3bb31254d3b0b8d2f153725c4548f183e2c847af4f728db4  ./server/breach-redaction.cjs
 9a14905bc9e7747979576bf7ffa965c1add6727600c61cb5bcb138a79507addd  ./server/canary.cjs
 c694e130059133322eae86caa87dab7e6520e75060951135418af65fdabacf5a  ./server/catalog/integrated-hosts.cjs
@@ -175,7 +175,7 @@ d28c33779f6f32cb3fff28911be77b42fc91a551d03a5f37f6c58f4b5e92a7b1  ./server/integ
 06bd2183265e180aa65698b818b5bc65470851b059eeb2bc29cc16f0ec57ef1a  ./server/profile-fingerprint.cjs
 50976eb958f5fff0b4cee335749ae7eb8f1d22533c96b7da98816978f1753c3f  ./server/provider-health.cjs
 e5fe7e52ff81a9ef6e43b096c9e7d92aca2aa65e1b07bdeb283d8a7544118e27  ./server/providers.cjs
-90a05c12f9e440089d801b2e1080295febb9671e3a11c67941e13c5d576a9bd9  ./server/request.cjs
+7d6f0b8a51b8f18aa8fb2283d26989c4a8ff60f896ec7fe97478f4783592fa19  ./server/request.cjs
 1e733816e5298e6621fc08422c19172824f326a97c7ecf639ef37ea7eeb47b21  ./server/security.cjs
 b470d6f062732c63d0ce061c1af157ba83ddaf3db38213a01864f7ee0fc37054  ./server/username-scan.cjs
 a7b668c869b4bf09d0c684e5492ba33d4e0fbe3d2de5dbad8e56a1e06848a5fb  ./server/vendor/jpeg-js-decoder.cjs
@@ -193,7 +193,7 @@ a25cf1bc3648b44205562b48249202d88abc50b99ed52032870556ce5909255c  ./shared/corre
 266ba1a190971214f9742269b2acf2caf35dc10228639c2a63cd96e075b776e1  ./shared/correlation/worker.js
 37bd7ea3fce4e246407f709a22d824e17a0b2f7c1aa9d2e4cb0a114cdb34c5d7  ./shared/key-uids.js
 56058d27816f153bf2d21247a160e8b0535e8bb6abf517240a017af8b5a156d6  ./shared/phone-agreement.js
-a71053d64b92e0686bc52e0194e0008159459b5fd1378ceda54009e60ee064b9  ./shared/provider-adapters.js
+3cfcba94a9bbd2d403a94ac2dfbc814f3577c55b704647c92353bf5bcde79021  ./shared/provider-adapters.js
 02124ad7be1a6364ea0b3d1796b1f2279ba0efcb7ae1ecc4879af52a6a6beeaa  ./shared/sanitize.js
 08a8eeb2c0b7c52b0b087ce563044ef46b3f27a5f1eb437c6b85af37a16c54d7  ./shared/score-explain.js
 5f2e789e2ab238c26746536ee417a3a6112a149c4f9cca5c0325c78005419ab7  ./shared/source-families.js
@@ -214,11 +214,11 @@ b661aa928265290a47629f60d1c849bc8b19a6f4780c17bdda5c31f5cde21463  ./tests/helper
 93f58a539c2977f4e2cb3c0e9368d66995c4b374af3df81e34a5f4e0c7f4c9af  ./tests/holehe-full-node.cjs
 45d2a9371e5d1905de73d64d9eb592c5caa4303d862e6f4b3c6271d53b4e9aaa  ./tests/holehe_full_test.py
 071ec04f2aa5ee1af3c10024590b57ad28baa9d8f7908f25e17a482810c5d451  ./tests/lattice-accuracy.cjs
-31c4b650d488d84bc000b0685851ef7f3c2ca0d6c35213ae4bdd346918190d05  ./tests/lattice-anonymity.cjs
+2ab0953de1692e9d14bd75ad90ae15e2f74d076ae85bbb0167d2961e29fcbd9c  ./tests/lattice-anonymity.cjs
 d1cac658a62df5c40e73f177a3fa79d5d2c29dc43832d37ff3b2f7263154f324  ./tests/lattice-audit-followup.cjs
 611af7e4a5bec34cf7e3a89077b1d741d7cd6187259271e35c1f2d1a356a6cbf  ./tests/lattice-audit-security.cjs
 033a15822e0a9761c36eac7fef77771df0328a951329f43f01f2f69b5f0e004c  ./tests/lattice-audit-ui.cjs
-f1e2836bdde01392dc1222cd716b50c7dc8a01dc6dcf0155c5394bff30c9a02e  ./tests/lattice-backend.cjs
+8599e14c6f1abb4928d0587d2c6fd46b72cfe73924da900873bf0a168afdfbb1  ./tests/lattice-backend.cjs
 b16e74391ea650f0136e7b7d0cf29bb5a7399c9a50b878e648a5e89fa8cd87d2  ./tests/lattice-breach-redaction.cjs
 26f8e0f8d842326ea624f8e743e70fd35f34bb35c194c4075fd1b9a84f9df5a9  ./tests/lattice-breach.cjs
 998efcb0b63a34e9bbeee9fbc6342e5b5e85b30fd6e732afeabbc8030061ae5c  ./tests/lattice-canary.cjs
@@ -263,9 +263,9 @@ e14e2420b83ada8f68bf13e2d037eb62737f24dc7b1006ea0be1da6c945785cb  ./tests/lattic
 339865792722179b2011f52bb2299b9313efdefd7a7d4d5bbc723b4b9858693f  ./tests/lattice-phone-agreement.cjs
 9891788fe91bd7b4a9966dd26e64a2cc7f7239d5efac9102e327bc5b57b296b1  ./tests/lattice-profile-backlinks.cjs
 d6787ad322dad465f3a40b9c035a1ee2f08e442dd9c4fbe6243690311eba4e07  ./tests/lattice-profile-fingerprint.cjs
-0f40fedb27f51cdb7743f0e9c9f4f8c083ba3b03f64b8626ffe1acfc4e22a195  ./tests/lattice-provider-adapters.cjs
+268cee1b05fa0228cce3c60ad20d495afae06e428a3545425fae62b2b2825b89  ./tests/lattice-provider-adapters.cjs
 48fea5ba339deb9540e733e77377e6dc8994ec2e28f9859943718386b7ec7e39  ./tests/lattice-providers.cjs
-b1c2395f985db05c2e6cacd7dbbd84f34325fe77d3628a9cf801e18dafc4c464  ./tests/lattice-regression.cjs
+095c491068f91f839ea5cd0293582749c43f629dd0e9261b17088c203461a37b  ./tests/lattice-regression.cjs
 c60747ada24706193add7e421b8e8d8e41b88ddcb67483d9978a739a851f7103  ./tests/lattice-release-ui.cjs
 052db31f27960088359ae8865ce6797bf78233c3fb9dacf10bd380059bfb5b35  ./tests/lattice-reliability.cjs
 fb9b25fd6a6913a9244f2cdfbbd06b33ba38adf0db61060480a1318b078c6914  ./tests/lattice-remediation.cjs
@@ -278,7 +278,7 @@ bcdfa4deff27f213538d56f6ab1d470de489d0dba801461f155ca0bba7c41bc7  ./tests/lattic
 a43c1a1320e466129fc7981bcfd7eea4428119498624d3679a81ede510ea77e6  ./tests/lattice-settings-ui.cjs
 caebb381b5dc79a72477401d804073deca19a1e89b73a34254949d72d59085d3  ./tests/lattice-source-families.cjs
 695464c13ac75d972f9cef5411f8888572e32b9ef749056e5819dcf2ee122bdc  ./tests/lattice-timeline.cjs
-04208702eb8597040be1a4f0755c3214dbab00b5fe027067d7e569005572eb30  ./tests/lattice-ui.cjs
+c34f30c802ddb62d4b09c26ed8dd2bffa73b14a831069f72adba6dd4fa5a1883  ./tests/lattice-ui.cjs
 4bef8d5f0edf333e726d26e1080ff544969a50f620f3d44dd8b80f59cb7dce22  ./tests/lattice-username-rarity.cjs
 59faa089c52f3ee66fa54b963411896598a78fd97b5b50b2f7277ed82bcaf097  ./tests/lattice-username-scan.cjs
 64252d50b52812a572a8c252c2951323f72c9ef15f36c88594c95869902d0417  ./tests/lattice-wayback.cjs

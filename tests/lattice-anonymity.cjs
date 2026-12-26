@@ -139,6 +139,48 @@ test('kill switch: proxy down blocks the request with no DNS lookup and no direc
   } finally { dns.lookup = origLookup; A.setShared(null); }
 });
 
+test('live-route regression: the HTTPS request itself rides the proxy tunnel (not just a probe), with Host and no port, and the exit check too', async () => {
+  // 1.0.0 opened the tunnel but https.request ignored createConnection (agent:false), so lookups went out directly.
+  // Here the proxy side answers as the upstream; TLS is stubbed to plaintext so no certificate is needed.
+  const heads = [];
+  const srv = net.createServer((s) => {
+    let buf = Buffer.alloc(0), stage = 'greet';
+    s.on('error', () => {});
+    s.on('data', (d) => {
+      buf = Buffer.concat([buf, d]);
+      if (stage === 'greet') { if (buf.length < 2 + buf[1]) return; buf = buf.subarray(2 + buf[1]); s.write(Buffer.from([5, 0])); stage = 'req'; }
+      if (stage === 'req') { if (buf.length < 5) return; const len = 1 + buf[4]; if (buf.length < 4 + len + 2) return; buf = buf.subarray(4 + len + 2); s.write(Buffer.from([5, 0, 0, 1, 0, 0, 0, 0, 0, 0])); stage = 'http'; }
+      if (stage === 'http') {
+        const t = buf.toString('latin1'), i = t.indexOf('\r\n\r\n'); if (i < 0) return;
+        heads.push(t.slice(0, i)); stage = 'done';
+        const body = JSON.stringify({ IsTor: true, IP: '203.0.113.9', login: 'zz' });
+        s.end('HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: ' + Buffer.byteLength(body) + '\r\nconnection: close\r\n\r\n' + body);
+      }
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const tls = require('node:tls'), origTls = tls.connect;
+  tls.connect = (o) => o.socket;
+  const dns = require('node:dns').promises, origLookup = dns.lookup, lookups = [];
+  dns.lookup = async (h) => { lookups.push(h); throw Object.assign(new Error('stub dns'), { code: 'ENOTFOUND' }); };
+  const req = require('../server/request.cjs');
+  const a = A.create({}); A.setShared(a);
+  try {
+    a.update({ enabled: true, mode: 'tor', host: '127.0.0.1', port: srv.address().port, killSwitch: true });
+    const r = await req.json('https://api.github.com/users/zz-synth-b', { timeoutMs: 5000 });
+    assert.equal(r.status, 200, 'answered by the far end of the tunnel');
+    assert.equal(r.data.login, 'zz');
+    assert.match(heads[0], /^GET \/users\/zz-synth-b HTTP\/1\.1/);
+    assert.match(heads[0], /\r\nHost: api\.github\.com\r\n|\r\nHost: api\.github\.com$/i, 'Host carries no :80 port');
+    assert.doesNotMatch(heads[0], /Host: [^\r\n]*:\d+/i);
+    const exit = await a.checkExit({ timeoutMs: 5000 });
+    assert.equal(exit.isTor, true); assert.equal(exit.ip, '203.0.113.9'); assert.equal(exit.via, 'Tor');
+    assert.match(heads[1], /^GET \/api\/ip HTTP\/1\.1/); assert.doesNotMatch(heads[1], /Host: [^\r\n]*:\d+/i);
+    assert.deepEqual(lookups, [], 'no local DNS while on');
+    for (const f of ['request.cjs', 'anonymity.cjs']) assert.doesNotMatch(fs.readFileSync(path.join(root, 'server', f), 'utf8'), /agent:\s*false,\s*createConnection/, f + ': agent:false makes Node ignore createConnection');
+  } finally { tls.connect = origTls; dns.lookup = origLookup; A.setShared(null); srv.close(); }
+});
+
 test('headers: one fixed User-Agent while on (caller values ignored); cookies, Referer and other headers never forwarded', () => {
   const req = require('../server/request.cjs');
   const a = A.create({}); A.setShared(a);

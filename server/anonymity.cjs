@@ -226,7 +226,7 @@ function create({ dataDir = null, connect = (o) => net.connect(o), file = 'anony
     const route = await open(EXIT_CHECK.host, 443, { timeoutMs, signal });
     const tls = require('node:tls');
     const opts = { method: 'GET', host: EXIT_CHECK.host, path: EXIT_CHECK.path, servername: EXIT_CHECK.host, headers: { 'user-agent': cfg.enabled ? GENERIC_USER_AGENT : 'Mozilla/5.0', accept: 'application/json' }, timeout: timeoutMs };
-    if (route.socket) Object.assign(opts, { agent: false, createConnection: () => tls.connect({ socket: route.socket, servername: EXIT_CHECK.host, ALPNProtocols: ['http/1.1'] }) });
+    if (route.socket) Object.assign(opts, { defaultPort: 443, createConnection: () => tls.connect({ socket: route.socket, servername: EXIT_CHECK.host, ALPNProtocols: ['http/1.1'] }) });
     // The tunnel is used for this one request only: always release it.
     const body = await new Promise((resolve, reject) => {
       const req = httpsRequest(opts, (res) => { const chunks = []; let n = 0; res.on('data', (c) => { n += c.length; if (n > 16384) { req.destroy(new Error('Reply too large')); return; } chunks.push(c); }); res.on('end', () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') })); res.on('error', reject); });
