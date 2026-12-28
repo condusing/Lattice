@@ -6,7 +6,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), net = require('node:net');
 const root = path.resolve(__dirname, '..'), desk = path.join(root, 'desktop');
-const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n'); // Windows checkouts use CRLF
 const L = require('../desktop/lib.cjs');
 const BUILD = require('../build-version.json');
 

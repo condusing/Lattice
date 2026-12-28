@@ -2,6 +2,12 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [1.2.1] - 2026-12-28
+
+### Fixed
+
+- Desktop installers: the Windows build stopped at a unit test that read the workflow file with Windows (CRLF) line endings, so no installers were attached to 1.2.0. The test now normalises line endings; the Windows, macOS and Linux installers are attached to this release. No app changes.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added
