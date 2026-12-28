@@ -461,6 +461,9 @@
    it behind itself, each node pops with a glow ring as the signal lands, the hexagon edges trace bright one
    after another around the ring, the web locks with a flash and a shimmer crosses the tile, then everything
    eases back to the static mark and the canvas fades off over the identical PNG.
+   Depth: while the signal runs the web lifts off the tile (larger, with a longer, softer shadow and a parallax
+   shift), and marks 48px and up tilt in 3D toward the travelling signal with a sliding specular highlight,
+   then spring flat on the lock.
    Alignment matches the dark animation: the canvas covers exactly the light PNG's rendered box, every frame
    is masked by that PNG's alpha, and its pixel grid is whole device pixels. Light theme only; static under
    prefers-reduced-motion. */
@@ -540,6 +543,11 @@
       s.edges.push({ p: inOut(e), on: e > 0 && e < 1 ? 1 : 0 });
     }
     s.scale = 1 + 0.022 * kf(t, [[0, 0], [2060, 0], [2150, 1], [2300, -0.3], [2460, 0]]);
+    // Depth: the web lifts off the tile (its shadow drops and softens) and the tile tilts toward the signal,
+    // leaning after the comets as they race clockwise, then springs flat on the lock and the web settles back.
+    s.lift = kf(t, [[0, 0], [180, 0], [760, 1], [2460, 1], [3050, 0]]) + 0.25 * s.lock;
+    s.tiltX = kf(t, [[0, 0], [260, 0], [620, -5.5], [980, 1.5], [1340, 5], [1760, 1], [2060, -1.5], [2200, 1.6], [2420, -0.5], [2700, 0]]);
+    s.tiltY = kf(t, [[0, 0], [260, 0], [560, 2], [900, 6.5], [1260, 1], [1640, -6], [2060, -2], [2200, 1.8], [2420, -0.5], [2700, 0]]);
     return s;
   }
 
@@ -573,17 +581,19 @@
     g.addColorStop(1, 'rgba(' + (tint || '214,238,255') + ',0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
   }
-  function setK(ctx, base, sc) {
-    var k = base.k * sc;
-    ctx.setTransform(k, 0, 0, k, base.x + base.k * C * (1 - sc), base.y + base.k * C * (1 - sc));
+  function setK(ctx, base, sc, off) {
+    var k = base.k * sc, ox = off ? off[0] * base.k : 0, oy = off ? off[1] * base.k : 0;
+    ctx.setTransform(k, 0, 0, k, base.x + base.k * C * (1 - sc) + ox, base.y + base.k * C * (1 - sc) + oy);
   }
+  // Parallax: the lifted web shifts with the tilt (icon units), so it reads as floating above the tile.
+  function parallax(s, small) { var m = small ? 0 : 2.6 * s.lift; return [s.tiltY * m, -s.tiltX * m]; }
 
   // The web (hexagon, spokes, nodes, hub) on its own layer, so one drop shadow falls under it as in the SVG.
-  function web(ctx, base, s) {
+  function web(ctx, base, s, off) {
     var DIM_SPOKE = 0.62, DIM_NODE = 0.5, HEX_DIM = 0.24, HEX_LIT = 0.97;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    setK(ctx, base, s.scale);
+    setK(ctx, base, s.scale * (1 + 0.035 * s.lift), off);
     ctx.lineCap = 'butt';
     // Hexagon edges: static .55 white; dimmed while the web charges, traced to near-solid, then eased back.
     ctx.lineWidth = HW;
@@ -629,8 +639,17 @@
     for (var i = 0; i < 3; i++) { var c = BG[i][1]; g.addColorStop(BG[i][0], 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'); }
     ctx.fillStyle = g;
     if (ok) ctx.fillRect(TILE_IN, TILE_IN, 1024 - 2 * TILE_IN, 1024 - 2 * TILE_IN); else ctx.fillRect(0, 0, 1024, 1024);
+    // Specular: a broad soft highlight slides across the tile opposite the tilt, like light on a glass tile.
+    var tiltAmt = Math.min(1, Math.sqrt(s.tiltX * s.tiltX + s.tiltY * s.tiltY) / 6);
+    if (!st.small && tiltAmt > 0.01) {
+      var hx0 = C - s.tiltY * 46, hy0 = 300 + s.tiltX * 46;
+      var hg = ctx.createRadialGradient(hx0, hy0, 0, hx0, hy0, 560);
+      hg.addColorStop(0, 'rgba(255,255,255,' + (0.2 * tiltAmt) + ')'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = hg; ctx.fillRect(0, 0, 1024, 1024);
+    }
+    var off = parallax(s, st.small), wsc = s.scale * (1 + 0.035 * s.lift);
     // Light under the web: glows sit on the tile around the shapes, so the white web itself stays crisp.
-    setK(ctx, base, s.scale);
+    setK(ctx, base, wsc, off);
     glow(ctx, C, C, RH * 2.2, 0.7 * kf(t, [[0, 0], [150, 0], [330, 0.4], [450, 1], [950, 0]]));
     var heads = [];
     for (i = 0; i < 6; i++) {
@@ -656,10 +675,12 @@
     }
 
     // Web, with the SVG's drop shadow (dy 10, sigma 14, #00245e at 28%). Canvas shadows ignore the transform.
-    web(lc, base, s);
+    web(lc, base, s, off);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.save();
-    ctx.shadowColor = 'rgba(0,36,94,' + SH_A + ')'; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 10 * base.k; ctx.shadowBlur = SH_BLUR * base.k;
+    // Lifted: the shadow falls further and softer, and away from the parallax shift.
+    ctx.shadowColor = 'rgba(0,36,94,' + (SH_A + 0.1 * s.lift).toFixed(3) + ')';
+    ctx.shadowOffsetX = -off[0] * 1.6 * base.k; ctx.shadowOffsetY = (10 + 30 * s.lift - off[1] * 1.6) * base.k; ctx.shadowBlur = (SH_BLUR + 30 * s.lift) * base.k;
     ctx.drawImage(L, 0, 0);
     ctx.restore();
     // Lock bloom: the web glows white for a moment.
@@ -672,7 +693,7 @@
       ctx.drawImage(L, 0, 0);       // the web again on top, so the bloom only lights the tile around it
     }
 
-    setK(ctx, base, s.scale);
+    setK(ctx, base, wsc, off);
     // Hub shock ring.
     if (s.shock > 0 && s.shock < 1) {
       var sr = RH * 1.02 + 150 * (1 - Math.pow(1 - s.shock, 2.2)), sa = 0.5 * Math.pow(1 - s.shock, 1.6);
@@ -737,6 +758,7 @@
     if (!st.layer) st.layer = document.createElement('canvas');
     if (st.layer.width !== px) { st.layer.width = px; st.layer.height = px; }
     st.base = { k: px / 1024, x: 0, y: 0 };
+    st.small = small;
     st.ctx = cv.getContext('2d');
     return true;
   }
@@ -744,11 +766,15 @@
   function render(icon, t) {
     var st = icon.__lts, s = draw(st, t);
     st.canvas.style.opacity = s.veil.toFixed(3);
+    // Marks under 48px stay flat (a tilt only blurs them); larger ones lean in 3D.
+    icon.style.transform = st.small || (Math.abs(s.tiltX) < 0.01 && Math.abs(s.tiltY) < 0.01) ? '' :
+      'perspective(' + Math.round(icon.offsetWidth * 3.2) + 'px) rotateX(' + s.tiltX.toFixed(2) + 'deg) rotateY(' + s.tiltY.toFixed(2) + 'deg)';
   }
 
   function finish(icon) {
     var st = icon.__lts;
     icon.classList.remove('lt-sweep');
+    icon.style.transform = '';
     st.start = 0;
     if (st.ctx) { st.ctx.setTransform(1, 0, 0, 1, 0, 0); st.ctx.clearRect(0, 0, st.canvas.width, st.canvas.height); }
     st.canvas.style.opacity = '0';

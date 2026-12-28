@@ -2,6 +2,12 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [2.1.1] - 2026-12-28
+
+### Changed
+
+- **Light-theme icon animation has depth.** While the signal sweep runs, the web lifts off the tile (slightly larger, with a longer and softer shadow and a parallax shift), and marks 48px and larger tilt in 3D toward the travelling signal with a sliding highlight, then spring flat as the web locks. Small marks, such as the 29px sidebar icon, stay flat so they stay sharp. Timing is unchanged (3.2 s), the dark-theme lens animation is unchanged, and nothing moves under `prefers-reduced-motion`.
+
 ## [2.1.0] - 2026-12-28
 
 ### Changed
