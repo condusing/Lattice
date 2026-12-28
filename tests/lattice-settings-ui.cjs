@@ -526,7 +526,7 @@ test('Settings at 390px: sections scroll sideways, panes fit, sidebar search nar
   await p.locator('#settings-find').fill('zzzz');
   assert.equal(await p.locator('#settings-find-empty').isVisible(), true);
   await p.locator('#settings-find').fill('');
-  assert.equal(await p.locator('#settings-dialog [data-settings-tab]:visible').count(), 8);
+  assert.equal(await p.locator('#settings-dialog [data-settings-tab]:visible').count(), 10);
   assert.deepEqual(errors, []);
   await c.close();
 });

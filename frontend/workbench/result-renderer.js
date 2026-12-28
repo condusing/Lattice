@@ -420,6 +420,8 @@
       }
       root.append(notes);
     }
+    // Local AI summary (frontend/features/local-ai.js): a model on this computer or network.
+    try { window.LatticeLocalAI?.attachToResult?.(root, r); } catch (_) {}
     const ai = __lattice_env.section("Optional AI summary"),
       box = __lattice_env.node("div", "ai-panel");
     box.append(

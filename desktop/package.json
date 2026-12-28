@@ -1,7 +1,7 @@
 {
   "name": "lattice-desktop",
   "productName": "Lattice",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "description": "Lattice desktop app: runs the Lattice local server with Electron's bundled Node and opens it in a locked-down window.",
   "author": "the Lattice developers <latticetechsupport@gmail.com>",
   "license": "(Apache-2.0 OR GPL-3.0-only)",
@@ -31,7 +31,7 @@
         "to": "lattice",
         "filter": [
           "lattice.html", "local-proxy.cjs", "local-storage.js", "build-version.json", "PORT.txt",
-          "server/**/*", "shared/**/*", "frontend/**/*", "branding/**/*", "licenses/**/*",
+          "server/**/*", "shared/**/*", "frontend/**/*", "branding/**/*", "licenses/**/*", "plugins/examples/**/*",
           "LICENSE", "LICENSE-APACHE", "LICENSE-GPL", "NOTICE", "THIRD_PARTY_NOTICES.txt", "README.md",
           "!**/node_modules/**", "!desktop/**", "!tests/**", "!.github/**"
         ]

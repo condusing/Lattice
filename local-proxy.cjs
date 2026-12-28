@@ -25,6 +25,7 @@ const { catalog, getCatalog, isAllowedHost, isAllowedProbeHost, probeHosts, user
 const { serviceForTld, snapshot: rdapSnapshot } = require('./server/catalog/rdap-services.cjs');
 const keyTest = require('./server/key-test.cjs');
 const anonymity = require('./server/anonymity.cjs');
+const localAI = require('./server/local-ai.cjs');
 const { ftcDailyCheck, runExifTool, platformFootprint, nvidiaSummary } = require('./server/providers.cjs');
 
 const FRONTEND_ASSETS = require('./server/frontend-assets.cjs');
@@ -40,6 +41,10 @@ const API_TOKEN = security.createToken();
 const health = new ProviderHealth();
 const breakers = new execution.BreakerRegistry({ threshold: 5, cooldownMs: 30000 });
 const credentials = new CredentialStore({ dataDir: storage.dataDir });
+// Plugins (server/plugins.cjs): one sandboxed file per extra provider, all
+// disabled until enabled in Settings > Plugins. Their ctx.fetch goes through
+// request.cjs inside guardedRequest (retries, timeouts, circuit breakers).
+const plugins = require('./server/plugins.cjs').create({ dataDir: storage.dataDir, appDir: __dirname, credentials, guard: (provider, host, method, fn, signal) => guardedRequest(provider, host, method, fn, signal) });
 const BUILD = require('./build-version.json');
 const RELEASE_VERSION = BUILD.version;
 const RELEASE_DATE = BUILD.releaseDate;
@@ -54,6 +59,7 @@ const localAppHtml = security.injectToken(appHtml.replace('<head>', '<head><meta
 const providerName = security.providerIndex(catalog);
 const CSP = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`;
 const MAX_BODY = 64 * 1024;
+const LOCAL_AI_BODY = 512 * 1024;
 const MAX_IMAGE_BODY = 25 * 1024 * 1024;
 const PROBE_PAGE_MAX = 256 * 1024;
 
@@ -170,9 +176,16 @@ const server = http.createServer(async (req,res)=>{
     if(req.method==='GET' && pathname==='/provider-health') return json(res,200,health.snapshot(breakers.snapshot()));
     if(req.method==='POST' && pathname==='/provider-health/reset') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); health.reset(); return json(res,200,{reset:true}); }
     if(req.method==='GET' && pathname==='/credentials') { security.assertToken(req,API_TOKEN); return json(res,200,{store:credentials.status(),credentials:credentials.list()}); }
-    if(req.method==='GET' && pathname.startsWith('/credentials/')) { security.assertToken(req,API_TOKEN); const provider=decodeURIComponent(pathname.slice(13)); const key=await credentials.get(provider); return key==null?json(res,404,{error:'No stored key for this provider.'}):json(res,200,{provider,key}); }
-    if(req.method==='POST' && pathname==='/credentials') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const d=await jsonBody(req,signal); if(d.key==null){await credentials.remove(String(d.provider||''));return json(res,200,{removed:true});} const saved=await credentials.set(String(d.provider||''),d.key); return json(res,200,{saved,store:credentials.status()}); }
-    if(req.method==='GET' && (pathname==='/catalog'||pathname==='/source-catalog')) { const moduleName=new URL(req.url,`http://127.0.0.1:${PORT}`).searchParams.get('module'); return json(res,200,{...publicCatalog(),sources:getCatalog(moduleName||undefined)}); }
+    // Plugin keys (plugin.<id>) are used by the server only: never read back by the page, set only through /plugins/key.
+    if(req.method==='GET' && pathname.startsWith('/credentials/')) { security.assertToken(req,API_TOKEN); const provider=decodeURIComponent(pathname.slice(13)); if(provider.startsWith('plugin.')) throw fail(403,'Plugin keys are not readable.'); const key=await credentials.get(provider); return key==null?json(res,404,{error:'No stored key for this provider.'}):json(res,200,{provider,key}); }
+    if(req.method==='POST' && pathname==='/credentials') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const d=await jsonBody(req,signal); if(String(d.provider||'').startsWith('plugin.')) throw fail(403,'Use Settings > Plugins for plugin keys.'); if(d.key==null){await credentials.remove(String(d.provider||''));return json(res,200,{removed:true});} const saved=await credentials.set(String(d.provider||''),d.key); return json(res,200,{saved,store:credentials.status()}); }
+    // Settings > Plugins (server/plugins.cjs). Every route needs the API token; changes need same origin too.
+    if(req.method==='GET' && pathname==='/plugins') { security.assertToken(req,API_TOKEN); return json(res,200,await plugins.list()); }
+    if(req.method==='POST' && pathname==='/plugins') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const d=await jsonBody(req,clientSignal(req,res)); return json(res,200,await plugins.setEnabled(String(d.id||''),d.enabled===true)); }
+    if(req.method==='POST' && pathname==='/plugins/key') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const d=await jsonBody(req,clientSignal(req,res)); await plugins.setKey(String(d.id||''),d.key==null?null:d.key); return json(res,200,await plugins.list()); }
+    if(req.method==='POST' && pathname==='/plugins/key-test') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const d=await jsonBody(req,signal); return json(res,200,await plugins.keyTest(String(d.id||''),{signal,test:keyTest.testPluginKey})); }
+    if(req.method==='POST' && pathname==='/plugins/run') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const d=await jsonBody(req,signal); return json(res,200,await plugins.run(String(d.id||''),String(d.module||''),typeof d.query==='string'?d.query:'',{signal})); }
+    if(req.method==='GET' && (pathname==='/catalog'||pathname==='/source-catalog')) { const moduleName=new URL(req.url,`http://127.0.0.1:${PORT}`).searchParams.get('module'); let pluginSources=[]; try{pluginSources=await plugins.catalogEntries(moduleName||undefined);}catch{} return json(res,200,{...publicCatalog(),sources:[...getCatalog(moduleName||undefined),...pluginSources],plugins:pluginSources.length}); }
     if(req.method==='GET' && (pathname==='/favicon.ico' || pathname.startsWith('/branding/'))) {
       const rel=pathname==='/favicon.ico' ? 'branding/Lattice-icon.ico' : pathname.slice(1);
       if(!/^branding\/(?:Lattice-icon(?:-dark)?\.(?:png|ico|svg)|Lattice-logo-reveal\.mp4)$/.test(rel)) return json(res,404,{error:'Asset not included in this release'});
@@ -190,6 +203,12 @@ const server = http.createServer(async (req,res)=>{
     if(req.method==='POST' && pathname==='/platform-footprint') { assertSameOrigin(req); const signal=clientSignal(req,res); const data=await jsonBody(req,signal); try{return json(res,200,await tracked('Digital Footprint','api.digifootprint.dev',()=>platformFootprint({...data,signal})));}catch(e){return json(res,e.status||502,errorBody(e));} }
     if(req.method==='POST' && pathname==='/ftc-check') { assertSameOrigin(req); const signal=clientSignal(req,res); const data=await jsonBody(req,signal); if(typeof data.number!=='string'||!/^\+1[2-9]\d{9}$/.test(data.number))throw fail(400,'A +1 North American number is required'); try{return json(res,200,await ftcDailyCheck(data.number,signal));}catch(e){return json(res,e.status||502,errorBody(e));} }
     if(req.method==='POST' && pathname==='/exiftool') { assertSameOrigin(req); const signal=clientSignal(req,res); if(!String(req.headers['content-type']||'').startsWith('application/octet-stream'))throw fail(415,'Binary image required'); try{return json(res,200,{metadata:await runExifTool(await body(req,MAX_IMAGE_BODY,signal),signal)});}catch(e){return json(res,e.status||502,errorBody(e));} }
+    // Settings > Local AI and local AI summaries (server/local-ai.cjs): a model on this computer or
+    // your private network only, never through the anonymity proxy. Off by default.
+    if(req.method==='GET' && pathname==='/local-ai') { security.assertToken(req,API_TOKEN); return json(res,200,localAI.shared().status()); }
+    if(req.method==='POST' && pathname==='/local-ai') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const d=await jsonBody(req,clientSignal(req,res)); try{return json(res,200,localAI.shared().update(d&&typeof d==='object'?d:{}));}catch(e){return json(res,e.status||400,errorBody(e));} }
+    if(req.method==='POST' && pathname==='/local-ai/models') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const d=await jsonBody(req,signal); try{return json(res,200,await localAI.shared().models(d&&typeof d==='object'?d:{},{signal}));}catch(e){if(signal.aborted)throw e;return json(res,e.status||502,errorBody(e));} }
+    if(req.method==='POST' && pathname==='/local-ai/summary') { assertSameOrigin(req); security.assertToken(req,API_TOKEN); const signal=clientSignal(req,res); const raw=await body(req,LOCAL_AI_BODY,signal); if(!String(req.headers['content-type']||'').toLowerCase().startsWith('application/json'))throw fail(415,'JSON required'); let d; try{d=JSON.parse(raw.toString('utf8'));}catch{throw fail(400,'Invalid JSON');} try{return json(res,200,await localAI.shared().summary(d&&typeof d==='object'?d:{},{signal}));}catch(e){if(signal.aborted)throw e;return json(res,e.status||502,errorBody(e));} }
     if(req.method==='POST' && pathname==='/nvidia-summary') { assertSameOrigin(req); const signal=clientSignal(req,res); const data=await jsonBody(req,signal); try{return json(res,200,await tracked('NVIDIA AI summary','integrate.api.nvidia.com',()=>nvidiaSummary({...data,signal})));}catch(e){return json(res,e.status||502,errorBody(e));} }
     if(req.method==='POST' && pathname==='/rdap-domain') {
       // Universal domain RDAP: the TLD's service is resolved from the shipped
@@ -297,4 +316,4 @@ if(require.main===module) server.listen(PORT,EXPOSE.host,()=>{console.log(EXPOSE
   if(EXPOSE.exposed) console.log(exposure.startupWarning(EXPOSE));
   // Prepare the large username catalogs shortly after start, off the first lookup's path.
   setTimeout(()=>{try{usernameScan.catalogIndex();isAllowedProbeHost('warm.invalid');}catch{}},300).unref();});
-module.exports={server,catalog,probeHosts,usernameCatalog,RELEASE_VERSION,EXPOSE};
+module.exports={server,catalog,probeHosts,usernameCatalog,RELEASE_VERSION,EXPOSE,plugins};

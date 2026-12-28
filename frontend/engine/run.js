@@ -24,6 +24,9 @@
         if (mode === "fallback") { await __lattice_env.wmnLookup(ctx); await __lattice_env.integratedCatalogLookup(ctx,"maigret"); await __lattice_env.integratedCatalogLookup(ctx,"sherlock"); }
         else __lattice_env.finalizeUsernameIntel?.(ctx);
       }
+      // Enabled plugins (Settings > Plugins) answer as extra sources for the
+      // modules their manifest names (frontend/providers/plugins.js).
+      if (__lattice_env.pluginLookups && !options.signal?.aborted) await __lattice_env.pluginLookups(ctx);
       // Profile fingerprints for the hits (Settings > Search > Read public
       // profile details on hits): username hits by confidence, Gravatar for
       // an email. Evidence on graph edges only; nothing becomes identity.

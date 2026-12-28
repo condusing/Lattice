@@ -11,6 +11,8 @@ The optional Python Holehe tests run separately against the bundled runner:
 
 This release was not tested on Windows in this environment.
 
+Suites never share saved state. Every suite that starts the local server gives it its own temporary data folder (`LATTICE_DATA_DIR`): suites that spawn `local-proxy.cjs` pass one, and suites that load it in-process call `helpers/isolated-data-dir.cjs` first, so no suite reads or writes `state.json` in the user's real Lattice folder or in another suite's. Suites can therefore run in any order.
+
 The optional `lattice-feature-catalog.cjs` suite checks local evidence exports, pinned-run comparisons, link safety, CSV formula handling and the offline checksum verifier. 
 
 ## Suites

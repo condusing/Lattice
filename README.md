@@ -1,10 +1,10 @@
 # Lattice
 
-Version 1.2.1 · Apache-2.0 OR GPL-3.0-only
+Version 2.0.0 · Apache-2.0 OR GPL-3.0-only
 
 ![Lattice demo: a lookup, its entity graph, Add to case, and the case workspace graph](docs/demo.gif)
 
-Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `1.2.1`; exported results carry `appVersion: 1.2.1`.
+Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `2.0.0`; exported results carry `appVersion: 2.0.0`.
 
 | Light | Dark | Case graph |
 |---|---|---|
@@ -188,6 +188,25 @@ Settings > Privacy > Anonymity (off by default) routes every lookup through Tor 
 - Holehe and remote images are blocked while anonymity is on.
 - **Still identifies you:** API keys you added (a keyed request ties to your account at that provider, even through Tor) and links you open in your own browser (use Tor Browser for those). Proxy usernames and passwords are kept in memory for the current launch only.
 - Anonymity hides your network address; it does not, and must not, get around a site's bans, rate limits or captchas.
+
+## Plugins
+
+Anyone can add a lookup provider as **one file**, with no changes to Lattice: a CommonJS file that exports a `manifest` (id, name, version, modules, the hosts it may reach, an optional key) and an async `lookup(query, ctx)`. Put it in the `plugins` folder inside the Lattice data folder and turn it on in **Settings > Plugins**. Two keyless examples ship in `plugins/examples/` (Shodan InternetDB for IPs, HackerTarget host search for domains). The format, the `ctx` API and the rules are in `docs/PLUGINS.md`.
+
+- **Off by default.** Every plugin, the examples included, stays off until you turn it on. Its card shows the manifest, the hosts it can reach, its key status and an "unverified third-party code" warning. Turning it on pins the file's hash; an edited file turns itself off.
+- **Sandboxed.** Each lookup runs in a worker thread with a `node:vm` context that has no `require`, `process`, file system, network or timers. The only way out is `ctx.fetch`, which reaches only the manifest's hosts over HTTPS and goes through the same request layer as built-in providers (Anonymity and the kill switch, proxy-side DNS, generic User-Agent, private-address denial, concurrency limits, timeouts, circuit breakers). Per-lookup time, request count, response size and output size are capped.
+- **Checked output.** Results are schema-validated (malformed means unavailable), run through breach redaction so nothing credential-like survives, and forced to candidates where they touch identity. A plugin can never mark identity as confirmed, and a failed plugin is unknown, never a negative.
+- **Keys** go in the Lattice key store as `plugin.<id>`, are added to requests by the server, and are never handed to the plugin code or returned to the page.
+- Files: `server/plugins.cjs` (discovery, enable state, `ctx.fetch`, output checks), `server/plugin-worker.cjs` (the sandbox), `frontend/providers/plugins.js` (plugin sources in lookups), `frontend/workbench/plugins-settings.js` (Settings > Plugins), tests in `tests/lattice-plugins.cjs` and `tests/lattice-plugins-ui.cjs`.
+
+## Local AI
+
+Settings > Local AI (off by default) lets a model on your own computer or private network write plain-English summaries. It works with [Ollama](https://ollama.com) (default `http://127.0.0.1:11434`, `/api/chat`) or any OpenAI-compatible local server such as LM Studio (default `http://127.0.0.1:1234/v1`, `/v1/chat/completions`). Choose the provider, the base URL and a model (**Find models** lists what the server offers), then **Test**.
+
+- **Uses:** **Summarize with local AI** on a lookup result; **Summarize case** in Cases, with an optional "AI summary" section in the case report; and **Summarize what changed** for a Watchlist check.
+- **Local only:** the base URL must be a loopback address (`127.0.0.1`, `localhost`, `::1`) or a private LAN address (`10.x`, `172.16-31.x`, `192.168.x`, IPv6 `fc00::/7`). Public hosts and other host names are refused, with or without anonymity, and local AI traffic never goes through Tor or your proxy. The Lattice server makes the request, with a timeout and a size cap. In Docker, point it at the host's bridge address (for example `http://172.17.0.1:11434`) and have Ollama listen on it.
+- **What the model gets:** structured findings with IDs (F1, F2 ...), redacted first: no passwords, hashes, cookies, tokens or API keys, breach metadata only, no image coordinates. Unavailable sources are sent as unknown.
+- **How the reply is checked:** it must cite finding IDs; citations to findings that do not exist are dropped; sentences that state identity or ownership as fact, or describe an unknown source as negative, are removed and listed. Every summary is labelled "AI-generated from the findings below, may be wrong" and shows the findings it was given.
 
 ## Ethical use
 

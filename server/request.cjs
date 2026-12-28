@@ -175,10 +175,16 @@ async function decodeBodyAsync(raw, enc, maxResponseBytes) {
 // Outbound requests therefore carry a conventional browser-style header set;
 // callers can still override user-agent/accept/accept-encoding per request.
 const DEFAULT_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-function headersFor(input = {}, hostname = '') {
+// Plugins (server/plugins.cjs): a plugin's key header is not in the static
+// map above, because plugins are added without core edits. The plugin host
+// passes it per request as credentialHeaders (one header name, for that
+// plugin's own manifest hosts only). It is a server-side option: no route
+// forwards it from request input, so /proxy callers can never widen the map.
+function headersFor(input = {}, hostname = '', credentialHeaders = null) {
   const anon = anonymity.shared().enabled();
   const out = { 'user-agent': anon ? anonymity.GENERIC_USER_AGENT : DEFAULT_USER_AGENT, accept: 'application/json', 'accept-encoding': 'gzip, deflate' };
-  const allowedCredentials = CREDENTIAL_HEADERS.get(String(hostname || '').toLowerCase()) || new Set();
+  const allowedCredentials = new Set(CREDENTIAL_HEADERS.get(String(hostname || '').toLowerCase()) || []);
+  if (credentialHeaders instanceof Set) for (const h of credentialHeaders) if (typeof h === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(h)) allowedCredentials.add(h);
   for (const [k, v] of Object.entries(input)) {
     const lower = k.toLowerCase();
     const allowed = SAFE_HEADERS.has(lower) || allowedCredentials.has(lower);
@@ -216,7 +222,7 @@ async function requestOnce(u, method, headers, body, timeoutMs, signal, { readBo
     timer=setTimeout(()=>{req.destroy();finish(new Error('Upstream timeout'));},timeoutMs); req.on('timeout',()=>{req.destroy();finish(new Error('Upstream timeout'));}); req.on('error',finish); signal?.addEventListener('abort',onAbort,{once:true}); if(body) req.write(body); req.end();
   });
 }
-async function request(url, { method='GET', headers={}, body=null, timeoutMs=30000, signal, maxRedirects=3, probe=false, rdap=false, allowHost=null, readBody=true, maxResponseBytes=MAX_RESPONSE, headersOnly=false, lane='default' }={}) {
+async function request(url, { method='GET', headers={}, body=null, timeoutMs=30000, signal, maxRedirects=3, probe=false, rdap=false, allowHost=null, readBody=true, maxResponseBytes=MAX_RESPONSE, headersOnly=false, lane='default', credentialHeaders=null }={}) {
   const u = safeUrl(url, { probe, rdap, allowHost });
   const lanePool = lane === 'scan' ? scanPool : pool;
   return lanePool.run(u.hostname, async () => {
@@ -225,7 +231,7 @@ async function request(url, { method='GET', headers={}, body=null, timeoutMs=300
     const deadline = lane === 'scan' ? Date.now() + timeoutMs : 0;
     for (let i=0;i<=maxRedirects;i++) {
       if (deadline && Date.now() >= deadline) throw new Error('Upstream timeout');
-      const result=await requestOnce(current, currentMethod, headersFor(currentHeaders, current.hostname), currentBody, timeoutMs, signal, {readBody, maxResponseBytes, headersOnly, lane, deadline});
+      const result=await requestOnce(current, currentMethod, headersFor(currentHeaders, current.hostname, credentialHeaders), currentBody, timeoutMs, signal, {readBody, maxResponseBytes, headersOnly, lane, deadline});
       if (![301,302,303,307,308].includes(result.status) || !result.headers.location) return {...result, finalUrl:current.href};
       const next=new URL(result.headers.location,current);
       if(next.protocol!=='https:') throw new Error('Only HTTPS upstreams are allowed');

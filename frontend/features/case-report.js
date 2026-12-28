@@ -158,6 +158,7 @@
       '<tr><th>Subjects</th><td>' + (m.subjects.length ? m.subjects.map(function (s) { return esc(modLabel(s.module)) + ': ' + t(s.query); }).join('<br>') : 'None') + '</td></tr></table>' +
       (input.missingRunIds && input.missingRunIds.length ? '<p class="muted">' + input.missingRunIds.length + ' linked run' + (input.missingRunIds.length === 1 ? ' is' : 's are') + ' no longer in History on this device and could not be included.</p>' : '') +
       '<p class="muted">Counts are saved finding entries; entries may overlap across runs or providers and do not count unique incidents or establish identity.</p></section>';
+    html += aiSection(input.aiSummary, esc, t);
     html += '<section><h2>Read this first</h2><div class="note"><ul>' + DISCLAIMER.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></div></section>';
     // Subjects
     html += '<section><h2>Subjects · ' + m.subjects.length + '</h2>';
@@ -220,6 +221,27 @@
     return html;
   }
 
+  /* Optional "AI summary" section: a local AI summary the user chose to include. */
+  var AI_LABEL = 'AI-generated from the findings below, may be wrong';
+  function aiSection(ai, esc, t) {
+    if (!ai || typeof ai !== 'object' || !Array.isArray(ai.blocks)) return '';
+    var ids = {};
+    (Array.isArray(ai.findings) ? ai.findings : []).forEach(function (f) { if (f && f.id) ids[f.id] = true; });
+    var body = ai.blocks.slice(0, 80).map(function (b) {
+      if (!b) return '';
+      if (b.type === 'heading') return '<h4>' + t(String(b.text || '').slice(0, 80)) + '</h4>';
+      return '<p>' + (Array.isArray(b.sentences) ? b.sentences : []).slice(0, 40).map(function (s) {
+        var cites = (Array.isArray(s.cites) ? s.cites : []).filter(function (id) { return ids[id]; });
+        return t(String(s.text || '').slice(0, 1200)) + (cites.length ? ' <span class="muted">[' + cites.map(function (id) { return '<a href="#ai-' + esc(id) + '">' + esc(id) + '</a>'; }).join(', ') + ']</span>' : ' <span class="muted">(no citation)</span>');
+      }).join(' ') + '</p>';
+    }).join('');
+    var list = (Array.isArray(ai.findings) ? ai.findings : []).slice(0, 300).map(function (f) {
+      return '<tr id="ai-' + esc(f.id) + '"><td data-l="ID">' + esc(f.id) + '</td><td data-l="Kind">' + t(f.kind) + '</td><td data-l="Source">' + t(f.source) + '</td><td data-l="Finding">' + t(f.detail) + '</td></tr>';
+    }).join('');
+    return '<section><h2>AI summary</h2><p class="note"><b>' + esc(AI_LABEL) + '.</b> Written by a local model (' + t(String(ai.model || 'unknown model').slice(0, 120)) + ') from the redacted findings listed under it' + (ai.generatedAt ? ', ' + esc(iso(ai.generatedAt)) : '') + '. Sentences that stated identity or ownership as fact were removed' + (Array.isArray(ai.removed) && ai.removed.length ? ' (' + ai.removed.length + ')' : '') + '. Verify every point against the findings.</p>' + body +
+      '<h4>Findings given to the model</h4><table class="rt"><thead><tr><th>ID</th><th>Kind</th><th>Source</th><th>Finding</th></tr></thead><tbody>' + list + '</tbody></table></section>';
+  }
+
   function fileName(title, now) {
     return 'lattice-case-report-' + (String(title || 'case').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'case') + '-' + new Date(now || Date.now()).toISOString().slice(0, 10) + '.html';
   }
@@ -241,7 +263,9 @@
     } catch (_) { dossier = null; }
     var labels = {};
     try { (g.LatticeWorkbench && g.LatticeWorkbench.mods || []).forEach(function (x) { labels[x.id] = x.label; }); } catch (_) {}
-    return { caseRecord: c, runs: runs, missingRunIds: missing, dossier: dossier, version: g.LatticeEngine && g.LatticeEngine.version, now: Date.now(), moduleLabels: labels };
+    var aiSummary = null;
+    try { aiSummary = g.LatticeLocalAI && g.LatticeLocalAI.reportSummary ? g.LatticeLocalAI.reportSummary(caseId) : null; } catch (_) { aiSummary = null; }
+    return { caseRecord: c, runs: runs, missingRunIds: missing, dossier: dossier, version: g.LatticeEngine && g.LatticeEngine.version, now: Date.now(), moduleLabels: labels, aiSummary: aiSummary };
   }
   function toast(msg, warn) { if (typeof window === 'object' && window.LatticeUI && window.LatticeUI.toast) window.LatticeUI.toast(msg, warn); }
   function exportCase(caseId) {
@@ -268,5 +292,5 @@
     return html;
   }
 
-  return { build: build, scrubText: scrubText, breachesOf: breachesOf, fileName: fileName, DISCLAIMER: DISCLAIMER, CREDENTIAL_KEY: CREDENTIAL_KEY, exportCase: exportCase, printCase: printCase };
+  return { build: build, aiSection: aiSection, scrubText: scrubText, breachesOf: breachesOf, fileName: fileName, DISCLAIMER: DISCLAIMER, CREDENTIAL_KEY: CREDENTIAL_KEY, exportCase: exportCase, printCase: printCase };
 });

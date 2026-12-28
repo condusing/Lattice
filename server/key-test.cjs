@@ -238,4 +238,37 @@ async function testKey(provider, key, { requestImpl = request, timeoutMs = 12000
   return { provider: id, name: p.name, state, label: LABELS[state], httpStatus: status, message: messageFor(p, state, status, extra), cost: p.cost };
 }
 
-module.exports = { testKey, PROVIDERS, HOSTS, LABELS, ids: Object.keys(PROVIDERS) };
+/*
+ * Plugins (server/plugins.cjs): a keyed plugin is tested here too, with the
+ * read-only keyTest.url its manifest declares (on one of its own hosts,
+ * https). The key goes in the header or query parameter the manifest names
+ * and nowhere else; no redirects. A plugin without a keyTest is "untested".
+ */
+async function testPluginKey(manifest, key, { requestImpl = request, timeoutMs = 12000, signal } = {}) {
+  const name = String(manifest && manifest.name || 'Plugin').slice(0, 60);
+  const base = { provider: 'plugin.' + String(manifest && manifest.id || ''), name };
+  const spec = manifest && manifest.needsKey;
+  const hosts = new Set(Array.isArray(manifest && manifest.hosts) ? manifest.hosts : []);
+  if (!spec) throw Object.assign(new Error('This plugin does not use a key.'), { status: 400, code: 'PLUGIN_NO_KEY' });
+  const k = typeof key === 'string' ? key.trim() : '';
+  if (!k || k.length > 400 || /[\s\r\n]/.test(k)) throw Object.assign(new Error('A key is required.'), { status: 400, code: 'KEY_REQUIRED' });
+  if (!manifest.keyTest) return { ...base, state: 'untested', label: 'No key check', httpStatus: null, message: 'This plugin declares no key check. The key is used on its next lookup.', cost: 'None.' };
+  let u;
+  try { u = new URL(manifest.keyTest.url); } catch (_) { u = null; }
+  if (!u || u.protocol !== 'https:' || u.username || u.password || u.port || !hosts.has(u.hostname)) throw Object.assign(new Error('The plugin key check is not on its own hosts.'), { status: 400, code: 'PLUGIN_KEYTEST' });
+  const headers = {};
+  if (spec.in === 'header') headers[spec.name] = k; else u.searchParams.set(spec.name, k);
+  const p = { name };
+  let status = null;
+  try {
+    const res = await requestImpl(u.href, { method: 'GET', headers, timeoutMs, signal, maxRedirects: 0, maxResponseBytes: 64 * 1024, allowHost: (h) => hosts.has(String(h).toLowerCase()), credentialHeaders: spec.in === 'header' ? new Set([spec.name]) : null });
+    status = Number(res && res.status) || null;
+  } catch (_) {
+    return { ...base, state: 'unreachable', label: LABELS.unreachable, httpStatus: null, message: messageFor(p, 'unreachable', null), cost: 'One read-only request to the plugin\'s key check.' };
+  }
+  let state = byStatus(status);
+  if (!LABELS[state]) state = 'unreachable';
+  return { ...base, state, label: LABELS[state], httpStatus: status, message: messageFor(p, state, status), cost: 'One read-only request to the plugin\'s key check.' };
+}
+
+module.exports = { testKey, testPluginKey, PROVIDERS, HOSTS, LABELS, ids: Object.keys(PROVIDERS) };

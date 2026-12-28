@@ -270,6 +270,7 @@
       if (ch.cameBack) notes.push(ch.cameBack + " item" + (ch.cameBack === 1 ? "" : "s") + " came from sources that were unavailable last time, so " + (ch.cameBack === 1 ? "it is" : "they are") + " not counted as new.");
       if (notes.length) body += '<p class="wl-hint">' + esc(notes.join(" ")) + "</p>";
       if (!M.hasNews(ch) && w.lastNews && w.lastNews.at) body += '<p class="wl-hint">Last new finding: ' + esc(stamp(w.lastNews.at)) + ". " + esc(w.lastNews.text) + "</p>";
+      if (window.LatticeLocalAI?.isEnabled?.()) body += '<div class="wl-ai"><div class="lai-actions"><button type="button" class="secondary" data-watch-ai="' + esc(w.id) + '">Summarize what changed</button></div><div class="lai-output" aria-live="polite" data-watch-ai-out="' + esc(w.id) + '"></div></div>';
     } else if (ch && ch.baseline) body += '<p class="wl-change">' + esc(ch.text) + "</p>";
     else body += '<p class="wl-change">Not checked yet. ' + (w.interval === "manual" ? "Choose Check now to run the first check." : "The first check runs shortly while Lattice is open.") + "</p>";
     const run = w.lastRunId ? __lattice_env.runs.find((r) => String(r.id) === w.lastRunId) : null;
@@ -340,6 +341,16 @@
       __lattice_env.updateWatchBadge();
       __lattice_env.render();
     }));
+    // Local AI "what changed" summary for the latest check (frontend/features/local-ai.js).
+    __lattice_env.$$("[data-watch-ai-out]").forEach((out) => {
+      const wl = __lattice_env.readWatchlist(), w = wl.ok ? wl.data.watches.find((x) => x.id === out.dataset.watchAiOut) : null;
+      if (w) window.LatticeLocalAI?.restoreWatch?.(out, w);
+    });
+    __lattice_env.$$("[data-watch-ai]").forEach((b) => b.addEventListener("click", () => {
+      const wl = __lattice_env.readWatchlist(), w = wl.ok ? wl.data.watches.find((x) => x.id === b.dataset.watchAi) : null;
+      const out = __lattice_env.$$("[data-watch-ai-out]").find((o) => o.dataset.watchAiOut === b.dataset.watchAi);
+      if (w && out) window.LatticeLocalAI?.summarizeWatch?.(w, out, b);
+    }));
     __lattice_env.$$("[data-watch-changes]").forEach((b) => b.addEventListener("click", () => {
       const wl = __lattice_env.readWatchlist(), w = wl.ok ? wl.data.watches.find((x) => x.id === b.dataset.watchChanges) : null;
       if (!w) return;
@@ -397,6 +408,8 @@
       // Checks start on load (once this window holds the History lock) and
       // then on a one-minute timer, while Lattice is open.
       __lattice_env.scheduleWatchTick(3000);
+      // The Summarize button follows Settings > Local AI.
+      window.addEventListener("lattice-local-ai-change", () => __lattice_env.renderWatchlistIfOpen());
       setTimeout(() => __lattice_env.updateWatchBadge(), 0);
     };
   });

@@ -1,4 +1,5 @@
 'use strict';
+require('./helpers/isolated-data-dir.cjs')('history');
 const test=require('node:test'),assert=require('node:assert/strict'),net=require('node:net');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 let browser,server,base;

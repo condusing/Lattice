@@ -2,6 +2,18 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [2.0.0] - 2026-12-28
+
+### Added
+
+- **Plugins.** Add a lookup provider as one CommonJS file in the `plugins` folder of your Lattice data folder, with no changes to Lattice. Each plugin declares the hosts it may reach and returns findings in the normal source format. Plugins are off until you turn them on in **Settings > Plugins**, which shows each plugin's hosts, key status and an "unverified third-party code" warning. They run in a sandbox (a worker thread with a `node:vm` context: no `require`, `process`, file system, network or timers). Their only way out is `ctx.fetch`, which reaches only the declared hosts over HTTPS through the normal request layer, so anonymity mode, the kill switch, proxy DNS, timeouts and circuit breakers apply. Output is schema-checked, credential-redacted and forced to candidate where it touches identity, and an edited plugin file turns itself off until you turn it on again. Plugin keys stay in the Lattice key store and never reach plugin code. Two example plugins (Shodan InternetDB, HackerTarget host search) ship off. See `docs/PLUGINS.md`.
+- **Local AI summaries.** **Settings > Local AI** (off by default) connects Ollama or any OpenAI-compatible local server, such as LM Studio. Then use **Summarize with local AI** on a result, **Summarize case** in Cases (with an optional AI section in the case report), and **Summarize what changed** on a Watchlist check. Only loopback and private-network addresses are accepted, and this traffic never goes through Tor or a proxy. The model gets redacted findings with IDs (breach metadata only), must cite them, and its reply is checked: made-up citations are dropped, sentences that state identity or ownership as fact or call an unknown source negative are removed and shown struck through, and the output is labelled "AI-generated from the findings below, may be wrong".
+
+### Fixed
+
+- Browser test suites no longer share the saved-data folder (each gets its own temporary data folder), and four stale assertions were updated to the current, intended behaviour. All 29 browser suites now pass back to back.
+- Desktop installers: the 1.2.1 macOS build never got a GitHub runner, so 1.2.1 has no installers attached; this release builds all three.
+
 ## [1.2.1] - 2026-12-28
 
 ### Fixed
