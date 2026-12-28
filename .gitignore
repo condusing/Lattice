@@ -25,6 +25,12 @@ out/
 
 # Dependencies and editor files
 node_modules/
+desktop/node_modules/
+
+# Desktop app build output (electron-builder)
+desktop/dist/
+
+# Editor files
 .vscode/
 .idea/
 *.swp

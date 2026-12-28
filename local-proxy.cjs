@@ -6,7 +6,8 @@ const { sanitizeIntelbase } = require('./server/breach-redaction.cjs');
  * This file deliberately contains routing only. Source metadata lives in
  * server/catalog/registry.cjs; outbound transport and limits live in
  * server/request.cjs; provider-specific adapters live in server/providers.cjs.
- * The server is loopback-only and never logs identifiers, request bodies, or keys.
+ * The server binds 127.0.0.1 unless LATTICE_HOST opts in to more (server/exposure.cjs:
+ * then every request needs the access token) and never logs identifiers, request bodies, or keys.
  */
 const storage = require('./server/local-storage.cjs');
 const http = require('node:http');
@@ -28,6 +29,7 @@ const { ftcDailyCheck, runExifTool, platformFootprint, nvidiaSummary } = require
 
 const FRONTEND_ASSETS = require('./server/frontend-assets.cjs');
 const security = require('./server/security.cjs');
+const exposure = require('./server/exposure.cjs');
 const { ProviderHealth } = require('./server/provider-health.cjs');
 const execution = require('./server/execution.cjs');
 const { CredentialStore } = require('./server/credential-store.cjs');
@@ -42,10 +44,13 @@ const BUILD = require('./build-version.json');
 const RELEASE_VERSION = BUILD.version;
 const RELEASE_DATE = BUILD.releaseDate;
 const PORT = Number(process.env.PORT || 3000);
+// Bind address and access rules: 127.0.0.1 by default; LATTICE_HOST is an explicit opt-in.
+const EXPOSE = exposure.config(process.env, PORT);
 const appHtml = fs.readFileSync(path.join(__dirname,'lattice.html'), 'utf8');
 // The marker is injected only by the real local proxy. Static fixture servers
 // serve the unmarked document and therefore use browser localStorage.
-const localAppHtml = security.injectToken(appHtml.replace('<head>', '<head><meta name="lattice-local-backend" content="state-json">'), API_TOKEN);
+const servedOrigins = EXPOSE.exposed ? '<meta name="lattice-served-origins" content="' + [...EXPOSE.origins].join(' ').replace(/[^A-Za-z0-9:/.\[\] _-]/g, '') + '">' : '';
+const localAppHtml = security.injectToken(appHtml.replace('<head>', '<head><meta name="lattice-local-backend" content="state-json">' + servedOrigins), API_TOKEN);
 const providerName = security.providerIndex(catalog);
 const CSP = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`;
 const MAX_BODY = 64 * 1024;
@@ -61,16 +66,13 @@ function titleText(text){const m=String(text||'').match(/<title[^>]*>([\s\S]{0,6
 function metaProperty(text,prop){const re=new RegExp("<meta[^>]+(?:property|name)\\s*=\\s*[\"']"+prop+"[\"'][^>]*>","i");const m=String(text||'').match(re);if(!m)return null;const c=m[0].match(/content\s*=\s*["']([^"']*)["']/i);return c?decodeEntities(c[1]).trim().slice(0,400)||null:null;}
 function canonicalLink(text){const m=String(text||'').match(/<link[^>]+rel\s*=\s*["']canonical["'][^>]*>/i);if(!m)return null;const h=m[0].match(/href\s*=\s*["']([^"']*)["']/i);return h?decodeEntities(h[1]).trim().slice(0,400):null;}
 function excerptOf(text){return decodeEntities(String(text||'').replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()).slice(0,500)||null;}
-const allowedOrigins = new Set([`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`]);
+const allowedOrigins = EXPOSE.origins;
 
 function json(res, status, body) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(body)); }
 function fail(status, message, code) { const error = new Error(message); error.status = status; if (code) error.code = code; return error; }
-function assertLoopback(req) {
-  const host = String(req.headers.host || '').toLowerCase();
-  if (![`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(host)) throw fail(403, 'Loopback access required');
-  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) throw fail(403, 'Cross-origin API request denied');
-  if (req.headers['sec-fetch-site'] === 'cross-site') throw fail(403, 'Cross-site API request denied');
-}
+function assertLoopback(req) { exposure.assertHost(req, EXPOSE); }
+// The page, its scripts and styles, and icons: gated by the access session only.
+function isDocument(req, pathname) { return req.method === 'GET' && (pathname === '/' || pathname === '/lattice.html' || pathname === '/index.html' || pathname === '/favicon.ico' || pathname.startsWith('/branding/') || Object.hasOwn(FRONTEND_ASSETS, pathname)); }
 function assertSameOrigin(req) {
   if (!allowedOrigins.has(String(req.headers.origin || ''))) throw fail(403, 'Same-origin request required.');
   const site = String(req.headers['sec-fetch-site'] || '');
@@ -153,7 +155,10 @@ const server = http.createServer(async (req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('X-Frame-Options','DENY'); res.setHeader('Referrer-Policy','no-referrer'); res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   try {
     assertLoopback(req);
-    const pathname = new URL(req.url, `http://127.0.0.1:${PORT}`).pathname;
+    const reqUrl = new URL(req.url, `http://127.0.0.1:${PORT}`), pathname = reqUrl.pathname;
+    const denied = exposure.gate(req, EXPOSE, { pathname, searchParams: reqUrl.searchParams, document: isDocument(req, pathname), apiToken: API_TOKEN, tokenMatches: security.tokenMatches });
+    if (denied) { res.writeHead(denied.status, denied.headers); return res.end(denied.body); }
+    if(req.method==='GET' && pathname==='/health' && EXPOSE.exposed && !exposure.hasSession(req, EXPOSE)) return json(res,200,{service:'lattice-local',releaseVersion:RELEASE_VERSION,version:RELEASE_VERSION,status:'ok'});
     if(req.method==='GET' && pathname==='/health') return json(res,200,{service:'lattice-local',releaseVersion:RELEASE_VERSION,version:RELEASE_VERSION,buildId:BUILD.buildId,status:'ok',launchId:process.env.LATTICE_LAUNCH_ID||null,storageMode:'local-file',legacyAccountArtifact:{present:fs.existsSync(path.join(storage.dataDir,'account.json')),status:'inactive-compatibility-artifact'},implementedSources:catalog.length,urlStatusHosts:probeHosts.length,usernameCatalog:usernameCatalogSummary()});
     if(req.method==='GET' && (pathname==='/'||pathname==='/lattice.html')) { res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':anonymity.shared().enabled()?CSP.replace(" https:;",";"):CSP}); return res.end(localAppHtml); }
     // The app page was index.html before 0.1.1; old bookmarks redirect to it (query kept, the browser keeps the #fragment).
@@ -288,7 +293,8 @@ const server = http.createServer(async (req,res)=>{
   } catch(e) { return json(res,e.status||500,errorBody(e)); }
 });
 server.requestTimeout=45000; server.headersTimeout=50000; server.timeout=0;
-if(require.main===module) server.listen(PORT,'127.0.0.1',()=>{console.log(`Lattice ${RELEASE_VERSION} local backend on http://127.0.0.1:${PORT}/ — catalog ${catalog.length} sources, ${probeHosts.length} URL-status hosts`);
+if(require.main===module) server.listen(PORT,EXPOSE.host,()=>{console.log(EXPOSE.exposed?`Lattice ${RELEASE_VERSION} backend listening on ${EXPOSE.host}:${PORT} — catalog ${catalog.length} sources, ${probeHosts.length} URL-status hosts`:`Lattice ${RELEASE_VERSION} local backend on http://127.0.0.1:${PORT}/ — catalog ${catalog.length} sources, ${probeHosts.length} URL-status hosts`);
+  if(EXPOSE.exposed) console.log(exposure.startupWarning(EXPOSE));
   // Prepare the large username catalogs shortly after start, off the first lookup's path.
   setTimeout(()=>{try{usernameScan.catalogIndex();isAllowedProbeHost('warm.invalid');}catch{}},300).unref();});
-module.exports={server,catalog,probeHosts,usernameCatalog,RELEASE_VERSION};
+module.exports={server,catalog,probeHosts,usernameCatalog,RELEASE_VERSION,EXPOSE};

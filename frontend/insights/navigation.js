@@ -19,6 +19,7 @@
         risk: '<svg viewBox="0 0 24 24" focusable="false"><path d="M12 3 2.5 20h19L12 3Z"></path><path d="M12 9v4.5"></path><path d="M12 17h.01"></path></svg>',
         leads: '<svg viewBox="0 0 24 24" focusable="false"><circle cx="6" cy="12" r="2.5"></circle><path d="M8.5 12h4"></path><path d="M12.5 12 17 6.5"></path><path d="M12.5 12 17 17.5"></path><circle cx="18.5" cy="5.5" r="1.6"></circle><circle cx="18.5" cy="18.5" r="1.6" stroke-dasharray="2 2"></circle></svg>',
         changes: '<svg viewBox="0 0 24 24" focusable="false"><path d="M4 8h13"></path><path d="m14 4.5 3.5 3.5L14 11.5"></path><path d="M20 16H7"></path><path d="m10 12.5-3.5 3.5 3.5 3.5"></path></svg>',
+        watchlist: '<svg viewBox="0 0 24 24" focusable="false"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
         cases: '<svg viewBox="0 0 24 24" focusable="false"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2h8A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-11Z"></path></svg>',
         history: '<svg viewBox="0 0 24 24" focusable="false"><path d="M12 7v5l3.5 2"></path><circle cx="12" cy="12" r="8.5"></circle></svg>',
         health: '<svg viewBox="0 0 24 24" focusable="false"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"></path></svg>'
@@ -26,8 +27,8 @@
       "</span><span>" +
       label +
       '</span><span class="nav-number">' +
-      ({ history: "09", analytics: "10", findings: "11", leads: "12", changes: "13", risk: "14", cases: "15", health: "16" }[view] || "16") +
-      "</span>";
+      ({ history: "09", analytics: "10", findings: "11", leads: "12", changes: "13", risk: "14", cases: "15", health: "16", watchlist: "17" }[view] || "16") +
+      "</span>" + (view === "watchlist" ? '<span class="wl-badge" data-watchlist-badge hidden></span>' : "");
     b.addEventListener("click", () => __lattice_env.setView(view));
     return b;
   };
@@ -49,6 +50,7 @@
         __lattice_env.navButton("Cases", "cases"),
         __lattice_env.navButton("Leads", "leads"),
         __lattice_env.navButton("Changes", "changes"),
+        __lattice_env.navButton("Watchlist", "watchlist"),
         __lattice_env.navButton("Analytics", "analytics"),
         __lattice_env.navButton("Provider health", "health"),
       );
@@ -87,7 +89,9 @@
     const crumb = __lattice_env.$("#crumb-active");
     if (view !== "workbench" && __lattice_env.activeView === "workbench" && crumb) __lattice_env.workbenchCrumb=crumb.textContent;
     if (view === "history") __lattice_env.workbenchCrumb = "History";
-    if (crumb) crumb.textContent = view === "workbench" ? __lattice_env.workbenchCrumb : ({history:"History",analytics:"Analytics",findings:"Findings",leads:"Leads",changes:"Changes",risk:"Risk Intelligence",cases:"Cases",health:"Provider health"}[view] || view);
+    if (crumb) crumb.textContent = view === "workbench" ? __lattice_env.workbenchCrumb : ({history:"History",analytics:"Analytics",findings:"Findings",leads:"Leads",changes:"Changes",watchlist:"Watchlist",risk:"Risk Intelligence",cases:"Cases",health:"Provider health"}[view] || view);
+    // Opening the Watchlist marks its news as read (bindWatchlist).
+    if (view === "watchlist" && __lattice_env.activeView !== "watchlist") __lattice_env.watchOpenPending = true;
     __lattice_env.activeView = view;
     __lattice_env.content.classList.toggle("lattice-dashboard-active", view !== "workbench" && view !== "history");
     if (typeof __lattice_env.dash !== "undefined") __lattice_env.dash.hidden = view === "workbench" || view === "history";

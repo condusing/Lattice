@@ -2,6 +2,35 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [1.2.0] - 2026-12-28
+
+### Added
+
+- **Desktop app for Windows, macOS and Linux.** Lattice no longer needs Node.js installed: the desktop app (Electron) brings its own and runs the same Lattice server on a free `127.0.0.1` port in its own window. Installers: Windows (`.exe`), macOS (`.dmg` for Apple silicon and Intel) and Linux (AppImage and `.deb`), attached to each GitHub Release. One window only (opening it again focuses it), the window's size and position are remembered, external links open in your browser, and quitting stops the server. It uses the same data folder as the ZIP version, so your history, cases and settings carry over. The window is locked down: sandboxed page with context isolation, no Node access, web security on, every permission request denied, and navigation limited to the local server. It makes no lookups of its own, so anonymity mode and the kill switch work as before. The installers are not code-signed; README explains the one-time Windows SmartScreen and macOS Gatekeeper steps.
+- **Docker image** `ghcr.io/condusing/lattice` for `linux/amd64` and `linux/arm64`, plus `docker-compose.yml`. It runs as a non-root user with a health check and keeps data in a `/data` volume. Compose publishes Lattice to `127.0.0.1` only, with notes on exposing it on a LAN, and an optional Tor service (`docker compose --profile tor up -d`) for anonymity mode at `tor:9050`.
+- **`LATTICE_HOST`: an explicit opt-in to listen beyond loopback** (the Docker image uses `0.0.0.0`). When it is set, every request needs the access token, opened once as a link (`/?access=…`) that signs the browser in with an HttpOnly cookie, and every API call also needs the per-session API token. The token comes from `LATTICE_ACCESS_TOKEN` or is generated and printed at start-up, together with a clear warning. `LATTICE_PUBLIC_ORIGIN` adds exact origins to the Host and Origin checks; wildcards are refused.
+- `LATTICE_TOR_HOST` sets the default Tor host for anonymity mode (compose sets it to `tor`).
+
+### Changed
+
+- The page now sends its API token with every request to its own server (never to other sites).
+- Without `LATTICE_HOST` nothing changes: the server binds `127.0.0.1` only, as before.
+
+### Tests
+
+- New offline suites for the desktop app's security settings, free-port and single-instance logic (`tests/lattice-desktop-unit.cjs`) and for the Dockerfile, compose file, bind default, access-token and origin rules (`tests/lattice-docker.cjs`). `tests/lattice-desktop.cjs` launches the desktop app under Xvfb and checks the window, `/health`, a mocked lookup, runtime security settings, link handling, single instance and shutdown.
+
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- **Watchlist.** Choose **Watch** on a lookup result, or add a subject in the new **Watchlist** view, and Lattice re-checks it daily, weekly or when you choose **Check now**. Checks run while Lattice is open, one at a time, through the normal lookup pipeline, so your Search settings, anonymity and the kill switch apply, and each check is saved to History (so **Changes** can compare it too). Each watch shows when it was last checked and **What's new since last check**: new breaches (metadata only), new accounts or profiles, and new identifiers. Items that disappear are listed as "no longer returned by sources", never as deleted. A source that was unavailable stays unknown and never causes a change, and candidates stay labelled as candidates. A count on the Watchlist menu item and an in-app notice tell you when a check finds something new; there are no system or email notifications. Export and import the watchlist as a JSON file.
+- **Case reports.** In **Cases**, **Export case report** saves a whole case as one self-contained HTML file: a cover, a summary with findings by class (observed, provider-reported, inferred, candidate), one section per subject with sources, class labels, times and source links, breach metadata only, the case graph's links, the disclaimer, and an appendix of the sources checked with their status. **Print / Save as PDF** opens it ready to print. The report loads nothing from the internet and reads well on a phone.
+
+### Changed
+
+- History runs now also record which sources were checked with their status, and breach metadata when finding details are saved, so watch checks and case reports can tell unknown from empty.
+
 ## [1.0.1] - 2026-12-26
 
 ### Security

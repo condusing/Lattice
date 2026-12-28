@@ -1,0 +1,23 @@
+# Keep the image to what the server needs.
+.git
+.github
+**/node_modules
+desktop
+tests
+docs
+screenshots
+out
+*.zip
+*.log
+.env
+.env.*
+.lattice-holehe
+vendor/holehe
+install-holehe.sh
+install-holehe.bat
+start.sh
+start.bat
+Dockerfile
+.dockerignore
+docker-compose.yml
+SHA256SUMS.txt

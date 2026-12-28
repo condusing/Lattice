@@ -1,10 +1,10 @@
 # Lattice
 
-Version 1.0.1 · Apache-2.0 OR GPL-3.0-only
+Version 1.2.0 · Apache-2.0 OR GPL-3.0-only
 
 ![Lattice demo: a lookup, its entity graph, Add to case, and the case workspace graph](docs/demo.gif)
 
-Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `1.0.1`; exported results carry `appVersion: 1.0.1`.
+Lattice is a local research workbench for public-source lookups. It runs on your own machine through a loopback server, shows every source response with its status and limits, organizes what it finds as a typed entity graph, and keeps cases as persistent investigations with evidence-backed links. `build-version.json` identifies this build as version `1.2.0`; exported results carry `appVersion: 1.2.0`.
 
 | Light | Dark | Case graph |
 |---|---|---|
@@ -12,9 +12,59 @@ Lattice is a local research workbench for public-source lookups. It runs on your
 
 The demo and screenshots use made-up example identifiers only (example.com addresses, documentation IP ranges, +1 555 numbers).
 
-## Quick start
+## Install
 
-Lattice needs **Node.js 20 or newer** (nodejs.org) and nothing else: no npm install and no build step. Python 3.11.5+ is optional, for the Holehe email checks. Extract the entire ZIP (or clone the repository) to a folder you control, then:
+There are three ways to run Lattice. They all run the same local server and use the same data folder, so you can switch between them and keep your history, cases and settings.
+
+| | Needs | Best for |
+|---|---|---|
+| **Desktop app** | nothing | most people on Windows, macOS and Linux |
+| **Docker** | Docker | servers, NAS boxes, keeping Lattice in a container |
+| **ZIP** | Node.js 20+ | running from source, development, Holehe |
+
+### Desktop app (Windows, macOS, Linux)
+
+Download the installer for your system from the [latest GitHub Release](https://github.com/condusing/Lattice/releases/latest). The app includes its own copy of Node (Electron), so nothing else is needed. It starts the Lattice server on a free `127.0.0.1` port, opens it in its own window, and stops the server when you quit.
+
+**Windows**: run `Lattice-Setup-<version>-x64.exe`. The installer is not code-signed, so Windows SmartScreen may say it "protected your PC": choose **More info**, then **Run anyway**.
+
+**macOS**: open `Lattice-<version>-arm64.dmg` (Apple silicon) or `Lattice-<version>-x64.dmg` (Intel) and drag Lattice to Applications. The app is not signed or notarized, so Gatekeeper blocks a plain double-click the first time. In Finder, **right-click (or Control-click) Lattice > Open**, then **Open** in the dialog; macOS remembers the choice. On recent macOS versions, if there is no Open button, go to **System Settings > Privacy & Security**, find the note about Lattice, and choose **Open Anyway**. Do this only for a download from the official release page.
+
+**Linux**: either the AppImage (`chmod +x Lattice-<version>-x86_64.AppImage`, then run it; some distributions need `libfuse2`) or the Debian/Ubuntu package (`sudo apt install ./Lattice-<version>-amd64.deb`, then start **Lattice** from your app menu).
+
+The desktop app:
+
+- keeps one window: opening it again brings the existing window forward, and the window's size and position are remembered;
+- uses the same data folder as the ZIP version (below), so existing data carries over; `LATTICE_DATA_DIR` still works;
+- opens external links in your normal browser; the window itself only ever shows the local Lattice page;
+- runs the page sandboxed with context isolation, no Node access, web security on, every permission request (camera, microphone, location, notifications and so on) denied, and navigation locked to the local server;
+- makes no lookups of its own: every lookup goes through the Lattice server, so anonymity mode and the kill switch work exactly as in the browser;
+- does not include Holehe. Point `LATTICE_HOLEHE_PYTHON` at a Python that has Holehe installed, or use the ZIP version for it.
+
+### Docker
+
+The image is published to GitHub Container Registry for `linux/amd64` and `linux/arm64`. With the `docker-compose.yml` from the repository (or the ZIP):
+
+    docker compose up -d
+    docker compose logs lattice
+
+The log prints an access link such as `http://127.0.0.1:3000/?access=…`. Open it once; it signs this browser in with a cookie and takes you to the app. Without compose:
+
+    docker run -d --init --name lattice -p 127.0.0.1:3000:3000 -v lattice-data:/data ghcr.io/condusing/lattice:latest
+
+How the container is set up:
+
+- It runs as the unprivileged `node` user, keeps all data in the `/data` volume (`LATTICE_DATA_DIR`), and has a health check on `/health`. Remembered API keys use the encrypted-file store in `/data`, since a container has no system key store.
+- Inside the container the server listens on all interfaces (`LATTICE_HOST=0.0.0.0`); compose and the command above publish it to `127.0.0.1` only, so only this computer can reach it.
+- Because it listens beyond loopback, **every request needs the access token**, and every API call also needs the per-session API token that only the page served to a signed-in browser carries. Without `LATTICE_ACCESS_TOKEN` the server makes a new random token at each start and prints the link; set `LATTICE_ACCESS_TOKEN` (24+ letters, digits, `-` or `_`, for example in a `.env` file next to `docker-compose.yml`) to keep the same link.
+- The Host and Origin checks accept `http://127.0.0.1:3000`, `http://localhost:3000` and the exact origins you list in `LATTICE_PUBLIC_ORIGIN` (comma-separated, no wildcards). If you publish on another port or address, add it there.
+- **Using it from your LAN**: change the port line to `"3000:3000"` (or `"192.168.1.20:3000:3000"`) and set `LATTICE_PUBLIC_ORIGIN=http://192.168.1.20:3000`. Anyone who can reach the port can try to use the app; the access token is what stops them, and with it they can run lookups with your API keys and read your history. Traffic is plain HTTP, so put it behind HTTPS (a reverse proxy) if it crosses a network you do not trust; with an `https://` origin in `LATTICE_PUBLIC_ORIGIN` the cookie is marked Secure.
+- **Tor**: `docker compose --profile tor up -d` also starts a Tor service (built locally from Debian's `tor` package, no published port). In **Settings > Privacy > Anonymity** choose Tor; its address is `tor:9050` (`socks5://tor:9050`), which is the default in the container (`LATTICE_TOR_HOST=tor`). Without the profile, turning on Tor mode finds no proxy and the kill switch blocks lookups.
+- Holehe is not included in the image.
+
+### ZIP (Node.js)
+
+The ZIP needs **Node.js 20 or newer** (nodejs.org) and nothing else: no npm install and no build step. Python 3.11.5+ is optional, for the Holehe email checks. Extract the entire ZIP (or clone the repository) to a folder you control, then:
 
 **Windows**
 
@@ -111,7 +161,12 @@ Open **Insights → Cases**, create a case and add saved runs. Each case opens a
 - **Graph exploration.** Shortest path, multi-hop neighbourhood, shared neighbours, connected components, degree and betweenness centrality (sampled above 600 entities, and labelled as sampled) and deterministic relationship clusters. Heavy analysis runs in a Web Worker when the browser allows it. The workspace graph draws the 400 most connected entities; the rest stay in the Entities tab and in exports.
 - **Correlation rules.** Correlation rules add observed syntax facts (an address belongs to its mail domain, a URL to its host), inferred links (Gmail addresses that differ only by dots or +tags, domains resolving to the same IP), candidate links (a handle that matches an email local part) and recurring identifiers and wallets across investigations. Rules can be enabled, disabled or made more cautious through `LatticeCorrelation.rules.config()`; there is no settings screen for them yet. Duplicate candidates are suggested, never merged automatically; a merge you approve keeps both entities' provenance.
 - **Compare.** Cross-case analysis lists shared entities, shared runs, common domains and infrastructure, and overlapping links as *shared evidence*, separately from inferred associations and structural clusters. Common mail and hosting domains are ignored as overlaps.
+- **Case reports.** *Export case report* saves the whole case (every linked run and subject, plus the case graph's links) as one self-contained HTML file with a summary by finding class, per-subject findings with sources and links, breach metadata only, and the sources checked. *Print / Save as PDF* opens it ready to print. It loads nothing from the internet.
 - **Dossiers.** Export an investigation as JSON, HTML or print-to-PDF: metadata, executive summary, entities, relationship graph, evidence references with digests, timeline, source attribution, confidence factors, annotations and known limitations. Exports are passed through secret redaction and never contain API keys.
+
+## Watchlist
+
+Choose **Watch** on a result, or add a subject in **Watchlist**, to have Lattice re-check an email, username, domain or IP, phone number or wallet daily, weekly or on demand. Checks run while Lattice is open, one at a time, through the normal lookup pipeline (Search settings, anonymity and the kill switch apply), and each check is saved to History. Each watch shows what is new since the last check: breaches (metadata only), accounts or profiles, and identifiers. Items a source stops returning are shown as "no longer returned by sources"; an unavailable source is unknown and never counts as a change; candidates stay candidates. New findings raise a count on the Watchlist menu item and an in-app notice; there are no system or email notifications. Watches are stored under `lattice.watchlist.v1` and can be exported and imported as JSON.
 
 ## Provider health and reliability
 
@@ -141,7 +196,7 @@ Lattice is built for authorized research: checking your own exposure, investigat
 ## Privacy and safety
 
 - Starting a lookup sends identifiers to the providers listed for that module. The large catalogs send usernames to many third-party sites, including niche and adult sites. Username results come from a quick tier of the highest-signal sites first; a deep scan of the full catalog (about 26,600 sites) continues in the background until it finishes or you stop it. Email lookups with Holehe can take several minutes.
-- The server binds to loopback, applies loopback, Origin and Fetch-Metadata checks, keeps credentials out of logs, and enforces allowlisting, public-address validation, same-origin-only redirects, TLS hostname verification, response limits, timeouts and concurrency limits.
+- The server binds to loopback (unless you opt in with `LATTICE_HOST`, as the Docker image does; then every request needs the access token), applies Host, Origin and Fetch-Metadata checks, keeps credentials out of logs, and enforces allowlisting, public-address validation, same-origin-only redirects, TLS hostname verification, response limits, timeouts and concurrency limits.
 - History, pins, cases and investigations live in `state.json` under `%LOCALAPPDATA%\Lattice` (Windows) or `~/.local/share/Lattice` (macOS, Linux). Pins can contain raw GPS even if History excludes coordinates; use Unpin all. Free-text coordinate redaction is best-effort.
 - A provider match is a lead, not identity or ownership proof. Unavailable, blocked, rate-limited and unsupported checks are never treated as negative results. Risk Intelligence is an unvalidated review-priority heuristic.
 - AI summaries use a review-then-send flow with a bounded payload; coordinates are excluded by default.
@@ -153,13 +208,15 @@ From the extracted folder, with Node.js 20+:
 
     node --test tests/lattice-core.cjs tests/lattice-regression.cjs tests/lattice-backend.cjs tests/lattice-route-e2e.cjs tests/lattice-modular-boundaries.cjs tests/lattice-audit-security.cjs tests/lattice-security.cjs tests/lattice-breach-redaction.cjs tests/lattice-catalog.cjs tests/lattice-providers.cjs tests/lattice-provider-adapters.cjs tests/lattice-integrations.cjs tests/lattice-footprint-route.cjs tests/lattice-local-storage-concurrency.cjs tests/holehe-full-node.cjs tests/lattice-correlation.cjs tests/lattice-investigations.cjs tests/lattice-reliability.cjs tests/lattice-security-boundaries.cjs tests/lattice-modules-email-username.cjs tests/lattice-modules-phone-ip.cjs tests/lattice-modules-crypto-text-image-deep.cjs tests/lattice-graph-reliability.cjs tests/lattice-launch.cjs tests/lattice-legal.cjs tests/lattice-desktop-fixes.cjs
 
-These offline suites need no browser and use only synthetic data. The remaining suites drive Chromium through Playwright, which is not bundled; see `tests/README.md`. Every browser suite passes when run one at a time; `tests/lattice-workspace-ui.cjs` covers the investigation workflow in Chromium. GitHub Actions runs the offline suites on every push and pull request (`.github/workflows/test.yml`). `tests/lattice-launch.cjs` starts the real server through `start.sh` and `node launch.cjs`.
+These offline suites need no browser and use only synthetic data. The remaining suites drive Chromium through Playwright, which is not bundled; see `tests/README.md`. Every browser suite passes when run one at a time; `tests/lattice-workspace-ui.cjs` covers the investigation workflow in Chromium. GitHub Actions runs the offline suites on every push and pull request (`.github/workflows/test.yml`). `tests/lattice-launch.cjs` starts the real server through `start.sh` and `node launch.cjs`. `tests/lattice-desktop-unit.cjs` and `tests/lattice-docker.cjs` check the desktop app's security settings and the Docker binding and token rules offline; `tests/lattice-desktop.cjs` launches the desktop app under Xvfb when Electron is installed (`cd desktop && npm ci`) and skips otherwise.
 
 This release was built and tested on Linux (including `start.sh` and `install-holehe.sh`). It was not tested on a Windows or macOS machine or against live providers. Before relying on it, run the offline suites above on Windows, including `tests/lattice-local-storage-concurrency.cjs`, which has a Windows-only branch.
 
 ## Source layout
 
 - `start.bat` / `start.sh`, `install-holehe.bat` / `install-holehe.sh`, `launch.cjs` — launchers for Windows and macOS/Linux and the cross-platform Node launcher they call.
+- `desktop/` — the Electron desktop app (`main.cjs`, `preload.cjs`, `lib.cjs`, electron-builder config in `package.json`). `cd desktop && npm ci && npm start` runs it from source; `npm run dist` builds installers into `desktop/dist/`. `.github/workflows/desktop.yml` builds the installers for each release.
+- `Dockerfile`, `.dockerignore`, `docker-compose.yml` — the container image and compose file; `.github/workflows/docker.yml` publishes `ghcr.io/condusing/lattice`. `server/exposure.cjs` holds the bind address, access-token and Host/Origin rules.
 - `docs/` — README demo GIF and screenshots (example data only).
 - `lattice.html` — entry markup and ordered classic asset references (no build step).
 - `frontend/` — styles, lookup modules (`modules/`), engine, workbench, Insights, features, providers, catalog, entity graph (`graph/entity-graph.js`) and browser vendor libraries.

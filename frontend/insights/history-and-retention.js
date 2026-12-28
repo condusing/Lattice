@@ -227,6 +227,8 @@
       ...(base || {}),
       findingDetailsSaved: p.saveDetails ? (base?.findingDetailsSaved === true ? true : base?.findingDetailsSaved === false ? false : null) : false,
       findings: __lattice_env.redactFindings(base?.findings, p),
+      // Breach names are finding details: kept only when details are saved.
+      ...(Array.isArray(base?.breaches) ? { breaches: p.saveDetails ? base.breaches : [] } : {}),
     };
   };
 

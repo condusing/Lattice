@@ -51,6 +51,92 @@
       if (bar) bar.hidden = true;
     };
 
+    // The engine options a lookup runs with: Settings > Search, the module's
+    // own switches and the local-backend capabilities. Shared by the lookup
+    // form and Watchlist checks so both use one pipeline and the same rules.
+    __lattice_env.lookupOptions = function lookupOptions(selected, signal, searchOptions, online, localOnly) {
+      searchOptions = searchOptions || {};
+      online = online !== false;
+      localOnly = localOnly === true;
+      return {
+        ...searchOptions,
+        signal: signal,
+        getKey: async (id) => __lattice_env.keys[id] || "",
+        useFootprint: online && __lattice_env.isLocal && __lattice_env.$("opt-keyed")?.checked === true,
+        usernameCatalog: online && __lattice_env.isLocal && selected === "username",
+        deepRounds: Number(__lattice_env.$("deep-rounds")?.value || 2),
+        deepBudget: Number(__lattice_env.$("deep-budget")?.value || 150),
+        deepWebSearch: __lattice_env.$("deep-web-search")?.value !== "off",
+        deepConcurrency: Number(__lattice_env.$("deep-concurrency")?.value || 3),
+        deepPivotHop: __lattice_env.$("deep-pivot-hop")?.value === "on",
+        deepPivotHopCap: searchOptions.deepPivotHopCap || 6,
+        deepCatalog: false,
+        deepSweep: selected === "deep" ? (__lattice_env.$("deep-catalogs")?.value || "off") : "off",
+        deepExcluded: [...__lattice_env.deepExcluded],
+        subdomainScan: __lattice_env.$("opt-subdomain")?.checked || false,
+        useWmn: online && __lattice_env.isLocal && selected === "username",
+        useMaigret: online && __lattice_env.isLocal && selected === "username",
+        useSherlock: online && __lattice_env.isLocal && selected === "username",
+        useHolehe: online && __lattice_env.isLocal && selected === "email",
+        usernameVariants: online && __lattice_env.isLocal && selected === "username" && __lattice_env.$("opt-username-variants")?.checked === true,
+        useKeyed: online && __lattice_env.isLocal && __lattice_env.$("opt-keyed")?.checked === true,
+        useBreachChecks: online,
+        automaticBreachMode: true,
+        localOnly,
+        useExiftool: online && (__lattice_env.$("opt-exiftool")?.checked || false),
+        checkCommons: online && (__lattice_env.$("opt-commons")?.checked || false),
+        checkHashlookup: online && (__lattice_env.$("opt-hashlookup")?.checked || false),
+        reverseGeocode: online && (__lattice_env.$("opt-geocode")?.checked || false),
+      };
+    };
+
+    // A Watchlist check: one lookup through the same engine and options as
+    // the form, without touching the form, the results on screen or the
+    // deep-scan bar. Waits for a username deep scan to finish so the check
+    // compares complete results. Refuses while a lookup from the form runs;
+    // a lookup started from the form cancels it (unfinished checks stay
+    // unknown and the watch is retried later).
+    __lattice_env.runBackground = async function runBackground(module, query) {
+      if (__lattice_env.controller || __lattice_env.backgroundRun) return { ok: false, reason: "busy" };
+      const controller = new AbortController();
+      let settle;
+      const job = { controller, settled: new Promise((r) => { settle = r; }) };
+      __lattice_env.backgroundRun = job;
+      try {
+        const searchPrefs = __lattice_env.searchPrefs ? __lattice_env.searchPrefs() : null;
+        const SP = window.LatticeSearchPrefs;
+        const searchOptions = searchPrefs && SP ? SP.toEngineOptions(searchPrefs) : {};
+        let deepDone = null;
+        const deepFinished = new Promise((r) => { deepDone = r; });
+        const result = await LatticeEngine.run(module, query, {
+          ...__lattice_env.lookupOptions(module, controller.signal, searchOptions, true, false),
+          onDeepDone: (next) => deepDone(next),
+        });
+        let final = result;
+        if (result.deepScan && !controller.signal.aborted) {
+          const stop = () => { try { result.deepScan.stop(); } catch (_) {} };
+          controller.signal.addEventListener("abort", stop, { once: true });
+          // A deep scan that has not ended after 15 minutes is stopped; the
+          // sites it did not reach stay unknown.
+          const cap = setTimeout(stop, 15 * 60 * 1000);
+          try { final = await deepFinished; } finally { clearTimeout(cap); }
+        }
+        if (controller.signal.aborted) return { ok: false, reason: "cancelled", result: final };
+        return { ok: true, result: final };
+      } catch (e) {
+        return { ok: false, reason: "error", error: String(e?.message || e) };
+      } finally {
+        if (__lattice_env.backgroundRun === job) __lattice_env.backgroundRun = null;
+        settle();
+      }
+    };
+    __lattice_env.cancelBackground = function cancelBackground() {
+      const job = __lattice_env.backgroundRun;
+      if (!job) return Promise.resolve();
+      job.controller.abort();
+      return job.settled;
+    };
+
     return function initializeSection() {
 
   __lattice_env.$("scan-form").onsubmit = async (e) => {
@@ -62,8 +148,11 @@
       try { await __lattice_env.runSettled; } catch (_) {}
       if (__lattice_env.controller) return;
     }
-    // A new search also stops a deep scan still running from the last one.
+    // A new search also stops a deep scan still running from the last one,
+    // and a Watchlist check still running (it is retried later).
     __lattice_env.stopDeepScan();
+    if (__lattice_env.backgroundRun) { try { await __lattice_env.cancelBackground(); } catch (_) {} }
+    if (__lattice_env.controller) return;
     let settle;
     __lattice_env.runSettled = new Promise((r) => { settle = r; });
     const val =
@@ -127,34 +216,7 @@
     const searchOptions = searchPrefs && SP ? SP.toEngineOptions(searchPrefs) : {};
     try {
       const result = await LatticeEngine.run(__lattice_env.selected, val, {
-        ...searchOptions,
-        signal: __lattice_env.controller.signal,
-        getKey: async (id) => __lattice_env.keys[id] || "",
-        useFootprint: online && __lattice_env.isLocal && __lattice_env.$("opt-keyed")?.checked === true,
-        usernameCatalog: online && __lattice_env.isLocal && __lattice_env.selected === "username",
-        deepRounds: Number(__lattice_env.$("deep-rounds")?.value || 2),
-        deepBudget: Number(__lattice_env.$("deep-budget")?.value || 150),
-        deepWebSearch: __lattice_env.$("deep-web-search")?.value !== "off",
-        deepConcurrency: Number(__lattice_env.$("deep-concurrency")?.value || 3),
-        deepPivotHop: __lattice_env.$("deep-pivot-hop")?.value === "on",
-        deepPivotHopCap: searchOptions.deepPivotHopCap || 6,
-        deepCatalog: false,
-        deepSweep: __lattice_env.selected === "deep" ? (__lattice_env.$("deep-catalogs")?.value || "off") : "off",
-        deepExcluded: [...__lattice_env.deepExcluded],
-        subdomainScan: __lattice_env.$("opt-subdomain")?.checked || false,
-        useWmn: online && __lattice_env.isLocal && __lattice_env.selected === "username",
-        useMaigret: online && __lattice_env.isLocal && __lattice_env.selected === "username",
-        useSherlock: online && __lattice_env.isLocal && __lattice_env.selected === "username",
-        useHolehe: online && __lattice_env.isLocal && __lattice_env.selected === "email",
-        usernameVariants: online && __lattice_env.isLocal && __lattice_env.selected === "username" && __lattice_env.$("opt-username-variants")?.checked === true,
-        useKeyed: online && __lattice_env.isLocal && __lattice_env.$("opt-keyed")?.checked === true,
-        useBreachChecks: online,
-        automaticBreachMode: true,
-        localOnly,
-        useExiftool: online && (__lattice_env.$("opt-exiftool")?.checked || false),
-        checkCommons: online && (__lattice_env.$("opt-commons")?.checked || false),
-        checkHashlookup: online && (__lattice_env.$("opt-hashlookup")?.checked || false),
-        reverseGeocode: online && (__lattice_env.$("opt-geocode")?.checked || false),
+        ...__lattice_env.lookupOptions(__lattice_env.selected, __lattice_env.controller.signal, searchOptions, online, localOnly),
         onLive: live ? (ev) => live.event(ev) : undefined,
         onDeep: (ev) => { if (__lattice_env.deepScan?.owner === runToken) __lattice_env.deepScanEvent(ev); },
         onDeepDone: (next) => {

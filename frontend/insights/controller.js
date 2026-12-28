@@ -16,6 +16,8 @@
             ? __lattice_env.changesView()
           : __lattice_env.activeView === "cases"
             ? __lattice_env.casesView()
+          : __lattice_env.activeView === "watchlist"
+            ? __lattice_env.watchlistView()
           : __lattice_env.activeView === "health"
             ? __lattice_env.healthView()
             : __lattice_env.risk() + __lattice_env.prefPanel();
@@ -31,7 +33,7 @@
     );
     const runPicker = __lattice_env.$("#insights-run-select");
     if (runPicker) runPicker.addEventListener("change", () => __lattice_env.selectSavedRun(runPicker.value));
-    __lattice_env.dash.onclick = e => { const button = e.target.closest('[data-select-run]'); if (button && __lattice_env.dash.contains(button)) __lattice_env.selectSavedRun(button.dataset.selectRun, ["cases", "leads", "changes"].includes(__lattice_env.activeView) ? "findings" : undefined); };
+    __lattice_env.dash.onclick = e => { const button = e.target.closest('[data-select-run]'); if (button && __lattice_env.dash.contains(button)) __lattice_env.selectSavedRun(button.dataset.selectRun, ["cases", "leads", "changes", "watchlist"].includes(__lattice_env.activeView) ? "findings" : undefined); };
     __lattice_env.$$('[data-activity-label]').forEach(mark=>{const show=()=>{const out=__lattice_env.$('[data-activity-detail]');if(out)out.textContent=mark.dataset.activityLabel;__lattice_env.$$('[data-activity-label]').forEach(x=>x.classList.toggle('is-selected',x===mark));const start=Number(mark.dataset.activityDay), end=new Date(start);end.setDate(end.getDate()+1);const panel=__lattice_env.$('[data-analytics-runs]');if(panel)panel.innerHTML=__lattice_env.analyticsRunList(__lattice_env.runs.filter(r=>Number(r.at)>=start&&Number(r.at)<end.getTime()),mark.dataset.activityLabel);};mark.addEventListener('click',show);mark.addEventListener('focus',show);mark.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}});});
     __lattice_env.$$('[data-module-chart]').forEach(mark=>mark.addEventListener('click',()=>{const out=__lattice_env.$('[data-module-chart-detail]');if(out)out.textContent=mark.dataset.moduleChart+' in local history.';const panel=__lattice_env.$('[data-analytics-runs]');if(panel)panel.innerHTML=__lattice_env.analyticsRunList(__lattice_env.runs.filter(r=>r.module===mark.dataset.moduleId),mark.dataset.moduleChart);}));
     const clear = __lattice_env.$("[data-history-clear]");
@@ -88,21 +90,48 @@
     if (__lattice_env.activeView === "health") __lattice_env.bindHealth();
     if (__lattice_env.activeView === "leads") __lattice_env.bindLeads();
     if (__lattice_env.activeView === "changes") __lattice_env.bindChanges();
+    if (__lattice_env.activeView === "watchlist") __lattice_env.bindWatchlist();
     if (__lattice_env.activeView === "analytics") __lattice_env.mountAnalyticsGraph?.();
     if (__lattice_env.activeView === "findings") __lattice_env.mountFindingsGraph?.();
   };
 
-  __lattice_env.setViewedResult = function setViewedResult(raw) {
-    __lattice_env.viewOnlyResult = true;
+  // Breach metadata a result carries: name, dates, data categories and the
+  // providers that reported it. Never credential contents.
+  __lattice_env.breachMetadata = function breachMetadata(raw) {
+    const out = [];
+    (Array.isArray(raw?.data?.breachRecords) ? raw.data.breachRecords : []).slice(0, 200).forEach((g) => {
+      const name = typeof g?.breachName === "string" ? g.breachName.trim().slice(0, 200) : "";
+      if (!name) return;
+      const reports = Array.isArray(g.reports) ? g.reports : [];
+      const pick = (k) => reports.map((x) => (typeof x?.[k] === "string" ? x[k].slice(0, 40) : "")).filter(Boolean).sort()[0] || null;
+      const categories = [...new Set(reports.flatMap((x) => (Array.isArray(x?.exposedDataCategories) ? x.exposedDataCategories : [])).filter((x) => typeof x === "string").map((x) => x.slice(0, 100)))].slice(0, 30);
+      const sources = (raw.data.sources || []).filter((s) => (s?.data?.records || []).some((x) => x && String(x.breachName || "").toLowerCase() === name.toLowerCase())).map((s) => String(s.name || "").slice(0, 160)).filter(Boolean);
+      out.push({ name, date: pick("breachDate"), added: pick("addedDate"), categories, providers: [...new Set(reports.map((x) => String(x?.provider || "").slice(0, 120)).filter(Boolean))].slice(0, 10), sources: [...new Set(sources)].slice(0, 10) });
+    });
+    return out;
+  };
+
+  // The History summary of a completed result, without changing the view.
+  __lattice_env.runFromRaw = function runFromRaw(raw) {
     if (!raw || typeof raw !== "object") return null;
     const resultId = String(raw.id || "");
     const sources = raw.data?.sources || [];
     const count = code => sources.filter(x => window.LatticeSourceGroup(x) === code).length;
     const findings = __lattice_env.buildFindings(raw), score = __lattice_env.scoreRaw(raw);
-    const r = { id:resultId, at:Date.parse(raw.completedAt) || Date.now(),
+    return { id:resultId, at:Date.parse(raw.completedAt) || Date.now(),
       module:raw.source || "username", query:raw.query || __lattice_env.modulesById[raw.source]?.label || "Lookup",
       status:String(raw.status || "unknown").toUpperCase(), data:count("data"), empty:count("empty"),
-      unavailable:count("unavailable"), notChecked:count("not_checked"), coverage:findings.coverage, findingDetailsSaved:true, findings, score };
+      unavailable:count("unavailable"), notChecked:count("not_checked"), coverage:findings.coverage, findingDetailsSaved:true, findings, score,
+      // Which sources were checked and how each answered (names and status
+      // groups only), and breach metadata, for Watchlist and case reports.
+      sourceStatus: sources.slice(0, 600).filter((x) => x && x.name).map((x) => ({ name: String(x.name).slice(0, 160), group: window.LatticeSourceGroup(x) })),
+      breaches: __lattice_env.breachMetadata(raw) };
+  };
+
+  __lattice_env.setViewedResult = function setViewedResult(raw) {
+    __lattice_env.viewOnlyResult = true;
+    if (!raw || typeof raw !== "object") return null;
+    const r = __lattice_env.runFromRaw(raw);
     __lattice_env.currentRawResult = raw;
     __lattice_env.currentRun = r;
     if (__lattice_env.activeView !== "workbench") __lattice_env.render();
@@ -134,6 +163,25 @@
     if (settings.saveHistory && !skipModule && __lattice_env.canChangeHistory()) { __lattice_env.runs.push(__lattice_env.sanitizeRun(r, settings)); __lattice_env.save(); }
     if (__lattice_env.activeView !== "workbench") __lattice_env.render();
   };
+  // A Watchlist check: saved to History like any lookup, but the result on
+  // screen and the selected run stay as they were. Returns the saved run (or
+  // the unsaved summary when History saving is off).
+  __lattice_env.recordBackground = function recordBackground(raw) {
+    if (!raw || typeof raw !== "object" || !raw.id) return null;
+    const resultId = String(raw.id);
+    const existing = __lattice_env.runs.find(x => String(x.id) === resultId);
+    if (existing) return { run: existing, saved: true };
+    const r = __lattice_env.runFromRaw(raw), settings = __lattice_env.prefs();
+    let skipModule = false;
+    try { const SP = window.LatticeSearchPrefs; skipModule = !!SP && !SP.shouldSaveHistory(SP.load(window.LatticeStore || window.localStorage), raw.source); } catch (_) {}
+    if (settings.saveHistory && !skipModule && __lattice_env.canChangeHistory()) {
+      const clean = __lattice_env.sanitizeRun(r, settings);
+      __lattice_env.runs.push(clean);
+      if (__lattice_env.save()) return { run: __lattice_env.runs.find(x => String(x.id) === resultId) || clean, saved: true };
+    }
+    return { run: r, saved: false };
+  };
+
   // A lookup whose username deep scan finished after it was recorded:
   // replace its saved run, and its view when it is the one on screen.
   __lattice_env.updateCompleted = function updateCompleted(raw) {
@@ -176,6 +224,7 @@
     getRuns: () => __lattice_env.runs.slice(),
     setView: __lattice_env.setView,
     getHistoryAccess: () => __lattice_env.historyLockState,
+    getCases: () => { const rows = __lattice_env.readCases(); return rows ? rows.map(c => ({ ...c, runIds: c.runIds.slice() })) : null; },
   };
 
   __lattice_env.acquireHistoryLock();

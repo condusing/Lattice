@@ -38,9 +38,18 @@ const GENERIC_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/201001
 const EXIT_CHECK = Object.freeze({ host: 'check.torproject.org', path: '/api/ip' });
 const HOST_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;
 
+// Default Tor host. 127.0.0.1 unless LATTICE_TOR_HOST names another host,
+// such as the "tor" service in docker-compose.yml (socks5://tor:9050). An
+// invalid value falls back to 127.0.0.1. Users could already enter any proxy
+// host in Settings; this only changes the default and where Find Tor looks.
+function torHostFrom(env = process.env) {
+  const h = String(env.LATTICE_TOR_HOST || '').trim().replace(/^\[|\]$/g, '');
+  return h && h.length <= 253 && (net.isIP(h) || HOST_RE.test(h)) ? h : '127.0.0.1';
+}
+
 function blocked(message) { return Object.assign(new Error(message), { status: 503, code: 'ANONYMITY_BLOCKED' }); }
 
-function clean(input = {}, prev = DEFAULTS) {
+function clean(input = {}, prev = DEFAULTS, torHost = '127.0.0.1') {
   const out = { ...prev };
   if ('enabled' in input) out.enabled = input.enabled === true;
   if ('killSwitch' in input) out.killSwitch = input.killSwitch !== false;
@@ -56,7 +65,7 @@ function clean(input = {}, prev = DEFAULTS) {
     if (!Number.isInteger(p) || p < 1 || p > 65535) throw Object.assign(new Error('Enter a port from 1 to 65535.'), { status: 400 });
     out.port = p;
   }
-  if (out.mode === 'tor' && !('host' in input) && prev.mode !== 'tor') out.host = '127.0.0.1';
+  if (out.mode === 'tor' && !('host' in input) && prev.mode !== 'tor') out.host = torHost;
   return out;
 }
 
@@ -143,10 +152,11 @@ async function httpConnect(socket, host, port, auth) {
 
 function siteOf(host) { const p = String(host || '').toLowerCase().split('.'); return p.slice(-2).join('.'); }
 
-function create({ dataDir = null, connect = (o) => net.connect(o), file = 'anonymity.json' } = {}) {
+function create({ dataDir = null, connect = (o) => net.connect(o), file = 'anonymity.json', torHost = torHostFrom() } = {}) {
   const cfgPath = dataDir ? path.join(dataDir, file) : null;
-  let cfg = { ...DEFAULTS };
-  try { if (cfgPath && fs.existsSync(cfgPath)) cfg = clean(JSON.parse(fs.readFileSync(cfgPath, 'utf8')) || {}, DEFAULTS); } catch { cfg = { ...DEFAULTS }; }
+  const start = { ...DEFAULTS, host: torHost };
+  let cfg = { ...start };
+  try { if (cfgPath && fs.existsSync(cfgPath)) cfg = clean(JSON.parse(fs.readFileSync(cfgPath, 'utf8')) || {}, start, torHost); } catch { cfg = { ...start }; }
   let auth = null;
   const launchSecret = crypto.randomBytes(12).toString('hex');
   const stats = { proxied: 0, blocked: 0, direct: 0 };
@@ -159,9 +169,9 @@ function create({ dataDir = null, connect = (o) => net.connect(o), file = 'anony
     fs.writeFileSync(tmp, JSON.stringify(cfg, null, 1), { mode: 0o600 });
     fs.renameSync(tmp, cfgPath);
   }
-  function status() { return { ...cfg, auth: !!auth, stats: { ...stats }, lastError, userAgent: cfg.enabled ? GENERIC_USER_AGENT : null }; }
+  function status() { return { ...cfg, torHost, auth: !!auth, stats: { ...stats }, lastError, userAgent: cfg.enabled ? GENERIC_USER_AGENT : null }; }
   function update(input = {}) {
-    cfg = clean(input, cfg);
+    cfg = clean(input, cfg, torHost);
     if ('username' in input || 'password' in input) {
       const u = String(input.username || ''), p = String(input.password || '');
       if (u.length > 255 || p.length > 255 || /[\r\n]/.test(u + p)) throw Object.assign(new Error('Username or password too long.'), { status: 400 });
@@ -202,7 +212,7 @@ function create({ dataDir = null, connect = (o) => net.connect(o), file = 'anony
     }
   }
   // Is a Tor SOCKS port listening? A SOCKS5 greeting, nothing else is sent.
-  async function detectTor({ host = '127.0.0.1', ports = TOR_PORTS, timeoutMs = 1500 } = {}) {
+  async function detectTor({ host = torHost, ports = TOR_PORTS, timeoutMs = 1500 } = {}) {
     const one = async (port) => {
       const socket = connect({ host, port });
       try {
@@ -253,4 +263,4 @@ function sharedInstance() {
 }
 function setShared(inst) { shared = inst; }
 
-module.exports = { create, shared: sharedInstance, setShared, clean, DEFAULTS, TOR_PORTS, GENERIC_USER_AGENT, EXIT_CHECK, socks5Handshake, httpConnect, blocked };
+module.exports = { create, shared: sharedInstance, setShared, clean, torHostFrom, DEFAULTS, TOR_PORTS, GENERIC_USER_AGENT, EXIT_CHECK, socks5Handshake, httpConnect, blocked };

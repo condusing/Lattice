@@ -112,11 +112,13 @@
       (__lattice_env.activeView === "leads") +
       '">Leads</button><button type="button" data-insight-tab="changes" aria-selected="' +
       (__lattice_env.activeView === "changes") +
-      '">Changes</button><button type="button" data-insight-tab="risk" aria-selected="' +
+      '">Changes</button><button type="button" data-insight-tab="watchlist" aria-selected="' +
+      (__lattice_env.activeView === "watchlist") +
+      '">Watchlist</button><button type="button" data-insight-tab="risk" aria-selected="' +
       (__lattice_env.activeView === "risk") +
       '">Risk Intelligence</button><button type="button" data-insight-tab="cases" aria-selected="' +
       (__lattice_env.activeView === "cases") +
-      '">Cases</button><button type="button" data-insight-tab="workbench" aria-selected="false">Workbench</button></div></div>' + (__lattice_env.activeView === "leads" || __lattice_env.activeView === "changes" ? "" : __lattice_env.sharedRunSelector())
+      '">Cases</button><button type="button" data-insight-tab="workbench" aria-selected="false">Workbench</button></div></div>' + (__lattice_env.activeView === "leads" || __lattice_env.activeView === "changes" || __lattice_env.activeView === "watchlist" ? "" : __lattice_env.sharedRunSelector())
     );
   };
 

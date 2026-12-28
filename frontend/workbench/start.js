@@ -5,7 +5,7 @@
 
     return function initializeSection() {
 
-  window.LatticeWorkbench = { renderResult: __lattice_env.renderResult, select: __lattice_env.select, mods: __lattice_env.mods, isRunning: () => !!__lattice_env.controller, selected: () => __lattice_env.selected };
+  window.LatticeWorkbench = { renderResult: __lattice_env.renderResult, select: __lattice_env.select, mods: __lattice_env.mods, isRunning: () => !!__lattice_env.controller, selected: () => __lattice_env.selected, runBackground: __lattice_env.runBackground, cancelBackground: __lattice_env.cancelBackground, isBackgroundRunning: () => !!__lattice_env.backgroundRun };
 
   __lattice_env.buildNavigation();
 

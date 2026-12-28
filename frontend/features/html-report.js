@@ -119,7 +119,10 @@
     __lattice_env.toast('HTML report downloaded');
   };
     return function initializeSection() {
-
+      // The report helpers, shared with the whole-case report
+      // (frontend/features/case-report.js) so both escape and lay out values
+      // the same way.
+      window.LatticeReportKit = Object.freeze({ esc: __lattice_env.esc, valueBlock: __lattice_env.valueBlock, statusClass: __lattice_env.statusClass });
     };
   });
 })(window.__LatticeFrontend);

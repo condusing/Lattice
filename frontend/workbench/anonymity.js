@@ -69,14 +69,14 @@
     const seg = el("div", "settings-radio st-seg"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", "Connection type");
     for (const m of ["tor", "socks5", "http"]) {
       const lab = el("label"), r = el("input"); r.type = "radio"; r.name = "settings-anon-mode"; r.value = m; r.checked = state.mode === m;
-      r.addEventListener("change", () => { if (r.checked) save(m === "tor" ? { mode: m, host: "127.0.0.1", port: 9050 } : { mode: m }); });
+      r.addEventListener("change", () => { if (r.checked) save(m === "tor" ? { mode: m, host: state.torHost || "127.0.0.1", port: 9050 } : { mode: m }); });
       lab.append(r, el("span", null, MODE_TEXT[m].replace(" proxy", ""))); seg.append(lab);
     }
     typeRow.append(tt, seg); g.append(typeRow);
 
     // Address
     const addr = el("div", "st-row st-row-wrap st-anon-addr");
-    const at = el("span", "st-row-text"); at.append(el("b", null, "Address"), el("small", null, state.mode === "tor" ? "Usually 127.0.0.1. Find Tor checks ports 9050 and 9150 on this computer." : "Host name or IP address and port of the proxy."));
+    const at = el("span", "st-row-text"); at.append(el("b", null, "Address"), el("small", null, state.mode === "tor" ? (state.torHost && state.torHost !== "127.0.0.1" ? "Usually " + state.torHost + ". Find Tor checks ports 9050 and 9150 on " + state.torHost + "." : "Usually 127.0.0.1. Find Tor checks ports 9050 and 9150 on this computer.") : "Host name or IP address and port of the proxy."));
     const fields = el("div", "st-anon-fields");
     const host = el("input"); host.type = "text"; host.id = "settings-anon-host"; host.value = state.host; host.setAttribute("aria-label", "Proxy host"); host.autocomplete = "off"; host.spellcheck = false;
     const port = el("input"); port.type = "number"; port.id = "settings-anon-port"; port.min = "1"; port.max = "65535"; port.value = String(state.port); port.setAttribute("aria-label", "Proxy port");
@@ -87,7 +87,7 @@
       const find = el("button", "byok-btn byok-test-btn", "Find Tor"); find.type = "button"; find.id = "settings-anon-find";
       find.addEventListener("click", async () => {
         find.disabled = true; const prev = find.textContent; find.replaceChildren(dots(), document.createTextNode("Finding"));
-        try { const d = await api("POST", "/anonymity/detect-tor"); if (d.port) await save({ host: "127.0.0.1", port: d.port }, "Tor found on port " + d.port); else render(null, "No Tor found on 127.0.0.1 ports 9050 or 9150. Start the tor service or open Tor Browser."); }
+        try { const d = await api("POST", "/anonymity/detect-tor"); if (d.port) await save({ host: d.host || "127.0.0.1", port: d.port }, "Tor found on port " + d.port); else render(null, "No Tor found on " + (d.host || "127.0.0.1") + " ports 9050 or 9150. Start the tor service or open Tor Browser."); }
         catch (e) { render(null, e.message); }
         finally { find.disabled = false; find.textContent = prev; }
       });

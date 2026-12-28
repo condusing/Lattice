@@ -1,0 +1,97 @@
+name: Desktop installers
+
+# Builds the Electron desktop app (desktop/) on Windows, macOS and Linux and,
+# for a pushed v* tag, attaches the installers to that GitHub Release.
+# workflow_dispatch builds the same installers as workflow artifacts only.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --win nsis --x64
+          - os: macos-latest
+            args: --mac dmg --x64 --arm64
+          - os: ubuntu-latest
+            args: --linux AppImage deb --x64
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Desktop unit tests (no Electron needed)
+        run: node --test tests/lattice-desktop-unit.cjs
+      - name: Install Electron and electron-builder
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund
+      - name: Build installers (unsigned)
+        working-directory: desktop
+        env:
+          # No signing certificates: macOS and Windows builds are unsigned.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          GH_TOKEN: ''
+        run: npx --no-install electron-builder ${{ matrix.args }} --publish never
+      - name: Smoke-test the built Linux app under Xvfb
+        if: runner.os == 'Linux'
+        env:
+          # The unpacked build electron-builder just made (same files as the AppImage and .deb).
+          LATTICE_DESKTOP_EXECUTABLE: desktop/dist/linux-unpacked/lattice-desktop
+          # Ubuntu 24.04 runners restrict the user namespaces Chromium's sandbox needs.
+          LATTICE_ELECTRON_NO_SANDBOX: '1'
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core@1.66.0
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node --test tests/lattice-desktop.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lattice-desktop-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+
+  release:
+    name: Attach to GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: installers
+          pattern: lattice-desktop-*
+          merge-multiple: true
+      - name: Checksums
+        working-directory: installers
+        run: sha256sum * | tee SHA256SUMS-desktop.txt
+      - uses: softprops/action-gh-release@da05d552573ad5aba039eaac05058a918a7bf631 # v2.2.2
+        with:
+          # Attaches to the release for this tag (creates it if it does not exist yet);
+          # an existing release keeps its title and notes.
+          files: installers/*
+          fail_on_unmatched_files: true

@@ -69,6 +69,7 @@
       const caseSummary = '<p class="case-note" data-case-evidence-summary>' + __lattice_env.fmt(linked.length) + ' of ' + __lattice_env.fmt(current.runIds.length) + ' linked summaries available · ' + (unknownDetails || missing ? 'at least ' : '') + __lattice_env.fmt(findingsRecorded) + ' saved finding entries' + (missing ? ' · ' + __lattice_env.fmt(missing) + ' unavailable run(s)' : '') + (unknownDetails ? ' · finding details omitted or unknown for ' + __lattice_env.fmt(unknownDetails) + ' run(s)' : '') + '. Entries may overlap across runs or providers; this does not establish identity or count unique incidents.</p>';
       detail = '<div class="insight-panel-head"><h2>' + __lattice_env.esc(current.title) + '</h2><span>' + current.runIds.length + ' selected</span></div><div class="insight-panel-body">' +
         '<form class="case-form" data-case-rename><label for="case-title-edit">Case name</label><input id="case-title-edit" maxlength="120" required value="' + __lattice_env.esc(current.title) + '"' + disabled + '><button type="submit" class="secondary"' + disabled + '>Rename</button><button type="button" class="secondary" data-case-delete' + disabled + '>Delete case</button></form>' +
+        '<section class="case-section case-report-section"><h3>Case report</h3><p class="case-note">One self-contained HTML report of every run in this case: a summary, each subject\u2019s findings with sources and class labels, breach metadata only, the case graph\u2019s links, and the sources checked. It loads nothing from the internet and prints cleanly.</p><div class="case-report-actions"><button type="button" class="secondary" data-case-report="export"' + (window.LatticeCaseReport ? '' : ' disabled') + '>Export case report</button><button type="button" class="secondary" data-case-report="print"' + (window.LatticeCaseReport ? '' : ' disabled') + '>Print / Save as PDF</button></div></section>' +
         '<section class="case-section case-workspace-section" data-investigation-root data-case-id="' + __lattice_env.esc(current.id) + '"><h3>Investigation workspace</h3><p class="case-note">Loading the workspace…</p></section>' +
         '<section class="case-section"><h3>Selected runs</h3>' + caseSummary + refs + '</section>' +
         '<section class="case-section"><h3>Add saved runs</h3><p class="case-note">Select only the runs you want in this case, then choose Add selected.</p><form data-case-add>' + picks + '<button type="submit" class="secondary"' + (editable && choices.length ? '' : ' disabled') + '>Add selected</button></form></section>' + __lattice_env.caseExtrasView(current, saved, disabled) + '</div>';
@@ -85,6 +86,11 @@
       const rows = __lattice_env.readCases() || [], current = rows.find(c => c.id === wsRoot.dataset.caseId);
       if (current) window.LatticeWorkspace.mount(wsRoot, current, { savedRuns: __lattice_env.savedCaseRuns(), allCases: rows, editable: __lattice_env.historyLockState === 'held', rerender: () => __lattice_env.render() });
     } else if (wsRoot) wsRoot.querySelector('.case-note').textContent = 'The investigation workspace is not available in this window.';
+    __lattice_env.$$('[data-case-report]').forEach(b => b.addEventListener('click', () => {
+      const CR = window.LatticeCaseReport, id = __lattice_env.selectedCaseId;
+      if (!CR || !id) return;
+      if (b.dataset.caseReport === 'print') CR.printCase(id); else CR.exportCase(id);
+    }));
     const create = __lattice_env.$('[data-case-create]');
     create?.addEventListener('submit', e => {
       e.preventDefault(); const title = __lattice_env.$('#case-title-new').value.trim();

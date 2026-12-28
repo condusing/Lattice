@@ -1,4 +1,6 @@
-LATTICE — VERSION 1.0.1
+LATTICE — VERSION 1.2.0
+
+No Node.js? Use the Desktop app instead (Windows .exe, macOS .dmg, Linux AppImage/.deb) from https://github.com/condusing/Lattice/releases/latest, or Docker (docker compose up -d; see README.md). Both keep the same data folder as this ZIP.
 
 1. Install Node.js 20 or newer from https://nodejs.org/.
 2. Extract the entire ZIP to a folder. Install Python 3.11.5+ (python.org; macOS/Linux: python3) only if you want the optional Holehe email checks.

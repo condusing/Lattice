@@ -1,0 +1,50 @@
+{
+  "name": "lattice-desktop",
+  "productName": "Lattice",
+  "version": "1.2.0",
+  "description": "Lattice desktop app: runs the Lattice local server with Electron's bundled Node and opens it in a locked-down window.",
+  "author": "the Lattice developers <latticetechsupport@gmail.com>",
+  "license": "(Apache-2.0 OR GPL-3.0-only)",
+  "homepage": "https://github.com/condusing/Lattice",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg --x64 --arm64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.condusing.lattice",
+    "productName": "Lattice",
+    "copyright": "Copyright © the Lattice developers",
+    "directories": { "output": "dist", "buildResources": "build-resources" },
+    "files": ["main.cjs", "preload.cjs", "lib.cjs", "package.json"],
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "lattice",
+        "filter": [
+          "lattice.html", "local-proxy.cjs", "local-storage.js", "build-version.json", "PORT.txt",
+          "server/**/*", "shared/**/*", "frontend/**/*", "branding/**/*", "licenses/**/*",
+          "LICENSE", "LICENSE-APACHE", "LICENSE-GPL", "NOTICE", "THIRD_PARTY_NOTICES.txt", "README.md",
+          "!**/node_modules/**", "!desktop/**", "!tests/**", "!.github/**"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "../branding/Lattice-icon.ico" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "artifactName": "Lattice-Setup-${version}-${arch}.${ext}" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }], "icon": "../branding/Lattice-icon.png", "category": "public.app-category.utilities", "identity": null, "hardenedRuntime": false },
+    "dmg": { "artifactName": "Lattice-${version}-${arch}.${ext}" },
+    "linux": { "target": [{ "target": "AppImage", "arch": ["x64"] }, { "target": "deb", "arch": ["x64"] }], "icon": "../branding/Lattice-icon.png", "category": "Utility", "maintainer": "the Lattice developers <latticetechsupport@gmail.com>", "synopsis": "Self-hosted OSINT and breach-exposure lookup workbench" },
+    "appImage": { "artifactName": "Lattice-${version}-${arch}.${ext}" },
+    "deb": { "artifactName": "Lattice-${version}-${arch}.${ext}" },
+    "publish": null
+  }
+}

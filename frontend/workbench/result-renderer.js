@@ -257,7 +257,27 @@
     caseBtn.dataset.addToCase = "";
     caseBtn.onclick = () => window.LatticeWorkspace?.addResultToCase(r, caseBtn);
     if (!window.LatticeWorkspace) caseBtn.hidden = true;
-    headActions.append(exportBtn, caseBtn, newLookup);
+    // Watch: re-check this subject while Lattice is open (Watchlist view).
+    const watchBtn = __lattice_env.node("button", "result-head-action", "Watch");
+    watchBtn.type = "button";
+    watchBtn.dataset.watchResult = "";
+    const WL = window.LatticeWatchlist, WMod = window.LatticeWatchlistModel;
+    const canWatch = !!(WL && WMod && WMod.watchable(r.source) && r.query && r.status !== "cancelled" && r.status !== "invalid");
+    const syncWatch = () => {
+      const on = canWatch && WL.isWatched(r.source, r.query);
+      watchBtn.textContent = on ? "Watching" : "Watch";
+      watchBtn.setAttribute("aria-pressed", String(on));
+      watchBtn.title = on ? "On your watchlist. Open the Watchlist to change how often it is checked." : "Re-check this subject daily, weekly or on demand. Checks run while Lattice is open.";
+    };
+    if (canWatch) syncWatch(); else watchBtn.hidden = true;
+    watchBtn.onclick = () => {
+      if (!canWatch) return;
+      if (WL.isWatched(r.source, r.query)) { WL.open(); return; }
+      const res = WL.add(r.source, r.query, r);
+      window.LatticeUI?.toast?.(res.ok ? "Watching " + r.query + " weekly. Checks run while Lattice is open." : res.reason, !res.ok);
+      syncWatch();
+    };
+    headActions.append(exportBtn, caseBtn, watchBtn, newLookup);
     __lattice_env.renderResultHead(root, r, [pinBtn, headActions]);
     __lattice_env.renderResultOverview(root, r);
     root.append(__lattice_env.node("p", "result-note rv-note", "Source results are leads, not identity verification. Blocked, limited or unavailable checks do not prove a record is absent or private."));
