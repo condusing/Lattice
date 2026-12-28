@@ -1,0 +1,194 @@
+/* Lattice foundation: shared primitives on the theme.css foundation tokens
+   (docs/DESIGN.md). Loaded last, so it refines the look of controls that
+   every surface already uses without changing their DOM, class names or box
+   sizes. Motion is transform/opacity/colour only, timed with --dur-* tokens
+   (which collapse under prefers-reduced-motion) and also switched off
+   explicitly in the reduced-motion block at the end. */
+
+/* ---------- Scroll reveal (frontend/runtime/motion.js) ----------
+   Hidden only while <html> has .lt-motion (motion allowed and the runtime
+   loaded). The transition is applied only while revealing, so an element's
+   own hover transitions are untouched once .is-reveal-done lands. */
+html.lt-motion [data-reveal]:not(.is-revealed) { opacity: 0; transform: translate3d(0, var(--reveal-distance, 18px), 0); }
+html.lt-motion [data-reveal="fade"]:not(.is-revealed) { transform: none; }
+html.lt-motion [data-reveal="scale"]:not(.is-revealed) { transform: scale(.96); }
+html.lt-motion [data-reveal="left"]:not(.is-revealed) { transform: translate3d(calc(var(--reveal-distance, 18px) * -1), 0, 0); }
+html.lt-motion [data-reveal="right"]:not(.is-revealed) { transform: translate3d(var(--reveal-distance, 18px), 0, 0); }
+html.lt-motion [data-reveal]:not(.is-reveal-done) { will-change: opacity, transform; }
+html.lt-motion [data-reveal].is-revealed:not(.is-reveal-done) {
+  transition: opacity var(--dur-reveal, 720ms) var(--ease-expensive, ease-out), transform var(--dur-reveal, 720ms) var(--ease-expensive, ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+@media print { [data-reveal] { opacity: 1 !important; transform: none !important; } }
+
+/* Scripted entrance utility class: add .lt-enter (optionally with --enter-delay) for a one-shot rise on insert. */
+@keyframes lt-enter-rise { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+@keyframes lt-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lt-pop-in { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.98); } to { opacity: 1; transform: none; } }
+html[data-lattice-theme] .lt-enter { animation: lt-enter-rise var(--dur-slow) var(--ease-expensive) var(--enter-delay, 0ms) backwards; }
+
+/* ---------- Text selection and base rhythm ---------- */
+html[data-lattice-theme] ::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+html[data-lattice-theme="dark"] ::selection { background: rgba(255,255,255,0.18); }
+
+/* ---------- Buttons ---------- */
+html[data-lattice-theme] button, html[data-lattice-theme] .primary-btn, html[data-lattice-theme] .ghost-btn, html[data-lattice-theme] .secondary-btn {
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-lattice-theme] button.primary, html[data-lattice-theme] .primary-btn,
+html[data-lattice-theme] button.ghost, html[data-lattice-theme] .ghost-btn, html[data-lattice-theme] .secondary-btn, html[data-lattice-theme] button.secondary,
+html[data-lattice-theme] .text-button, html[data-lattice-theme] .filter-btn, html[data-lattice-theme] .st-small-btn, html[data-lattice-theme] .lg-bar button {
+  transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-base) var(--ease-out), transform var(--dur-fast) var(--ease-press), opacity var(--dur-fast) var(--ease-standard);
+}
+/* primary: a quiet inner highlight and a soft accent glow on hover */
+html[data-lattice-theme="light"] button.primary:not(:disabled), html[data-lattice-theme="light"] .primary-btn:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(0,0,0,0.08) !important;
+}
+@media (hover: hover) {
+  html[data-lattice-theme] button.primary:not(:disabled):hover, html[data-lattice-theme] .primary-btn:not(:disabled):hover { background: var(--accent-hover) !important; }
+  html[data-lattice-theme="light"] button.primary:not(:disabled):hover, html[data-lattice-theme="light"] .primary-btn:not(:disabled):hover {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+  }
+  html[data-lattice-theme="dark"] button.primary:not(:disabled):hover, html[data-lattice-theme="dark"] .primary-btn:not(:disabled):hover {
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 8px 24px rgba(0,0,0,0.5) !important;
+  }
+  html[data-lattice-theme] button.secondary:not(:disabled):hover, html[data-lattice-theme] .secondary-btn:not(:disabled):hover { background: var(--fill) !important; border-color: var(--line-strong) !important; }
+  html[data-lattice-theme] .text-button:not(:disabled):hover { background: var(--accent-soft); border-radius: var(--radius-sm); }
+  html[data-lattice-theme] .filter-btn:not(:disabled):hover { border-color: var(--line-strong); }
+}
+html[data-lattice-theme] button.primary:not(:disabled):active, html[data-lattice-theme] .primary-btn:not(:disabled):active { background: var(--accent-press) !important; }
+html[data-lattice-theme] button.primary:not(:disabled):active, html[data-lattice-theme] .primary-btn:not(:disabled):active,
+html[data-lattice-theme] button.secondary:not(:disabled):active, html[data-lattice-theme] .secondary-btn:not(:disabled):active,
+html[data-lattice-theme] button.ghost:not(:disabled):active, html[data-lattice-theme] .st-small-btn:not(:disabled):active,
+html[data-lattice-theme] .filter-btn:not(:disabled):active, html[data-lattice-theme] .text-button:not(:disabled):active { transform: scale(.97); transition-duration: var(--dur-instant); }
+html[data-lattice-theme] button:disabled, html[data-lattice-theme] button[aria-disabled="true"] { cursor: not-allowed; }
+html[data-lattice-theme] button.primary:disabled, html[data-lattice-theme] .primary-btn:disabled { opacity: .42; box-shadow: none !important; }
+/* the old .secondary button is still blue-on-white in base-layout: bring it onto the tokens */
+html[data-lattice-theme] button.secondary { background: var(--surface); border-color: var(--line-strong); color: var(--text); }
+html[data-lattice-theme="dark"] button.secondary { background: var(--surface-2); }
+/* status pills: the dark theme's accent is silver, so the pill text needs a darker ground there */
+html[data-lattice-theme="dark"] .pill:not(.warning) { background: var(--fill); border-color: var(--border); color: var(--text); }
+html[data-lattice-theme="dark"] .pill.warning { background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning) 30%, transparent); color: var(--warning); }
+
+/* ---------- Focus (keyboard only) ---------- */
+html[data-lattice-theme] :focus-visible { outline-color: var(--accent-ring); transition: outline-offset var(--dur-fast) var(--ease-out); }
+html[data-lattice-theme] button:focus-visible, html[data-lattice-theme] [role="tab"]:focus-visible, html[data-lattice-theme] summary:focus-visible, html[data-lattice-theme] a:focus-visible {
+  outline: 3px solid var(--accent-ring); outline-offset: 2px;
+}
+
+/* ---------- Inputs ---------- */
+html[data-lattice-theme] input[type="text"], html[data-lattice-theme] input[type="search"], html[data-lattice-theme] input[type="email"],
+html[data-lattice-theme] input[type="password"], html[data-lattice-theme] input[type="number"], html[data-lattice-theme] input[type="url"],
+html[data-lattice-theme] select, html[data-lattice-theme] textarea, html[data-lattice-theme] .input-wrap {
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-out);
+}
+@media (hover: hover) {
+  html[data-lattice-theme] input[type="text"]:not(:focus):not(:disabled):hover, html[data-lattice-theme] input[type="search"]:not(:focus):not(:disabled):hover,
+  html[data-lattice-theme] input[type="email"]:not(:focus):not(:disabled):hover, html[data-lattice-theme] input[type="password"]:not(:focus):not(:disabled):hover,
+  html[data-lattice-theme] input[type="url"]:not(:focus):not(:disabled):hover, html[data-lattice-theme] input[type="number"]:not(:focus):not(:disabled):hover,
+  html[data-lattice-theme] select:not(:focus):not(:disabled):hover, html[data-lattice-theme] textarea:not(:focus):not(:disabled):hover,
+  html[data-lattice-theme] .input-wrap:not(:focus-within):hover { border-color: var(--line-strong) !important; }
+}
+html[data-lattice-theme] input::placeholder, html[data-lattice-theme] textarea::placeholder { color: var(--text-4); opacity: 1; }
+html[data-lattice-theme] input:disabled, html[data-lattice-theme] select:disabled, html[data-lattice-theme] textarea:disabled { opacity: .55; cursor: not-allowed; }
+html[data-lattice-theme] input[aria-invalid="true"], html[data-lattice-theme] textarea[aria-invalid="true"], html[data-lattice-theme] select[aria-invalid="true"],
+html[data-lattice-theme] .input-wrap:has(input[aria-invalid="true"]) {
+  border-color: var(--error) !important; box-shadow: 0 0 0 4px var(--error-soft) !important;
+}
+html[data-lattice-theme] select { cursor: pointer; }
+
+/* ---------- Tabs / segmented controls ----------
+   The selected segment rides on a raised chip; colours ease between states. */
+html[data-lattice-theme] [role="tablist"] [role="tab"], html[data-lattice-theme] .insights-tabs button, html[data-lattice-theme] .ws-tabs > *,
+html[data-lattice-theme] .st-seg button, html[data-lattice-theme] .st-seg label, html[data-lattice-theme] .ld-seg button {
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-out);
+}
+html[data-lattice-theme] .insights-tabs { background: var(--surface-sunken); border-color: var(--divider); }
+html[data-lattice-theme] .insights-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--elev-1); }
+html[data-lattice-theme="dark"] .insights-tabs button[aria-selected="true"] { background: var(--surface-3); }
+@media (hover: hover) { html[data-lattice-theme] .insights-tabs button[aria-selected="false"]:hover { color: var(--text); } }
+
+/* ---------- Menus, lists, command palette ---------- */
+html[data-lattice-theme] .palette-item { transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard); }
+html[data-lattice-theme] .palette-item[aria-selected="true"], html[data-lattice-theme] .palette-item:hover { background: var(--accent-soft); border-color: transparent; color: var(--text); }
+html[data-lattice-theme] .palette-item[aria-selected="true"] small { color: var(--text-2); }
+html[data-lattice-theme] [role="menu"], html[data-lattice-theme] [role="listbox"]:not(.palette-list) { border-radius: var(--radius-md); }
+html[data-lattice-theme] [role="menu"] { background: var(--surface-overlay); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--elev-4); border: 1px solid var(--divider); animation: lt-pop-in var(--dur-base) var(--ease-expensive); }
+html[data-lattice-theme] [role="menuitem"] { transition: background-color var(--dur-fast) var(--ease-standard); border-radius: var(--radius-sm); }
+html[data-lattice-theme] [role="menuitem"]:hover, html[data-lattice-theme] [role="menuitem"]:focus-visible { background: var(--accent-soft); }
+
+/* ---------- Dialogs ---------- */
+html[data-lattice-theme] dialog[open] { animation: lt-pop-in var(--dur-slow) var(--ease-expensive); }
+html[data-lattice-theme] dialog[open]::backdrop { background: var(--scrim); animation: lt-fade-in var(--dur-base) var(--ease-out); }
+
+/* ---------- Cards / panels ---------- */
+html[data-lattice-theme] .tile, html[data-lattice-theme] .source-card, html[data-lattice-theme] .case-card, html[data-lattice-theme] .lr-card {
+  transition: transform var(--dur-base) var(--ease-expensive), box-shadow var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-standard);
+}
+html[data-lattice-theme] .source-card > summary, html[data-lattice-theme] .detail-box > summary { transition: background-color var(--dur-fast) var(--ease-standard); border-radius: inherit; }
+@media (hover: hover) {
+  html[data-lattice-theme] .source-card > summary:hover, html[data-lattice-theme] .detail-box > summary:hover { background: var(--hover); }
+}
+/* .lt-card: an additive card primitive for new surfaces */
+html[data-lattice-theme] .lt-card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--elev-2); padding: var(--space-5); }
+html[data-lattice-theme] .lt-card.is-interactive { transition: transform var(--dur-base) var(--ease-expensive), box-shadow var(--dur-base) var(--ease-out); }
+@media (hover: hover) { html[data-lattice-theme] .lt-card.is-interactive:hover { transform: translate3d(0, -2px, 0); box-shadow: var(--elev-3); } }
+
+/* ---------- Tables ---------- */
+html[data-lattice-theme] .lattice-run-table, html[data-lattice-theme] .ph-table, html[data-lattice-theme] .data-table { font-variant-numeric: tabular-nums; }
+html[data-lattice-theme] .lattice-run-table th, html[data-lattice-theme] .ph-table th {
+  color: var(--text-3); font-weight: var(--fw-semibold); letter-spacing: 0; border-bottom-color: var(--divider);
+}
+html[data-lattice-theme] .lattice-run-table td, html[data-lattice-theme] .ph-table td { border-bottom-color: var(--divider); color: var(--text-body); }
+html[data-lattice-theme] .lattice-run-table td:first-child, html[data-lattice-theme] .ph-table td:first-child { color: var(--text); font-weight: var(--fw-medium); }
+html[data-lattice-theme] .lattice-run-table tbody tr, html[data-lattice-theme] .ph-table tbody tr { transition: background-color var(--dur-fast) var(--ease-standard); }
+@media (hover: hover) {
+  html[data-lattice-theme] .lattice-run-table tbody tr:hover, html[data-lattice-theme] .ph-table tbody tr:hover { background: var(--hover); }
+}
+html[data-lattice-theme] .lattice-run-table tbody tr:last-child td, html[data-lattice-theme] .ph-table tbody tr:last-child td { border-bottom-color: transparent; }
+html[data-lattice-theme] .data-table td { border-top-color: var(--divider); }
+/* .lt-table-wrap: an additive horizontal scroller so wide tables never widen the page at 390px */
+.lt-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; }
+
+/* ---------- Empty states ---------- */
+html[data-lattice-theme] .empty-state { border: 1px dashed var(--line-strong); background: radial-gradient(120% 90% at 50% 0%, var(--surface-2), transparent 70%); }
+html[data-lattice-theme] .empty-art { border-radius: 50%; background: var(--fill); color: var(--text-3); }
+html[data-lattice-theme] .empty-state h3 { letter-spacing: var(--tracking-tight); font-weight: var(--fw-semibold); }
+
+/* ---------- Loading: skeletons (the relay loader lives in results.css) ---------- */
+@keyframes lt-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+html[data-lattice-theme] .lt-skeleton-group { display: grid; gap: var(--space-2); }
+html[data-lattice-theme] .lt-skeleton { position: relative; display: block; height: 12px; border-radius: var(--radius-xs); background: var(--skeleton-base); overflow: hidden; }
+html[data-lattice-theme] .lt-skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent); transform: translateX(-100%); animation: lt-shimmer 1.6s var(--ease-in-out) infinite; }
+html[data-lattice-theme] .lt-skeleton.is-block { height: 72px; border-radius: var(--radius-md); }
+html[data-lattice-theme] [aria-busy="true"] { cursor: progress; }
+html[data-lattice-theme] .status-box { box-shadow: var(--elev-1); }
+
+/* ---------- Errors and notices ---------- */
+html[data-lattice-theme] .error { background: var(--error-soft); border: 1px solid color-mix(in srgb, var(--error) 22%, transparent); color: var(--error); border-radius: var(--radius-md); }
+html[data-lattice-theme] .error:not([hidden]) { animation: lt-enter-rise var(--dur-base) var(--ease-out); }
+html[data-lattice-theme] .lt-notice { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--fill); color: var(--text-body); font-size: var(--fs-sm); line-height: var(--lh-base); }
+html[data-lattice-theme] .lt-notice.is-error { background: var(--error-soft); color: var(--error); }
+html[data-lattice-theme] .lt-notice.is-warning { background: var(--warning-soft); color: var(--warning); }
+html[data-lattice-theme] .lt-notice.is-success { background: var(--positive-soft); color: var(--positive); }
+
+/* ---------- Toast ---------- */
+html[data-lattice-theme] .lattice-toast {
+  background: var(--toast-bg); color: var(--toast-text); border: 0; border-radius: var(--radius-md); box-shadow: var(--elev-4);
+  font-weight: var(--fw-medium); letter-spacing: var(--tracking-tight); z-index: var(--z-toast);
+  transition: opacity var(--dur-base) var(--ease-out), translate var(--dur-base) var(--ease-out);
+}
+html[data-lattice-theme] .lattice-toast:not([hidden]) { animation: lt-toast-in var(--dur-slow) var(--ease-expensive); }
+html[data-lattice-theme] .lattice-toast.warn { background: var(--warning); color: #fff; }
+html[data-lattice-theme="dark"] .lattice-toast.warn { color: var(--on-accent); }
+@keyframes lt-toast-in { from { opacity: 0; translate: 0 12px; scale: .97; } to { opacity: 1; translate: 0 0; scale: 1; } }
+
+/* ---------- Reduced motion: final states, no movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html.lt-motion [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+  html[data-lattice-theme] .lt-enter, html[data-lattice-theme] dialog[open], html[data-lattice-theme] dialog[open]::backdrop,
+  html[data-lattice-theme] [role="menu"], html[data-lattice-theme] .error:not([hidden]), html[data-lattice-theme] .lattice-toast:not([hidden]) { animation: none; }
+  html[data-lattice-theme] .lt-skeleton::after { animation: none; display: none; }
+  html[data-lattice-theme] button, html[data-lattice-theme] .lt-card, html[data-lattice-theme] .tile { transform: none !important; }
+}

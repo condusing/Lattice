@@ -499,6 +499,8 @@
     root.append(exportNote);
     window.LatticeUI?.enhanceCopyButtons?.(root);
     window.LatticeUI?.refreshPins?.();
+    // First render of a new result: a short staggered entrance (no-op under reduced motion).
+    try { __lattice_env.resultEntrance?.(root, r); } catch (_) {}
   };
     return function initializeSection() {
 

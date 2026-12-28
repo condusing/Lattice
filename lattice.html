@@ -86,28 +86,45 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <link rel="stylesheet" id="lattice-history-timeline" href="frontend/styles/history-timeline.css">
 <link rel="stylesheet" id="lattice-landing-showcase" href="frontend/styles/landing-showcase.css">
 <link rel="stylesheet" id="lattice-landing-motion" href="frontend/styles/landing-motion.css">
+<link rel="stylesheet" id="lattice-landing-cinematic" href="frontend/styles/landing-cinematic.css">
 <link rel="stylesheet" id="lattice-legal" href="frontend/styles/legal.css">
 <link rel="stylesheet" id="lattice-run-summary" href="frontend/styles/run-summary.css">
 <link rel="stylesheet" id="lattice-watchlist" href="frontend/styles/watchlist.css">
 <link rel="stylesheet" id="lattice-local-ai" href="frontend/styles/local-ai.css">
 <link rel="stylesheet" id="lattice-icon-focus" href="frontend/styles/icon-focus.css">
+<link rel="stylesheet" id="lattice-lookup-console" href="frontend/styles/lookup-console.css">
+<link rel="stylesheet" id="lattice-insights-surfaces" href="frontend/styles/insights-surfaces.css">
+<link rel="stylesheet" id="lattice-foundation" href="frontend/styles/foundation.css">
 <script src="frontend/runtime/api-token.js"></script>
+<script src="frontend/runtime/motion.js"></script>
 <script src="frontend/features/theme.js"></script>
 <script src="frontend/features/icon-focus.js" defer></script>
 </head>
 <body>
 <div id="landing-page" class="landing-page ld" hidden>
-  <header class="ld-top"><div class="ld-wrap ld-top-in"><a class="ld-brand" href="#home" aria-label="Lattice home"><span class="lt-icon" style="width:22px;height:22px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="22" height="22" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="22" height="22" decoding="async"></span></span><span>Lattice</span></a><nav class="ld-nav" aria-label="Landing navigation"><a href="#capabilities">Modules</a><a href="#how-it-works">Method</a><a href="#faq">FAQ</a><a href="#limits">Limits</a><a href="#contact">Get it</a></nav><button type="button" class="ld-theme" data-theme-toggle aria-label="Switch to dark theme">☾</button><a class="ld-guide-link" href="#guide">How to use<span class="ld-gl-x"> Lattice</span></a><a class="ld-open" href="#workbench">Open<span class="ld-open-x">&nbsp;the workbench</span></a></div></header>
+  <header class="ld-top"><div class="ld-wrap ld-top-in"><a class="ld-brand" href="#home" aria-label="Lattice home"><span class="lt-icon" style="width:22px;height:22px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="22" height="22" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="22" height="22" decoding="async"></span></span><span>Lattice</span></a><nav class="ld-nav" aria-label="Landing navigation"><a href="#capabilities">Modules</a><a href="#how-it-works">Method</a><a href="#faq">FAQ</a><a href="#limits">Limits</a><a href="#contact">Get it</a></nav><button type="button" class="ld-theme" data-theme-toggle aria-label="Switch to dark theme">☾</button><a class="ld-guide-link" href="#guide">How to use<span class="ld-gl-x"> Lattice</span></a><a class="ld-open" href="#workbench">Open<span class="ld-open-x">&nbsp;the workbench</span></a></div><span class="ld-progress" aria-hidden="true"></span></header>
   <main id="home">
-    <section class="ld-hero">
-      <p class="ld-eyebrow">Lattice</p>
-      <h1>Every source.<br>One graph.</h1>
-      <p class="ld-lede">Enter a username, email, phone number, domain, wallet or image. Lattice asks each public source, shows exactly what came back, and connects the results into a graph you can follow.</p>
-      <div class="ld-actions"><a class="ld-btn" href="#workbench">Open the workbench</a><a class="ld-link" href="#how-it-works">See how it works</a></div>
+    <section class="ld-hero" aria-labelledby="ld-hero-title">
+      <div class="ld-hero-in">
+        <p class="ld-eyebrow"><span class="ld-eyebrow-name">Lattice</span><span class="ld-eyebrow-sub">Public-source research, on your own machine</span></p>
+        <h1 id="ld-hero-title">Every source.<br>One graph.</h1>
+        <p class="ld-lede">Enter a username, email, phone number, domain, wallet or image. Lattice asks each public source, shows exactly what came back, and connects the results into a graph you can follow.</p>
+        <div class="ld-actions"><a class="ld-btn" href="#workbench">Open the workbench</a><a class="ld-link" href="#how-it-works">See how it works</a></div>
+        <dl class="ld-proof" aria-label="Lattice at a glance">
+          <div><dt>lookups in one workbench</dt><dd data-count="8">8</dd></div>
+          <div><dt>sites in the deep scan</dt><dd>~<span data-count="26600">26,600</span></dd></div>
+          <div><dt>accounts. No Lattice cloud.</dt><dd>0</dd></div>
+        </dl>
+      </div>
+      <span class="ld-scroll-cue" aria-hidden="true"><i></i>Scroll</span>
     </section>
 
     <section class="ld-showcase" aria-label="Example case">
-      <figure class="ld-stage" aria-label="Animated example of a lookup expanding into a case graph">
+      <div class="ld-show-head" data-reveal-stagger="80">
+        <p class="ld-kicker" data-reveal>Watch a lookup unfold</p>
+        <p class="ld-show-lede" data-reveal>One username becomes profiles, an email, a domain and a breach record, each with the source that reported it.</p>
+      </div>
+      <figure class="ld-stage" data-scroll-progress aria-label="Animated example of a lookup expanding into a case graph">
         <div class="ld-stage-bar">
           <span class="ld-stage-title">rivera_a</span>
           <span class="ld-seg" role="tablist" aria-label="Example case views"><button type="button" role="tab" class="on" id="ld-hg-tab-graph" aria-selected="true" aria-controls="ld-hero-graph" data-hg-tab="graph">Graph</button><button type="button" role="tab" id="ld-hg-tab-sources" aria-selected="false" aria-controls="ld-hg-panel-sources" data-hg-tab="sources" tabindex="-1">Sources</button><button type="button" role="tab" id="ld-hg-tab-timeline" aria-selected="false" aria-controls="ld-hg-panel-timeline" data-hg-tab="timeline" tabindex="-1">Timeline</button></span>
@@ -125,117 +142,264 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           </div>
         </div>
       </figure>
-      <p class="ld-caption">Example with reserved test data. Solid lines were reported by a source. Dashed lines are candidates.</p>
+      <p class="ld-caption" data-reveal="fade">Example with reserved test data. Solid lines were reported by a source. Dashed lines are candidates.</p>
     </section>
 
-    <section class="ld-section ld-trio" aria-label="Principles">
-      <div><h3>Runs on your own PC.</h3><p>No account and no Lattice cloud. Your history and cases stay in a file on your machine.</p></div>
-      <div><h3>Unknown is never a no.</h3><p>A rate limit or a blocked request is shown as unknown, not quietly counted as absence.</p></div>
-      <div><h3>Leads, not verdicts.</h3><p>Every link says where a value appeared. Nothing is merged into a person for you.</p></div>
+    <section class="ld-section ld-trio" aria-label="Principles" data-reveal-stagger="110">
+      <div data-reveal><span class="ld-trio-n" aria-hidden="true">01</span><h3>Runs on your own PC.</h3><p>No account and no Lattice cloud. Your history and cases stay in a file on your machine.</p></div>
+      <div data-reveal><span class="ld-trio-n" aria-hidden="true">02</span><h3>Unknown is never a no.</h3><p>A rate limit or a blocked request is shown as unknown, not quietly counted as absence.</p></div>
+      <div data-reveal><span class="ld-trio-n" aria-hidden="true">03</span><h3>Leads, not verdicts.</h3><p>Every link says where a value appeared. Nothing is merged into a person for you.</p></div>
     </section>
 
-    <section class="ld-section" id="capabilities">
-      <div class="ld-sec-head"><h2>Eight lookups. One workbench.</h2><p>Each one shows what it checked, what it couldn't, and why.</p></div>
-      <dl class="ld-modules">
-        <div class="ld-mod"><dt>Username</dt><dd>Profile APIs plus the WhatsMyName, Maigret, Sherlock and URL-status catalogs, merged into one row per site.</dd></div>
-        <div class="ld-mod"><dt>Email</dt><dd>Where an address is registered, mail-provider and DNS checks, and breach exposure metadata.</dd></div>
-        <div class="ld-mod"><dt>Phone</dt><dd>Numbering area and time zone, plus carrier and line type with your own API key.</dd></div>
-        <div class="ld-mod"><dt>IP / Domain</dt><dd>DNS, RDAP, Wayback history, subdomain probes, and optional Shodan, AbuseIPDB and VirusTotal.</dd></div>
-        <div class="ld-mod"><dt>Crypto</dt><dd>Address validation for eight chains, with balances and activity from public explorers.</dd></div>
-        <div class="ld-mod"><dt>Text</dt><dd>Pulls emails, phones, handles, hosts and wallets out of pasted text, on your device.</dd></div>
-        <div class="ld-mod"><dt>Image</dt><dd>EXIF, XMP and IPTC metadata, GPS, a perceptual hash, and reverse-image links.</dd></div>
-        <div class="ld-mod"><dt>Deep Dive</dt><dd>Any mix of identifiers at once, with one extra hop, in a single graph and timeline.</dd></div>
+    <section class="ld-section ld-story" id="story" aria-labelledby="ld-story-title">
+      <div class="ld-sec-head" data-reveal-stagger="90"><p class="ld-kicker" data-reveal>What Lattice does</p><h2 id="ld-story-title" data-reveal>From one identifier to a case you can defend.</h2><p data-reveal>Four ideas run through every lookup: connect what the sources say, show exposure without the secrets, choose your route, and keep it all on your machine.</p></div>
+
+      <article class="ld-ch" aria-labelledby="ld-ch1-title">
+        <div class="ld-ch-copy" data-reveal-stagger="80">
+          <p class="ld-ch-n" data-reveal><span>01</span>Correlate</p>
+          <h3 id="ld-ch1-title" data-reveal>Sources meet in one graph.</h3>
+          <p data-reveal>Every result becomes a typed entity: a profile, an email, a domain, a wallet. Where two sources point at the same value, the graph joins them, and every line says who reported it.</p>
+          <ul class="ld-ch-facts" data-reveal>
+            <li>Solid lines were reported by a source. Dashed lines are candidates to review.</li>
+            <li>A rate-limited source shows as unknown, never as a no.</li>
+            <li>Exports to Graph JSON, GraphML or a link-table CSV.</li>
+          </ul>
+        </div>
+        <figure class="ld-ch-fig" data-reveal="fade" data-live>
+          <svg class="ld-g" viewBox="0 0 420 340" role="img" aria-labelledby="ld-g1-t"><title id="ld-g1-t">Four sources feeding one graph: GitHub and Gravatar report an email, WhatsMyName suggests a candidate alias, Reddit is rate limited and stays unknown.</title>
+            <g class="g-legend"><path class="g-ln" d="M300 20h22"/><text class="g-t g-sm" x="328" y="24">reported</text><path class="g-ln g-dash" d="M300 40h22"/><text class="g-t g-sm" x="328" y="44">candidate</text></g>
+            <g class="g-edges">
+              <path class="g-ln g-draw" style="--d:260ms" pathLength="1" d="M148 45C190 45 205 62 240 62"/>
+              <path class="g-ln g-ac g-draw" style="--d:340ms" pathLength="1" d="M148 45C200 55 215 160 268 166"/>
+              <path class="g-ln g-ac g-draw" style="--d:420ms" pathLength="1" d="M148 117C200 117 230 162 268 170"/>
+              <path class="g-ln g-dash g-fade" style="--d:520ms" d="M148 189C195 195 205 275 243 280"/>
+              <path class="g-ln g-dash g-faint g-fade" style="--d:600ms" d="M148 261C165 263 178 276 191 278"/>
+              <path class="g-ln g-dash g-fade" style="--d:700ms" d="M258 80V267"/>
+              <path class="g-ln g-draw" style="--d:760ms" pathLength="1" d="M311 160C340 140 352 118 368 112"/>
+            </g>
+            <g class="g-src">
+              <g class="g-pop" style="--d:60ms"><rect class="g-chip" x="12" y="28" width="136" height="34" rx="10"/><text class="g-t g-sm" x="24" y="50">GitHub API</text><text class="g-m g-end" x="138" y="50">200</text></g>
+              <g class="g-pop" style="--d:120ms"><rect class="g-chip" x="12" y="100" width="136" height="34" rx="10"/><text class="g-t g-sm" x="24" y="122">Gravatar</text><text class="g-m g-end" x="138" y="122">200</text></g>
+              <g class="g-pop" style="--d:180ms"><rect class="g-chip" x="12" y="172" width="136" height="34" rx="10"/><text class="g-t g-sm" x="24" y="194">WhatsMyName</text><text class="g-m g-end" x="138" y="194">hit</text></g>
+              <g class="g-pop" style="--d:240ms"><rect class="g-chip" x="12" y="244" width="136" height="34" rx="10"/><text class="g-t g-sm" x="24" y="266">Reddit</text><text class="g-m g-end" x="138" y="266">429</text></g>
+            </g>
+            <g class="g-nodes">
+              <circle class="g-halo" cx="290" cy="170" r="36"/>
+              <g class="g-pop" style="--d:560ms"><circle class="g-node g-id" cx="258" cy="62" r="18"/><text class="g-glyph g-id-t" x="258" y="67">@</text><text class="g-t" x="282" y="67">rivera_a</text></g>
+              <g class="g-pop" style="--d:640ms"><circle class="g-node g-ct g-strong" cx="290" cy="170" r="22"/><text class="g-glyph g-ct-t" x="290" y="175">Em</text><text class="g-t g-mid g-ink" x="290" y="214">a.rivera@example.net</text></g>
+              <g class="g-pop" style="--d:880ms"><circle class="g-node g-in" cx="382" cy="108" r="15"/><text class="g-glyph g-in-t" x="382" y="112">Dn</text><text class="g-t g-sm g-mid" x="382" y="82">example.net</text></g>
+              <g class="g-pop" style="--d:760ms"><circle class="g-node g-id g-dash" cx="258" cy="282" r="15"/><text class="g-glyph g-id-t" x="258" y="287">@</text><text class="g-t g-sm" x="280" y="286">Mastodon, candidate</text></g>
+              <g class="g-pop" style="--d:700ms"><circle class="g-node g-unk g-dash" cx="200" cy="280" r="9"/><text class="g-glyph g-unk-t g-sm" x="200" y="284">?</text><text class="g-t g-sm g-mid" x="200" y="314">unknown, not a no</text></g>
+            </g>
+          </svg>
+          <figcaption>Illustration with reserved example data.</figcaption>
+        </figure>
+      </article>
+
+      <article class="ld-ch" aria-labelledby="ld-ch2-title">
+        <div class="ld-ch-copy" data-reveal-stagger="80">
+          <p class="ld-ch-n" data-reveal><span>02</span>Exposure</p>
+          <h3 id="ld-ch2-title" data-reveal>Breach exposure, without the secrets.</h3>
+          <p data-reveal>Email lookups ask public breach indexes where an address appears. You get the breach name, its date and the kinds of data involved, with the provider that reported it.</p>
+          <ul class="ld-ch-facts" data-reveal>
+            <li>Never passwords, hashes, session cookies or stealer-log contents.</li>
+            <li>The local server strips sensitive fields before results reach the browser.</li>
+            <li>No breach doesn't mean safe. A match doesn't prove a current compromise.</li>
+          </ul>
+        </div>
+        <figure class="ld-ch-fig" data-reveal="fade" data-live>
+          <svg class="ld-g" viewBox="0 0 420 340" role="img" aria-labelledby="ld-g2-t"><title id="ld-g2-t">One email address with three example breach records showing name, date, provider and data categories. Passwords, hashes, cookies and stealer logs are never retrieved.</title>
+            <g class="g-pop" style="--d:40ms"><rect class="g-chip" x="12" y="12" width="176" height="34" rx="10"/><text class="g-m g-ink" x="26" y="34">a.rivera@example.net</text></g>
+            <text class="g-t g-fade" style="--d:120ms" x="202" y="34">3 breaches · metadata only</text>
+            <g class="g-row" style="--d:200ms"><rect class="g-card" x="12" y="60" width="396" height="52" rx="12"/><circle class="g-exp" cx="30" cy="80" r="4"/><text class="g-t g-b g-ink" x="42" y="84">Example forum</text><text class="g-m g-sm" x="42" y="101">2019-03 · XposedOrNot</text>
+              <rect class="g-pill" x="226" y="74" width="52" height="22" rx="11"/><text class="g-t g-sm g-mid" x="252" y="89">Email</text><rect class="g-pill" x="284" y="74" width="78" height="22" rx="11"/><text class="g-t g-sm g-mid" x="323" y="89">Username</text><rect class="g-pill" x="368" y="74" width="30" height="22" rx="11"/><text class="g-t g-sm g-mid" x="383" y="89">IP</text></g>
+            <g class="g-row" style="--d:300ms"><rect class="g-card" x="12" y="122" width="396" height="52" rx="12"/><circle class="g-exp" cx="30" cy="142" r="4"/><text class="g-t g-b g-ink" x="42" y="146">Example shop</text><text class="g-m g-sm" x="42" y="163">2021-11 · LeakCheck</text>
+              <rect class="g-pill" x="226" y="136" width="52" height="22" rx="11"/><text class="g-t g-sm g-mid" x="252" y="151">Email</text><rect class="g-pill" x="284" y="136" width="54" height="22" rx="11"/><text class="g-t g-sm g-mid" x="311" y="151">Name</text></g>
+            <g class="g-row" style="--d:400ms"><rect class="g-card" x="12" y="184" width="396" height="52" rx="12"/><circle class="g-exp" cx="30" cy="204" r="4"/><text class="g-t g-b g-ink" x="42" y="208">Example app</text><text class="g-m g-sm" x="42" y="225">2023-06 · XposedOrNot</text>
+              <rect class="g-pill" x="226" y="198" width="52" height="22" rx="11"/><text class="g-t g-sm g-mid" x="252" y="213">Email</text><rect class="g-pill" x="284" y="198" width="56" height="22" rx="11"/><text class="g-t g-sm g-mid" x="312" y="213">Phone</text></g>
+            <g class="g-fade" style="--d:520ms"><rect class="g-ghost" x="12" y="252" width="396" height="76" rx="12"/><text class="g-t g-b g-ink" x="28" y="280">Never retrieved</text><text class="g-t g-sm" x="150" y="280">removed by your local server</text>
+              <text class="g-m g-sm g-faint-t" x="28" y="310">passwords</text><text class="g-m g-sm g-faint-t" x="118" y="310">hashes</text><text class="g-m g-sm g-faint-t" x="184" y="310">cookies</text><text class="g-m g-sm g-faint-t" x="254" y="310">stealer logs</text></g>
+            <g class="g-strike"><path class="g-ln g-exp-ln g-draw" style="--d:760ms" pathLength="1" d="M25 306H96"/><path class="g-ln g-exp-ln g-draw" style="--d:820ms" pathLength="1" d="M115 306H164"/><path class="g-ln g-exp-ln g-draw" style="--d:880ms" pathLength="1" d="M181 306H238"/><path class="g-ln g-exp-ln g-draw" style="--d:940ms" pathLength="1" d="M251 306H344"/></g>
+          </svg>
+          <figcaption>Illustration with reserved example data.</figcaption>
+        </figure>
+      </article>
+
+      <article class="ld-ch" aria-labelledby="ld-ch3-title">
+        <div class="ld-ch-copy" data-reveal-stagger="80">
+          <p class="ld-ch-n" data-reveal><span>03</span>Anonymity</p>
+          <h3 id="ld-ch3-title" data-reveal>Choose the route your lookups take.</h3>
+          <p data-reveal>Turn on Anonymity in Settings and lookups leave through Tor, a SOCKS5 proxy or an HTTP proxy instead of your own address. It is off until you switch it on.</p>
+          <ul class="ld-ch-facts" data-reveal>
+            <li>Host names resolve at the proxy, so DNS doesn't leak.</li>
+            <li>Each provider gets its own Tor circuit, so providers can't link your requests by exit address.</li>
+            <li>The kill switch, on by default, blocks lookups instead of sending them directly when the proxy drops.</li>
+          </ul>
+        </div>
+        <figure class="ld-ch-fig" data-reveal="fade" data-live>
+          <svg class="ld-g" viewBox="0 0 420 340" role="img" aria-labelledby="ld-g3-t"><title id="ld-g3-t">Lookups leave Lattice through a proxy, with a separate Tor circuit for each provider, DNS resolved at the proxy and a kill switch that blocks lookups if the proxy drops.</title>
+            <text class="g-t g-mid g-fade" style="--d:80ms" x="210" y="22">Tor, SOCKS5 or HTTP proxy</text>
+            <g class="g-edges">
+              <path class="g-ln g-ac g-draw" style="--d:240ms" pathLength="1" d="M96 160L170 84L250 56L320 60"/>
+              <path class="g-ln g-ac g-draw" style="--d:340ms" pathLength="1" d="M96 170L170 176L250 160L320 170"/>
+              <path class="g-ln g-ac g-draw" style="--d:440ms" pathLength="1" d="M96 180L170 262L250 288L320 280"/>
+            </g>
+            <g class="g-hops">
+              <circle class="g-hop g-pop" style="--d:420ms" cx="170" cy="84" r="6"/><circle class="g-hop g-pop" style="--d:480ms" cx="250" cy="56" r="6"/>
+              <circle class="g-hop g-pop" style="--d:520ms" cx="170" cy="176" r="6"/><circle class="g-hop g-pop" style="--d:580ms" cx="250" cy="160" r="6"/>
+              <circle class="g-hop g-pop" style="--d:620ms" cx="170" cy="262" r="6"/><circle class="g-hop g-pop" style="--d:680ms" cx="250" cy="288" r="6"/>
+            </g>
+            <g class="g-pkts" aria-hidden="true"><circle class="g-pkt g-pkt-1" r="4"/><circle class="g-pkt g-pkt-2" r="4"/><circle class="g-pkt g-pkt-3" r="4"/></g>
+            <g class="g-pop" style="--d:60ms"><rect class="g-card g-strong-card" x="12" y="140" width="84" height="60" rx="14"/><text class="g-t g-b g-mid g-ink" x="54" y="166">Lattice</text><text class="g-t g-sm g-mid" x="54" y="185">your PC</text></g>
+            <g class="g-fade" style="--d:160ms"><text class="g-t g-sm" x="12" y="104">DNS resolved</text><text class="g-t g-sm" x="12" y="120">at the proxy</text></g>
+            <g class="g-pop" style="--d:760ms"><rect class="g-chip" x="320" y="42" width="88" height="36" rx="10"/><text class="g-m g-mid g-ink" x="364" y="64">github</text></g>
+            <g class="g-pop" style="--d:820ms"><rect class="g-chip" x="320" y="152" width="88" height="36" rx="10"/><text class="g-m g-mid g-ink" x="364" y="174">gravatar</text></g>
+            <g class="g-pop" style="--d:880ms"><rect class="g-chip" x="320" y="262" width="88" height="36" rx="10"/><text class="g-m g-mid g-ink" x="364" y="284">rdap</text></g>
+            <g class="g-fade" style="--d:600ms"><rect class="g-ghost" x="12" y="232" width="124" height="64" rx="12"/><text class="g-t g-b g-ink" x="24" y="254">Kill switch</text><text class="g-t g-sm" x="24" y="272">blocks lookups</text><text class="g-t g-sm" x="24" y="288">if the proxy drops</text></g>
+            <text class="g-t g-sm g-mid g-fade" style="--d:940ms" x="210" y="328">a separate Tor circuit per provider</text>
+          </svg>
+          <figcaption>Illustration. Anonymity is off by default and needs the local server.</figcaption>
+        </figure>
+      </article>
+
+      <article class="ld-ch" aria-labelledby="ld-ch4-title">
+        <div class="ld-ch-copy" data-reveal-stagger="80">
+          <p class="ld-ch-n" data-reveal><span>04</span>Local-first</p>
+          <h3 id="ld-ch4-title" data-reveal>Your computer is the whole product.</h3>
+          <p data-reveal>Lattice is a small server that runs on your machine and opens in your browser. No account, no Lattice cloud, no telemetry. Identifiers go only to the providers each lookup lists.</p>
+          <ul class="ld-ch-facts" data-reveal>
+            <li>History, pins and cases live in <code>state.json</code> in your data folder.</li>
+            <li>Keys stay in memory, or in your system's key store if you choose to remember them.</li>
+            <li>Local AI summaries go only to a model on this computer or your private network.</li>
+          </ul>
+        </div>
+        <figure class="ld-ch-fig" data-reveal="fade" data-live>
+          <svg class="ld-g" viewBox="0 0 420 340" role="img" aria-labelledby="ld-g4-t"><title id="ld-g4-t">Everything runs inside your computer: the Lattice server, state.json, your key store and Local AI. Only lookups leave, to the providers you chose. There is no Lattice cloud.</title>
+            <path class="g-bound g-draw" style="--d:60ms" pathLength="1" d="M34 12H246A22 22 0 0 1 268 34V306A22 22 0 0 1 246 328H34A22 22 0 0 1 12 306V34A22 22 0 0 1 34 12Z"/>
+            <text class="g-t g-b g-ink g-fade" style="--d:200ms" x="30" y="42">Your computer</text>
+            <g class="g-pop" style="--d:280ms"><rect class="g-card" x="28" y="60" width="224" height="50" rx="12"/><text class="g-t g-b g-ink" x="44" y="81">Lattice server</text><text class="g-m g-sm" x="44" y="98">localhost, port 3000</text></g>
+            <g class="g-pop" style="--d:360ms"><rect class="g-card" x="28" y="122" width="224" height="50" rx="12"/><text class="g-m g-b g-ink" x="44" y="143">state.json</text><text class="g-t g-sm" x="44" y="160">history · pins · cases</text></g>
+            <g class="g-pop" style="--d:440ms"><rect class="g-card" x="28" y="184" width="224" height="50" rx="12"/><text class="g-t g-b g-ink" x="44" y="205">Key store</text><text class="g-t g-sm" x="44" y="222">your system's, if you choose</text></g>
+            <g class="g-pop" style="--d:520ms"><rect class="g-card" x="28" y="246" width="224" height="50" rx="12"/><text class="g-t g-b g-ink" x="44" y="267">Local AI</text><text class="g-t g-sm" x="44" y="284">loopback or private LAN</text></g>
+            <path class="g-ln g-ac g-flow g-fade" style="--d:640ms" d="M252 85C272 85 280 90 300 90"/>
+            <g class="g-pop" style="--d:700ms"><rect class="g-chip g-strong-card" x="300" y="62" width="108" height="56" rx="12"/><text class="g-t g-b g-mid g-ink" x="354" y="86">Providers</text><text class="g-t g-sm g-mid" x="354" y="104">you chose</text></g>
+            <text class="g-t g-sm g-mid g-fade" style="--d:760ms" x="354" y="140">lookups only</text>
+            <g class="g-fade" style="--d:820ms"><rect class="g-ghost" x="300" y="196" width="108" height="76" rx="12"/><text class="g-t g-mid g-faint-t" x="354" y="222">Lattice cloud</text><text class="g-t g-sm g-mid" x="354" y="244">none</text><text class="g-t g-sm g-mid" x="354" y="260">no telemetry</text></g>
+            <path class="g-ln g-draw" style="--d:960ms" pathLength="1" d="M306 218H402"/>
+          </svg>
+          <figcaption>Illustration. Data folder and key store depend on your system.</figcaption>
+        </figure>
+      </article>
+    </section>
+
+    <section class="ld-section ld-cap" id="capabilities">
+      <div class="ld-cap-top">
+      <div class="ld-sec-head" data-reveal-stagger="90"><p class="ld-kicker" data-reveal>Modules</p><h2 data-reveal>Eight lookups. One workbench.</h2><p data-reveal>Each one shows what it checked, what it couldn't, and why.</p></div>
+      <dl class="ld-modules" data-reveal-stagger="70">
+        <div class="ld-mod" data-reveal><dt>Username</dt><dd>Profile APIs plus the WhatsMyName, Maigret, Sherlock and URL-status catalogs, merged into one row per site.</dd></div>
+        <div class="ld-mod" data-reveal><dt>Email</dt><dd>Where an address is registered, mail-provider and DNS checks, and breach exposure metadata.</dd></div>
+        <div class="ld-mod" data-reveal><dt>Phone</dt><dd>Numbering area and time zone, plus carrier and line type with your own API key.</dd></div>
+        <div class="ld-mod" data-reveal><dt>IP / Domain</dt><dd>DNS, RDAP, Wayback history, subdomain probes, and optional Shodan, AbuseIPDB and VirusTotal.</dd></div>
+        <div class="ld-mod" data-reveal><dt>Crypto</dt><dd>Address validation for eight chains, with balances and activity from public explorers.</dd></div>
+        <div class="ld-mod" data-reveal><dt>Text</dt><dd>Pulls emails, phones, handles, hosts and wallets out of pasted text, on your device.</dd></div>
+        <div class="ld-mod" data-reveal><dt>Image</dt><dd>EXIF, XMP and IPTC metadata, GPS, a perceptual hash, and reverse-image links.</dd></div>
+        <div class="ld-mod" data-reveal><dt>Deep Dive</dt><dd>Any mix of identifiers at once, with one extra hop, in a single graph and timeline.</dd></div>
       </dl>
-      <h3 class="ld-sub">Then review it all.</h3>
-      <dl class="ld-modules ld-modules-review">
-        <div><dt>History</dt><dd>Kept for the session, 30 days, or until you delete it.</dd></div>
-        <div><dt>Analytics</dt><dd>Coverage and a graph across every saved run.</dd></div>
-        <div><dt>Findings</dt><dd>Observed, exposure and candidate results, kept apart.</dd></div>
-        <div><dt>Leads</dt><dd>Identifiers your findings mention that you haven’t looked up yet.</dd></div>
-        <div><dt>Changes</dt><dd>What moved between two runs of the same subject.</dd></div>
-        <div><dt>Risk Intelligence</dt><dd>Scoring profiles and rules you can read and edit.</dd></div>
-        <div><dt>Cases</dt><dd>Your own entity graph, labelled links and a hypothesis board.</dd></div>
+      </div>
+      <h3 class="ld-sub" data-reveal>Then review it all.</h3>
+      <dl class="ld-modules ld-modules-review" data-reveal-stagger="60">
+        <div data-reveal><dt>History</dt><dd>Kept for the session, 30 days, or until you delete it.</dd></div>
+        <div data-reveal><dt>Analytics</dt><dd>Coverage and a graph across every saved run.</dd></div>
+        <div data-reveal><dt>Findings</dt><dd>Observed, exposure and candidate results, kept apart.</dd></div>
+        <div data-reveal><dt>Leads</dt><dd>Identifiers your findings mention that you haven’t looked up yet.</dd></div>
+        <div data-reveal><dt>Changes</dt><dd>What moved between two runs of the same subject.</dd></div>
+        <div data-reveal><dt>Risk Intelligence</dt><dd>Scoring profiles and rules you can read and edit.</dd></div>
+        <div data-reveal><dt>Cases</dt><dd>Your own entity graph, labelled links and a hypothesis board.</dd></div>
       </dl>
     </section>
 
     <section class="ld-section ld-method" id="how-it-works">
-      <div class="ld-sec-head"><h2>Every answer, as it came back.</h2><p>Each source reports its HTTP status, timing and response hash. A 429 reads as unknown, never as absence.</p></div>
+      <div class="ld-sec-head" data-reveal-stagger="90"><p class="ld-kicker" data-reveal>Method</p><h2 data-reveal>Every answer, as it came back.</h2><p data-reveal>Each source reports its HTTP status, timing and response hash. A 429 reads as unknown, never as absence.</p></div>
       <div class="ld-method-grid">
-        <ol class="ld-steps">
-          <li><b>Start from what you have.</b> One identifier or a pasted paragraph. Strike anything you don't want sent.</li>
-          <li><b>Read the responses.</b> Each source shows the status it returned. Blocks and rate limits are labelled.</li>
-          <li><b>Follow the graph.</b> Results become typed entities. Select one to see its links and load it into the right lookup.</li>
-          <li><b>Keep a case.</b> Label each connection observed, inferred or asserted, and note the evidence for and against.</li>
+        <ol class="ld-steps" data-scroll-progress data-reveal-stagger="120">
+          <li data-reveal><b>Start from what you have.</b> One identifier or a pasted paragraph. Strike anything you don't want sent.</li>
+          <li data-reveal><b>Read the responses.</b> Each source shows the status it returned. Blocks and rate limits are labelled.</li>
+          <li data-reveal><b>Follow the graph.</b> Results become typed entities. Select one to see its links and load it into the right lookup.</li>
+          <li data-reveal><b>Keep a case.</b> Label each connection observed, inferred or asserted, and note the evidence for and against.</li>
         </ol>
-        <figure class="ld-specimen" aria-label="Example of a lookup run">
+        <figure class="ld-specimen" data-reveal="scale" aria-label="Example of a lookup run">
           <div class="ld-spec-head"><span>Username · <b>rivera_a</b></span><span>Local server</span></div>
-          <table class="ld-spec-table"><thead><tr><th scope="col">Source</th><th scope="col">HTTP</th><th scope="col">Reported</th><th scope="col">Reads as</th></tr></thead><tbody>
-          <tr><td>github</td><td>200</td><td>Profile returned</td><td><span class="ld-st ld-st-ok">Provider</span></td></tr>
-          <tr><td>gitlab</td><td>404</td><td>No account at this path</td><td><span class="ld-st">Empty</span></td></tr>
-          <tr><td>reddit</td><td>429</td><td>Rate limited</td><td><span class="ld-st ld-st-unk">Unknown</span></td></tr>
-          <tr><td>url-status</td><td>—</td><td>3 of 511 page-verified</td><td><span class="ld-st ld-st-cand">Candidate</span></td></tr>
-          <tr><td>xposedornot</td><td>200</td><td>2 breaches</td><td><span class="ld-st ld-st-exp">Exposure</span></td></tr>
+          <table class="ld-spec-table"><thead><tr><th scope="col">Source</th><th scope="col">HTTP</th><th scope="col">Reported</th><th scope="col">Reads as</th></tr></thead><tbody data-reveal-stagger="90">
+          <tr data-reveal="fade"><td>github</td><td>200</td><td>Profile returned</td><td><span class="ld-st ld-st-ok">Provider</span></td></tr>
+          <tr data-reveal="fade"><td>gitlab</td><td>404</td><td>No account at this path</td><td><span class="ld-st">Empty</span></td></tr>
+          <tr data-reveal="fade"><td>reddit</td><td>429</td><td>Rate limited</td><td><span class="ld-st ld-st-unk">Unknown</span></td></tr>
+          <tr data-reveal="fade"><td>url-status</td><td>—</td><td>3 of 511 page-verified</td><td><span class="ld-st ld-st-cand">Candidate</span></td></tr>
+          <tr data-reveal="fade"><td>xposedornot</td><td>200</td><td>2 breaches</td><td><span class="ld-st ld-st-exp">Exposure</span></td></tr>
           </tbody></table>
         </figure>
       </div>
     </section>
 
     <section class="ld-section" id="limits">
-      <div class="ld-sec-head"><h2>Know the limits.</h2><p>Read this before you rely on a result.</p></div>
+      <div class="ld-sec-head" data-reveal-stagger="90"><p class="ld-kicker" data-reveal>Limits</p><h2 data-reveal>Know the limits.</h2><p data-reveal>Read this before you rely on a result.</p></div>
       <div class="ld-limits">
-        <div><h3>What it does</h3><ul>
+        <div data-reveal="left"><h3>What it does</h3><ul>
           <li>Sends what you enter only to the providers listed for that lookup, shown before you run.</li>
           <li>Uses API keys you bring. They stay in memory unless you choose to keep them, and never appear in exports.</li>
           <li>Keeps history, pins and cases in a local file you can clear.</li>
         </ul></div>
-        <div><h3>What it won't do</h3><ul>
+        <div data-reveal="right" data-reveal-delay="90"><h3>What it won't do</h3><ul>
           <li>Prove identity, ownership or compromise. A match is a lead.</li>
           <li>Treat a blocked or unavailable source as a negative.</li>
           <li>Retrieve passwords, cookies or stealer-log contents. Breach checks return the name, date and data types only.</li>
           <li>Merge identifiers into a person on its own.</li>
         </ul></div>
       </div>
-      <p class="ld-note">Only research identifiers you're authorised to look up. Providers may log and charge for requests. Risk Intelligence is a heuristic for ordering your review, not a judgement about anyone.</p>
+      <p class="ld-note" data-reveal="fade">Only research identifiers you're authorised to look up. Providers may log and charge for requests. Risk Intelligence is a heuristic for ordering your review, not a judgement about anyone.</p>
     </section>
 
     <section class="ld-section ld-faq" id="faq">
-      <div class="ld-sec-head"><h2>Questions, answered.</h2><p>Still stuck? The <a href="#guide">full guide</a> walks through every screen.</p></div>
-      <div class="ld-faq-list" data-faq-default="collapsed">
-<details class="ld-faq-item"><summary><h3>Do I need an account or a paid plan?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Lattice needs no account and no password. It opens straight into the Workbench on your computer, and there is no Lattice cloud.</p><p>Every lookup works without keys, using public sources. Some optional providers charge for their keys or count requests against a quota. Have I Been Pwned, for example, needs a paid subscription.</p></div></details>
-<details class="ld-faq-item"><summary><h3>What do I need to run Lattice?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Node.js 20 or newer. Start Lattice with <code>start.bat</code> on Windows, <code>./start.sh</code> on macOS or Linux, or <code>node launch.cjs</code> on any of them. It runs a small server on your own computer and opens your browser when it can.</p><p>Python 3.11.5 or newer is optional. It is only needed for Holehe, the extra email check.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Does Lattice run on a Mac or Linux?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Yes. The same folder runs everywhere. On macOS or Linux, open a terminal in the Lattice folder and run <code>./start.sh</code>. On Windows, double-click <code>start.bat</code>. <code>node launch.cjs</code> works on all three. Each needs Node.js 20 or newer.</p><p>Lattice was built and tested on Linux. It has not yet been tested on a real Windows or macOS machine, so please report anything that breaks.</p></div></details>
-<details class="ld-faq-item"><summary><h3>What is Holehe, and how do I install it?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Holehe checks whether an email address appears to be registered on a range of sites. It runs automatically in Email lookups once installed.</p><p>Install Python 3.11.5 or newer (on Windows, tick <b>Add python.exe to PATH</b>), then start Lattice again. <code>start.bat</code> or <code>./start.sh</code> runs <code>install-holehe.bat</code> or <code>install-holehe.sh</code>, which installs it from files bundled with Lattice. Until then, its checks read as unknown.</p></div></details>
-<details class="ld-faq-item"><summary><h3>What happens if port 3000 is already in use?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>The console shows <code>Server did not start. If the port is in use, edit PORT.txt and try again.</code></p><p>Stop Lattice, change the number in <code>PORT.txt</code> in the Lattice folder, for example to 3001, and start it again. History, pins and cases carry over, because they live in <code>state.json</code> on your computer, not in the browser.</p></div></details>
-<details class="ld-faq-item"><summary><h3>How do I update Lattice?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Lattice has no built-in updater. Download the new ZIP, extract all of it to a folder, and start it from there with <code>start.bat</code> or <code>./start.sh</code>.</p><p>History, pins and cases in <code>state.json</code> are reused, and remembered keys stay in your system's key store. If Settings shows keys in browser storage instead, export a key file first and import it afterwards.</p></div></details>
-<details class="ld-faq-item"><summary><h3>How fast is a username search?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Lattice checks the username APIs and a quick tier of about 1,450 of the highest-signal sites first. In testing, that tier answered in about 13 seconds, and it is shown as the main result.</p><p>The rest of the catalog then keeps going in the background as the deep scan. Starting a new search stops a deep scan that is still running.</p></div></details>
-<details class="ld-faq-item"><summary><h3>What is the deep scan?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>After the quick tier, Lattice checks the rest of the full catalog: about 26,600 sites from the complete Maigret catalog, WhatsMyName and Sherlock, deduplicated so each site is checked once.</p><p>A bar above the results shows progress and new candidates. Click <b>Stop</b> to end it. Results update when it finishes or stops, and sites it didn't reach stay unknown.</p></div></details>
-<details class="ld-faq-item"><summary><h3>What does an Email lookup check?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>DNS for the domain, Gravatar (sent only a SHA-256 hash), EmailRep, and XposedOrNot and LeakCheck's public index for breach names. It also searches GitHub commits, keys.openpgp.org and the Ubuntu keyserver for OpenPGP keys, and ORCID for public researcher records.</p><p>Holehe adds its checks when installed. Keys add providers such as Have I Been Pwned.</p></div></details>
-<details class="ld-faq-item"><summary><h3>What can the Text lookup pick out?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Emails, phone numbers, usernames, URLs, domains, IP addresses and checksum-valid crypto addresses. It also reads obfuscated emails such as <code>jane [at] example [dot] com</code>, defanged links such as <code>hxxp</code> and <code>[.]</code>, and fediverse handles such as <code>@alice@mastodon.social</code>. Dates, prices and order numbers aren't read as phones.</p><p>Extraction sends nothing. Afterwards, up to eight found emails go to XposedOrNot for breach names.</p></div></details>
-<details class="ld-faq-item"><summary><h3>How do I stop a lookup?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Click <b>Cancel</b> in the status box. Sources that didn't finish read as cancelled, never as negative.</p><p>A username deep scan has its own <b>Stop</b> button on its progress bar, and the quick-tier results stay. Email lookups with Holehe and Deep Dive runs with several rounds take longest, sometimes a few minutes.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Is unknown the same as not found?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>No. Unknown means a source gave no usable answer: it timed out, was blocked or rate-limited (HTTP 429), returned an error, rejected a key, or wasn't run. Not found means the source answered with no record, and covers only that source.</p><p>Unknown never counts as a negative or lowers a risk score. The <b>Unavailable</b> and <b>Not checked</b> filters list these sources.</p></div></details>
-<details class="ld-faq-item"><summary><h3>How accurate are username matches?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>A match shows that a profile with that handle exists, not who owns it. Different people reuse handles.</p><p>High confidence means a provider API hit, or a page-verified match another catalog agrees with. Medium means one verified match or two status-only catalogs that agree. Low means a status or redirect only. Soft 404s, login walls and parked pages are set aside. Treat every match as a lead.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Does a 404 count as not found?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>On catalog sites whose rule reads the HTTP status code, yes: a plain 404 counts as not found for that site, as Maigret itself reads it.</p><p>Timeouts, network errors, blocks (401 and 403), rate limits (429), server errors and challenge pages stay unknown. A not found covers only that one site.</p></div></details>
-<details class="ld-faq-item"><summary><h3>What do breach checks show?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>The breach name, its date and, where the provider gives them, the kinds of data involved, with the provider that reported it.</p><p>Lattice never retrieves passwords, password hashes, session cookies or stealer-log contents, and the local server removes sensitive fields before results reach the browser. No breach doesn't mean an address is safe, and a match doesn't prove a current compromise.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Does a phone lookup locate someone?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>No. The location is the numbering-plan or registration area the number was allocated to, with the carrier that holds the range. It is not the live location of the person who uses the number.</p><p>Numbers can be ported, so the carrier may be the original range holder rather than the current provider. A field no provider returned reads as unknown.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Do graph links prove it's one person?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>No. A link shows where a value appeared, not who owns it. A solid line was reported by a source. A dashed line is a candidate to review, such as a catalog hit, a handle variant or a Deep Dive pivot.</p><p>Lattice never merges identifiers into a person or adds case connections on its own. In Cases, you label each connection as observed, inferred or manually asserted.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Where is my data stored?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>History, pins, cases, risk rules and your theme are kept in <code>state.json</code> in <code>%LOCALAPPDATA%\Lattice</code> on Windows, or <code>~/.local/share/Lattice</code> on macOS and Linux. <code>LATTICE_DATA_DIR</code> picks another folder. Density and session-only history stay in the browser.</p><p>Nothing is stored on a Lattice server. The identifiers you look up go to the providers each lookup uses.</p></div></details>
-<details class="ld-faq-item"><summary><h3>How do I delete my data?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Use <b>Delete</b> on a History row or <b>Clear all history</b>, <b>Unpin all</b> for pins, <b>Delete case</b> for each case, and <b>Remove all keys</b> in Settings. Clearing History doesn't clear pins or cases.</p><p>To remove everything the local server stored, stop Lattice and delete <code>state.json</code> from the data folder. Deletion isn't secure erasure.</p></div></details>
-<details class="ld-faq-item"><summary><h3>What export formats are available?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>A result exports as JSON, redacted JSON, CSV, TXT, Markdown, an HTML report or an evidence bundle with a SHA-256 checksum. <b>Print / PDF</b> uses your browser. Graphs export as Graph JSON, GraphML (for Gephi, yEd and Maltego) or a link-table CSV.</p><p>API keys are never included. Only redacted JSON removes coordinates and credential fields, on a best-effort basis.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Do I need API keys?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>No. Every lookup runs public sources without keys. Each key adds a provider, such as Shodan for IP addresses, NumVerify for phone carriers or Have I Been Pwned for breaches.</p><p>Add keys in <b>Settings</b> &gt; <b>API keys</b>. Each provider row shows which lookups use it and has a <b>Get a key</b> link to the provider's key page.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Are my API keys safe?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>By default keys live only in memory and are gone when you close Lattice. Tick <b>Remember keys on this device</b> to keep them in your system's key store: Windows DPAPI, macOS Keychain or Secret Service on Linux, or an encrypted file in the data folder when none is available.</p><p>Keys never appear in exports or History, and the server keeps them out of its logs.</p></div></details>
-<details class="ld-faq-item"><summary><h3>Is it legal to use Lattice?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Research only identifiers you are authorized to look up. Whether a lookup is lawful depends on where you are, what you research and why, and Lattice can't decide that for you.</p><p>Providers may log the identifiers you send. Some checks, such as Holehe, can send a notice to the owner of an email address. Read each provider's terms before you use its key.</p></div></details>
-<details class="ld-faq-item"><summary><h3>How do I report a bug?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Email <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a> with the version from <b>Settings</b> &gt; <b>About</b>, the steps that led to the problem, and any message from the console window.</p><p>Say whether you're on Windows, macOS or Linux. A screenshot helps. Don't send identifiers or results you aren't allowed to share.</p></div></details>
+      <div class="ld-sec-head" data-reveal-stagger="90"><p class="ld-kicker" data-reveal>FAQ</p><h2 data-reveal>Questions, answered.</h2><p data-reveal>Still stuck? The <a href="#guide">full guide</a> walks through every screen.</p></div>
+      <div class="ld-faq-list" data-faq-default="collapsed" data-reveal-stagger="45">
+<details class="ld-faq-item" data-reveal><summary><h3>Do I need an account or a paid plan?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Lattice needs no account and no password. It opens straight into the Workbench on your computer, and there is no Lattice cloud.</p><p>Every lookup works without keys, using public sources. Some optional providers charge for their keys or count requests against a quota. Have I Been Pwned, for example, needs a paid subscription.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>What do I need to run Lattice?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Node.js 20 or newer. Start Lattice with <code>start.bat</code> on Windows, <code>./start.sh</code> on macOS or Linux, or <code>node launch.cjs</code> on any of them. It runs a small server on your own computer and opens your browser when it can.</p><p>Python 3.11.5 or newer is optional. It is only needed for Holehe, the extra email check.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Does Lattice run on a Mac or Linux?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Yes. The same folder runs everywhere. On macOS or Linux, open a terminal in the Lattice folder and run <code>./start.sh</code>. On Windows, double-click <code>start.bat</code>. <code>node launch.cjs</code> works on all three. Each needs Node.js 20 or newer.</p><p>Lattice was built and tested on Linux. It has not yet been tested on a real Windows or macOS machine, so please report anything that breaks.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>What is Holehe, and how do I install it?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Holehe checks whether an email address appears to be registered on a range of sites. It runs automatically in Email lookups once installed.</p><p>Install Python 3.11.5 or newer (on Windows, tick <b>Add python.exe to PATH</b>), then start Lattice again. <code>start.bat</code> or <code>./start.sh</code> runs <code>install-holehe.bat</code> or <code>install-holehe.sh</code>, which installs it from files bundled with Lattice. Until then, its checks read as unknown.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>What happens if port 3000 is already in use?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>The console shows <code>Server did not start. If the port is in use, edit PORT.txt and try again.</code></p><p>Stop Lattice, change the number in <code>PORT.txt</code> in the Lattice folder, for example to 3001, and start it again. History, pins and cases carry over, because they live in <code>state.json</code> on your computer, not in the browser.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>How do I update Lattice?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Lattice has no built-in updater. Download the new ZIP, extract all of it to a folder, and start it from there with <code>start.bat</code> or <code>./start.sh</code>.</p><p>History, pins and cases in <code>state.json</code> are reused, and remembered keys stay in your system's key store. If Settings shows keys in browser storage instead, export a key file first and import it afterwards.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>How fast is a username search?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Lattice checks the username APIs and a quick tier of about 1,450 of the highest-signal sites first. In testing, that tier answered in about 13 seconds, and it is shown as the main result.</p><p>The rest of the catalog then keeps going in the background as the deep scan. Starting a new search stops a deep scan that is still running.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>What is the deep scan?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>After the quick tier, Lattice checks the rest of the full catalog: about 26,600 sites from the complete Maigret catalog, WhatsMyName and Sherlock, deduplicated so each site is checked once.</p><p>A bar above the results shows progress and new candidates. Click <b>Stop</b> to end it. Results update when it finishes or stops, and sites it didn't reach stay unknown.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>What does an Email lookup check?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>DNS for the domain, Gravatar (sent only a SHA-256 hash), EmailRep, and XposedOrNot and LeakCheck's public index for breach names. It also searches GitHub commits, keys.openpgp.org and the Ubuntu keyserver for OpenPGP keys, and ORCID for public researcher records.</p><p>Holehe adds its checks when installed. Keys add providers such as Have I Been Pwned.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>What can the Text lookup pick out?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Emails, phone numbers, usernames, URLs, domains, IP addresses and checksum-valid crypto addresses. It also reads obfuscated emails such as <code>jane [at] example [dot] com</code>, defanged links such as <code>hxxp</code> and <code>[.]</code>, and fediverse handles such as <code>@alice@mastodon.social</code>. Dates, prices and order numbers aren't read as phones.</p><p>Extraction sends nothing. Afterwards, up to eight found emails go to XposedOrNot for breach names.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>How do I stop a lookup?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Click <b>Cancel</b> in the status box. Sources that didn't finish read as cancelled, never as negative.</p><p>A username deep scan has its own <b>Stop</b> button on its progress bar, and the quick-tier results stay. Email lookups with Holehe and Deep Dive runs with several rounds take longest, sometimes a few minutes.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Is unknown the same as not found?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>No. Unknown means a source gave no usable answer: it timed out, was blocked or rate-limited (HTTP 429), returned an error, rejected a key, or wasn't run. Not found means the source answered with no record, and covers only that source.</p><p>Unknown never counts as a negative or lowers a risk score. The <b>Unavailable</b> and <b>Not checked</b> filters list these sources.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>How accurate are username matches?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>A match shows that a profile with that handle exists, not who owns it. Different people reuse handles.</p><p>High confidence means a provider API hit, or a page-verified match another catalog agrees with. Medium means one verified match or two status-only catalogs that agree. Low means a status or redirect only. Soft 404s, login walls and parked pages are set aside. Treat every match as a lead.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Does a 404 count as not found?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>On catalog sites whose rule reads the HTTP status code, yes: a plain 404 counts as not found for that site, as Maigret itself reads it.</p><p>Timeouts, network errors, blocks (401 and 403), rate limits (429), server errors and challenge pages stay unknown. A not found covers only that one site.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>What do breach checks show?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>The breach name, its date and, where the provider gives them, the kinds of data involved, with the provider that reported it.</p><p>Lattice never retrieves passwords, password hashes, session cookies or stealer-log contents, and the local server removes sensitive fields before results reach the browser. No breach doesn't mean an address is safe, and a match doesn't prove a current compromise.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Does a phone lookup locate someone?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>No. The location is the numbering-plan or registration area the number was allocated to, with the carrier that holds the range. It is not the live location of the person who uses the number.</p><p>Numbers can be ported, so the carrier may be the original range holder rather than the current provider. A field no provider returned reads as unknown.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Do graph links prove it's one person?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>No. A link shows where a value appeared, not who owns it. A solid line was reported by a source. A dashed line is a candidate to review, such as a catalog hit, a handle variant or a Deep Dive pivot.</p><p>Lattice never merges identifiers into a person or adds case connections on its own. In Cases, you label each connection as observed, inferred or manually asserted.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Where is my data stored?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>History, pins, cases, risk rules and your theme are kept in <code>state.json</code> in <code>%LOCALAPPDATA%\Lattice</code> on Windows, or <code>~/.local/share/Lattice</code> on macOS and Linux. <code>LATTICE_DATA_DIR</code> picks another folder. Density and session-only history stay in the browser.</p><p>Nothing is stored on a Lattice server. The identifiers you look up go to the providers each lookup uses.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>How do I delete my data?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Use <b>Delete</b> on a History row or <b>Clear all history</b>, <b>Unpin all</b> for pins, <b>Delete case</b> for each case, and <b>Remove all keys</b> in Settings. Clearing History doesn't clear pins or cases.</p><p>To remove everything the local server stored, stop Lattice and delete <code>state.json</code> from the data folder. Deletion isn't secure erasure.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>What export formats are available?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>A result exports as JSON, redacted JSON, CSV, TXT, Markdown, an HTML report or an evidence bundle with a SHA-256 checksum. <b>Print / PDF</b> uses your browser. Graphs export as Graph JSON, GraphML (for Gephi, yEd and Maltego) or a link-table CSV.</p><p>API keys are never included. Only redacted JSON removes coordinates and credential fields, on a best-effort basis.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Do I need API keys?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>No. Every lookup runs public sources without keys. Each key adds a provider, such as Shodan for IP addresses, NumVerify for phone carriers or Have I Been Pwned for breaches.</p><p>Add keys in <b>Settings</b> &gt; <b>API keys</b>. Each provider row shows which lookups use it and has a <b>Get a key</b> link to the provider's key page.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Are my API keys safe?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>By default keys live only in memory and are gone when you close Lattice. Tick <b>Remember keys on this device</b> to keep them in your system's key store: Windows DPAPI, macOS Keychain or Secret Service on Linux, or an encrypted file in the data folder when none is available.</p><p>Keys never appear in exports or History, and the server keeps them out of its logs.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>Is it legal to use Lattice?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Research only identifiers you are authorized to look up. Whether a lookup is lawful depends on where you are, what you research and why, and Lattice can't decide that for you.</p><p>Providers may log the identifiers you send. Some checks, such as Holehe, can send a notice to the owner of an email address. Read each provider's terms before you use its key.</p></div></details>
+<details class="ld-faq-item" data-reveal><summary><h3>How do I report a bug?</h3><span class="ld-faq-chev" aria-hidden="true"></span></summary><div class="ld-faq-a"><p>Email <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a> with the version from <b>Settings</b> &gt; <b>About</b>, the steps that led to the problem, and any message from the console window.</p><p>Say whether you're on Windows, macOS or Linux. A screenshot helps. Don't send identifiers or results you aren't allowed to share.</p></div></details>
       </div>
     </section>
 
     <section class="ld-section ld-get" id="contact">
-      <div class="ld-cta">
+      <div class="ld-cta" data-reveal="scale" data-live>
         <div class="ld-cta-orb ld-cta-orb-a"></div><div class="ld-cta-orb ld-cta-orb-b"></div>
-        <h2>Up and running in a minute.</h2>
+        <svg class="ld-cta-art" viewBox="0 0 360 300" aria-hidden="true" focusable="false"><g class="ca-e"><path d="M40 60L130 40L220 90L300 50M130 40L150 150L220 90L270 190M40 60L60 170L150 150L120 250M60 170L120 250L230 260L270 190M220 90L300 140L270 190M150 150L230 260"/></g><g class="ca-n"><circle cx="40" cy="60" r="3"/><circle cx="130" cy="40" r="3"/><circle cx="220" cy="90" r="4"/><circle cx="300" cy="50" r="3"/><circle cx="150" cy="150" r="5"/><circle cx="60" cy="170" r="3"/><circle cx="270" cy="190" r="4"/><circle cx="300" cy="140" r="3"/><circle cx="120" cy="250" r="3"/><circle cx="230" cy="260" r="3"/></g><circle class="ca-pulse" cx="150" cy="150" r="5"/></svg>
+        <div class="ld-cta-copy">
+          <p class="ld-kicker">Get it</p>
+          <h2>Up and running in a minute.</h2>
+          <a class="ld-cta-btn" href="#workbench">Open the workbench</a>
+        </div>
         <ol class="ld-install"><li>Install Node.js 20 or newer.</li><li>Extract the zip to a folder you control.</li><li>Windows: double-click <code>start.bat</code>. macOS or Linux: run <code>./start.sh</code>. The workbench opens in your browser.</li></ol>
-        <a class="ld-cta-btn" href="#workbench">Open the workbench</a>
       </div>
-      <p class="ld-contact">Questions or a bug? <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a></p>
+      <p class="ld-contact" data-reveal="fade">Questions or a bug? <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a></p>
     </section>
   </main>
   <main id="guide" class="gd" hidden>
@@ -274,7 +438,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li>Open the folder you extracted.</li>
 <li>Windows: double-click <code>start.bat</code>. A console window titled <b>Lattice - Local Windows server</b> opens. macOS or Linux: open a terminal in the folder and run <code>./start.sh</code> (or <code>sh start.sh</code>). On any system, <code>node launch.cjs</code> starts Lattice without the Holehe setup.</li>
 <li>The launcher checks for Node.js, then runs the Holehe setup (<code>install-holehe.bat</code> or <code>install-holehe.sh</code>). If Python is missing, it prints a warning and continues without Holehe.</li>
-<li>The console prints <code>Starting Lattice 2.0.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
+<li>The console prints <code>Starting Lattice 2.1.0 on http://127.0.0.1:3000/</code>, then <code>Lattice is ready at http://127.0.0.1:3000/</code>.</li>
 <li>Your browser opens to that address. If it does not open, copy the address from the console or terminal into your browser.</li>
 <li>Keep the console window or terminal open while you use Lattice. Closing it stops the local server.</li>
 </ol>
@@ -1371,21 +1535,21 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <footer class="lp-end"><p>Questions? <a href="mailto:latticetechsupport@gmail.com">latticetechsupport@gmail.com</a></p><a class="ld-btn" href="#home">Back to Lattice</a></footer>
 </main>
 <!-- legal:end -->
-  <footer class="ld-foot"><div class="ld-wrap ld-foot-in"><span>Lattice. Public-source research, with the source in view.</span><div class="legal-links"><a href="#privacy">Privacy policy</a><a href="#terms">Terms of service</a><a href="mailto:latticetechsupport@gmail.com">Contact</a></div></div></footer>
+  <footer class="ld-foot"><div class="ld-wrap ld-foot-in"><span class="ld-foot-tag">Lattice. Public-source research, with the source in view.</span><span class="ld-copy">© 2026 the Lattice developers</span><div class="legal-links"><a href="#privacy">Privacy policy</a><a href="#terms">Terms of service</a><a href="mailto:latticetechsupport@gmail.com">Contact</a></div></div></footer>
 </div>
 <dialog id="command-palette" aria-label="Command palette"><div class="palette-box"><div class="palette-head"><span class="section-kicker">JUMP TO</span><kbd>Esc</kbd></div><input id="palette-input" placeholder="Type a module or action…" autocomplete="off" spellcheck="false" aria-label="Search modules and actions"><div id="palette-list" class="palette-list" role="listbox" aria-label="Commands"></div></div></dialog>
 <div id="lattice-toast" class="lattice-toast" role="status" aria-live="polite" hidden></div>
 
 <div class="layout" id="workbench-layout">
-  <aside class="rail" aria-label="Primary navigation"><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="lt-icon" style="width:29px;height:29px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="29" height="29" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="29" height="29" decoding="async"></span></span></div><div><strong>Lattice</strong><span>Research workspace</span></div></div><div class="side-label">Lookups</div><nav id="module-nav" aria-label="Research modules"></nav><div class="rail-bottom"><div class="mode-box"><div><b id="mode-title">Browser mode</b><small id="mode-side">Local tools available</small></div></div><button class="settings-link" id="settings-btn" type="button"><span class="settings-icon" aria-hidden="true">⚙</span> Settings <span class="settings-arrow" aria-hidden="true">API keys · network</span></button><div class="rail-footer">Lattice <span>·</span> Research workspace</div></div></aside>
-  <main class="main"><header class="topbar"><div class="crumb"><a class="workbench-home" href="#home">← Home</a><span>Lookup</span><span class="slash">/</span><b id="crumb-active">Username</b></div><div class="top-right"><span class="quiet-label"><span id="mode-top">Browser mode</span></span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme">◐</button><button id="settings-mobile" class="mobile-settings" type="button" aria-label="Open settings">⚙</button></div></header>
+  <aside class="rail" aria-label="Primary navigation"><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="lt-icon" style="width:29px;height:29px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="29" height="29" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="29" height="29" decoding="async"></span></span></div><div><strong>Lattice</strong><span>Research workspace</span></div></div><div class="side-label">Lookups</div><nav id="module-nav" aria-label="Research modules"></nav><div class="rail-bottom"><div class="mode-box"><div><b id="mode-title">Browser mode</b><small id="mode-side">Local tools available</small></div></div><button class="settings-link" id="settings-btn" type="button"><span class="settings-icon" aria-hidden="true"><svg class="lc-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></span> Settings <span class="settings-arrow" aria-hidden="true">API keys · network</span></button><div class="rail-footer">Lattice <span>·</span> Research workspace</div></div></aside>
+  <main class="main"><header class="topbar"><div class="crumb"><a class="workbench-home" href="#home">← Home</a><span>Lookup</span><span class="slash">/</span><b id="crumb-active">Username</b></div><div class="top-right"><span class="quiet-label"><span id="mode-top">Browser mode</span></span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme">◐</button><button id="settings-mobile" class="mobile-settings" type="button" aria-label="Open settings"><svg class="lc-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button></div></header>
   <div class="content"><div class="welcome"><div><h1>Workbench</h1><p>Pick a lookup, enter what you have, and read each source response as it comes back. Results feed the entity graph and Insights.</p></div><div class="welcome-note"><div><strong>Results are leads</strong><p>Blocked, rate-limited and unchecked sources are shown as unknown, never as a no.</p></div></div></div>
   <div class="section-heading"><div><span class="section-kicker">Lookups</span><h2>Select a lookup</h2></div><span class="section-meta">8 lookups <span>·</span> 5 review views</span></div>
   <div id="module-grid" class="module-grid" aria-label="Research modules"></div>
   <div id="pins-row" class="pins-row" hidden><div class="pins-head"><span class="section-kicker">PINNED RESULTS · saved separately on this device; may include GPS. Clearing History does not clear pins.</span><button type="button" class="secondary" id="pins-clear">Unpin all</button></div><div id="pins-list" class="pins-list"></div><details class="pin-compare"><summary>Compare two pinned runs</summary><p>Local comparison of source statuses, matched by source label; duplicate labels are listed together. Differences do not prove identity or explain why results changed; a source not in a run was not necessarily absent.</p><div class="pin-compare-controls"><label>Run A <select id="compare-pin-a"></select></label><label>Run B <select id="compare-pin-b"></select></label><button type="button" class="secondary" id="compare-pins">Compare</button></div><div id="pin-compare-output" aria-live="polite"></div></details></div>
   <section class="search-panel" id="search-panel"><div class="panel-heading"><div><span class="section-kicker">Active module <span id="module-num">/ 01</span></span><h2 id="form-title">Username lookup</h2><p id="form-description"></p></div><div class="panel-badge" id="form-badge">USERNAME</div></div>
-    <form id="scan-form"><label class="input-label" id="target-label" for="target-input">Username</label><div class="input-row" id="text-row"><div class="input-wrap" id="input-wrap"><div class="phone-country-control" id="phone-country-control" hidden><span aria-hidden="true">🌐</span><select id="phone-country" aria-label="Country calling code"><option value="auto">🌐 Detect automatically</option></select></div><span id="input-icon" aria-hidden="true">@</span><input id="target-input" autocomplete="off" spellcheck="false" placeholder="Enter a username" maxlength="512"></div><button type="submit" class="primary" id="scan-button"><span>Run lookup</span><span aria-hidden="true">↗</span></button></div>
-    <div id="image-row" class="image-row" hidden><label class="upload" for="image-input"><span class="upload-mark">↥</span><span><b>Choose an image</b><small>JPG, PNG, HEIC or WebP · up to 25 MB</small></span><span class="upload-action">Browse files</span></label><input id="image-input" type="file" accept="image/*" class="sr-only"><div id="file-name" class="selected-file"></div><div class="image-options"><label><input type="checkbox" id="opt-commons"> Exact file lookup on Wikimedia <small>(sends the image hash)</small></label><label><input type="checkbox" id="opt-hashlookup"> Check public hash databases <small>(sends the SHA-1 hash)</small></label><label><input type="checkbox" id="opt-exiftool"> Use installed ExifTool <small>(local server required)</small></label><label><input type="checkbox" id="opt-geocode"> Approximate GPS lookup <small>(sends coordinates to OpenStreetMap)</small></label></div><button type="submit" class="primary image-submit"><span>Analyze image</span><span aria-hidden="true">↗</span></button></div>
+    <form id="scan-form"><label class="input-label" id="target-label" for="target-input">Username</label><div class="input-row" id="text-row"><div class="input-wrap" id="input-wrap"><div class="phone-country-control" id="phone-country-control" hidden><span aria-hidden="true"><svg class="lc-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.6 5.3 3.6 8.5s-1 6.1-3.6 8.5M12 3.5C9.4 5.9 8.4 8.8 8.4 12s1 6.1 3.6 8.5"/></svg></span><select id="phone-country" aria-label="Country calling code"><option value="auto">🌐 Detect automatically</option></select></div><span id="input-icon" aria-hidden="true">@</span><input id="target-input" autocomplete="off" spellcheck="false" placeholder="Enter a username" maxlength="512"></div><button type="submit" class="primary" id="scan-button"><span>Run lookup</span><span aria-hidden="true">↗</span></button></div>
+    <div id="image-row" class="image-row" hidden><label class="upload" for="image-input"><span class="upload-mark" aria-hidden="true"><svg class="lc-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg></span><span><b>Choose an image</b><small>JPG, PNG, HEIC or WebP · up to 25 MB</small></span><span class="upload-action">Browse files</span></label><input id="image-input" type="file" accept="image/*" class="sr-only"><div id="file-name" class="selected-file"></div><div class="image-options"><label><input type="checkbox" id="opt-commons"> Exact file lookup on Wikimedia <small>(sends the image hash)</small></label><label><input type="checkbox" id="opt-hashlookup"> Check public hash databases <small>(sends the SHA-1 hash)</small></label><label><input type="checkbox" id="opt-exiftool"> Use installed ExifTool <small>(local server required)</small></label><label><input type="checkbox" id="opt-geocode"> Approximate GPS lookup <small>(sends coordinates to OpenStreetMap)</small></label></div><button type="submit" class="primary image-submit"><span>Analyze image</span><span aria-hidden="true">↗</span></button></div>
     <div id="textarea-row" hidden><textarea id="target-area" class="target-area" rows="7" maxlength="200000" autocomplete="off" spellcheck="false" placeholder="Paste text — emails, phone numbers, domains, URLs, social handles, crypto addresses, hashes, coordinates…" aria-label="Text to analyze"></textarea><div class="textarea-actions"><small id="target-area-count">0 / 200000 characters</small><button type="submit" class="primary" id="textarea-button"><span>Extract entities</span><span aria-hidden="true">↗</span></button></div></div>
     <div id="deep-seeds-row" hidden><div class="deep-seeds-head"><b>Detected starting points</b><small id="deep-seeds-note">Extracted on this device · remove anything you do not want to send</small></div><div id="deep-seeds" class="deep-seeds" aria-live="polite"></div></div>
     <div id="deep-option" class="footprint-option" hidden><div class="deep-controls"><label>Pivot rounds <select id="deep-rounds"><option value="2" selected>2 — seeds + one discovery wave</option><option value="3">3 — seeds + two discovery waves</option><option value="4">4 — seeds + three discovery waves</option></select></label><label>Source-record soft threshold <select id="deep-budget"><option value="80">80 — fast</option><option value="150" selected>150 — balanced</option><option value="300">300 — thorough</option><option value="600">600 — exhaustive</option></select></label><label>Web search <select id="deep-web-search"><option value="off" selected>Off — manual links only</option><option value="on">On — exact-phrase DuckDuckGo (explicit opt-in)</option></select></label><label>Parallel checks <select id="deep-concurrency"><option value="1">1 — one at a time</option><option value="2">2</option><option value="3" selected>3 — balanced</option><option value="4">4 — fastest</option></select></label><label>Extra pivot hop <select id="deep-pivot-hop"><option value="off" selected>Off</option><option value="on">On — check up to 6 discoveries left after the last round</option></select></label><label>Catalog sweep <select id="deep-catalogs"><option value="off" selected>Off — no separate integrated sweep</option><option value="seeds">Seed handles + emails (max 2 each)</option><option value="all">All handles (max 4) + seed emails</option></select></label></div><p>Each round runs the matching module on every known identifier, then pivots on structured discoveries: an email's local part is tried as a username (a guess, flagged as a candidate), non-freemail domains get domain checks, resolved A/AAAA addresses get IP checks, and identifiers reported inside response payloads (a contact email in a bio, a linked domain) become candidates labeled with the source that reported them. A discovered identifier is a lead to verify — never a confirmed link — and conflicting values are kept side by side.</p><p>Person and street-address seeds are supported. A name fans out to clearly labeled handle-variant guesses, a public GitHub profile search and — when web search is on — an exact-phrase DuckDuckGo query: automated search-engine use sits outside the engine's published terms of use, and the phrase does go to DuckDuckGo. An address is geocoded by OpenStreetMap to a canonical form and coordinates; there is no keyless resident or ownership lookup. None of these results proves identity.</p><p>Pivot rounds run the matching base modules; the standalone Username module's automatic URL-status catalog is not re-run inside each pivot round. The threshold counts recorded source checks, including skipped checks, not network requests. Automatic cross-module breach checks run after the deep rounds and are reported separately from the round-budget usage. It is checked between child modules, so the last batch can exceed it. URL-status site attempts and candidate/control page fetches are additional and not bounded by this threshold. The integrated catalogs (WhatsMyName, Maigret, Sherlock) and Holehe are available as a separate, explicitly chosen catalog sweep that runs after the rounds. Focused sweeps the pasted seed handles (up to 2) and seed emails (up to 2); All sweeps the top handle findings instead (up to 4), which can include unverified candidates discovered during the investigation — email-local-part guesses, bio-harvested handles, GitHub search hits — and the run log lists every swept handle with its provenance and confidence. The sweep’s adapter calls, per-site checks and Holehe modules sit outside that threshold, take minutes per handle like the standalone modules, and every sweep candidate stays an unverified lead. Phone numbers are never guessed out of response payloads.</p></div>
@@ -1408,6 +1572,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     <div id="history-list" class="history-list"></div>
   </section>
     <div id="status-box" class="status-box" aria-live="polite" hidden><span class="pulse-indicator" aria-hidden="true"><i></i><i></i><i></i></span><div><strong id="status-title">Checking sources</strong><span id="status-message">This can take a moment.</span></div><button id="cancel-btn" type="button" class="text-button">Cancel</button></div>
+    <div class="lc-skeleton" aria-hidden="true"><div class="lc-sk-head"><span class="lt-skeleton" style="width:34%"></span><span class="lt-skeleton" style="width:58%"></span></div><div class="lc-sk-counts"><span class="lt-skeleton is-block"></span><span class="lt-skeleton is-block"></span><span class="lt-skeleton is-block"></span><span class="lt-skeleton is-block"></span></div><div class="lc-sk-rows"><span class="lt-skeleton" style="width:92%"></span><span class="lt-skeleton" style="width:78%"></span><span class="lt-skeleton" style="width:85%"></span><span class="lt-skeleton" style="width:64%"></span></div></div>
   <section class="empty-state" id="empty-state"><div class="empty-art" aria-hidden="true"><span class="lt-icon" style="width:44px;height:44px"><span class="lt-flip"><img class="lt-light" src="branding/Lattice-icon.png" alt="" width="44" height="44" decoding="async"><img class="lt-dark" src="branding/Lattice-icon-dark.png" alt="" width="44" height="44" decoding="async"></span></span></div><h3>No lookup run yet</h3><p>Enter a target above to review its source responses.</p><div class="empty-tag">SOURCE-LINKED RESULTS</div></section>
   <section id="results" class="results" aria-live="polite" hidden></section><button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top" hidden>↑ <span>Top</span></button>
   <footer class="foot"><span>Lattice <span class="foot-dot">·</span> Research workspace</span><span class="workbench-foot-links"><a href="#privacy">Privacy policy</a><a href="#terms">Terms of service</a><a href="mailto:latticetechsupport@gmail.com">Contact</a></span></footer></div></main>
@@ -1561,7 +1726,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <p class="dialog-foot">Keys stay in memory unless you turn on Remember keys on this device.</p>
 </form></dialog>
 <script src="frontend/runtime/capability.js"></script><script src="shared/provider-adapters.js"></script><script src="shared/sanitize.js"></script><script src="shared/source-families.js"></script><script src="shared/username-words.js"></script><script src="shared/username-rarity.js"></script><script src="shared/contradictions.js"></script><script src="shared/phone-agreement.js"></script><script src="shared/timeline.js"></script><script src="shared/key-uids.js"></script><script src="shared/wayback.js"></script><script src="shared/score-explain.js"></script><script src="frontend/runtime/search-prefs.js"></script><script src="shared/correlation/entities.js"></script><script src="shared/correlation/relationships.js"></script><script src="shared/correlation/graph.js"></script><script src="shared/correlation/algorithms.js"></script><script src="shared/correlation/rules.js"></script><script src="shared/correlation/engine.js"></script><script src="shared/correlation/ops.js"></script><script src="shared/correlation/client.js"></script><script src="local-storage.js"></script>
-<script src="frontend/landing/landing.js"></script><script src="frontend/landing/hero-lattice.js"></script><script src="frontend/landing/hero-graph.js" defer></script><script src="frontend/catalog/username-catalog.js"></script><script src="frontend/vendor/exifr.js"></script><script src="frontend/vendor/libphonenumber.js"></script><script src="frontend/loader.js"></script><script src="frontend/graph/entity-graph.js"></script>
+<script src="frontend/landing/landing.js"></script><script src="frontend/landing/hero-lattice.js"></script><script src="frontend/landing/landing-story.js"></script><script src="frontend/landing/hero-graph.js" defer></script><script src="frontend/catalog/username-catalog.js"></script><script src="frontend/vendor/exifr.js"></script><script src="frontend/vendor/libphonenumber.js"></script><script src="frontend/loader.js"></script><script src="frontend/graph/entity-graph.js"></script>
 <script src="frontend/engine/phone-numbering.js"></script>
 <script src="frontend/engine/core-transport.js"></script>
 <script src="frontend/engine/identifiers.js"></script>
@@ -1594,6 +1759,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script src="frontend/workbench/provider-renderers.js"></script>
 <script src="frontend/workbench/exports-and-ai.js"></script>
 <script src="frontend/workbench/run-summary.js"></script>
+<script src="frontend/workbench/console-motion.js"></script>
 <script src="frontend/workbench/start.js"></script>
 <script src="frontend/workbench/bootstrap.js"></script>
 <!-- LATTICE_INSIGHTS_LAYER -->
@@ -1602,6 +1768,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script src="frontend/insights/findings-model.js"></script>
 <script src="frontend/insights/risk-model.js"></script>
 <script src="frontend/insights/insight-ui.js"></script>
+<script src="frontend/insights/surface-motion.js"></script>
 <script src="frontend/insights/analytics.js"></script>
 <script src="frontend/insights/findings-view.js"></script>
 <script src="frontend/insights/risk-view.js"></script>

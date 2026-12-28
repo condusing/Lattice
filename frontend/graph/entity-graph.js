@@ -665,6 +665,11 @@
     } catch (_) {}
   }
 
+  // Display names for link classes. Labels only: the kind a link carries is
+  // never changed here, and a candidate never reads as an identity.
+  var KIND_ORDER = ['observed', 'provider', 'asserted', 'inferred', 'candidate', 'disputed'];
+  var KIND_LABELS = { observed: 'Observed', provider: 'Provider-reported', asserted: 'Manually asserted', inferred: 'Inferred', candidate: 'Candidate', disputed: 'Disputed' };
+
   var pivotHook = null;
   function setPivot(fn) { pivotHook = typeof fn === 'function' ? fn : null; }
 
@@ -721,6 +726,20 @@
       b.onclick = function () { hidden[t] = !hidden[t]; b.setAttribute('aria-pressed', hidden[t] ? 'false' : 'true'); applyVisibility(); };
       legend.append(b);
     });
+    // Link classes present in this graph, drawn as the line style each uses,
+    // so a dashed or dotted link reads without hovering it.
+    var kinds = Object.create(null); g.edges.forEach(function (e) { kinds[e.kind] = (kinds[e.kind] || 0) + 1; });
+    var kindKeys = KIND_ORDER.filter(function (k) { return kinds[k]; }).concat(Object.keys(kinds).filter(function (k) { return KIND_ORDER.indexOf(k) < 0; }).sort());
+    if (kindKeys.length) {
+      var key = el('p', 'lg-kinds'); key.setAttribute('role', 'note');
+      key.append(el('span', 'lg-kinds-label', 'Links'));
+      kindKeys.forEach(function (k) {
+        var item = el('span', 'lg-kind lg-edge-' + k), sw = svg('svg', { class: 'lg-kind-line', viewBox: '0 0 22 6', width: '22', height: '6', 'aria-hidden': 'true', focusable: 'false' });
+        sw.append(svg('path', { d: 'M1,3H21' })); item.append(sw, document.createTextNode((KIND_LABELS[k] || k) + ' ' + kinds[k]));
+        key.append(item);
+      });
+      legend.append(key);
+    }
     root.append(legend);
 
     var body = el('div', 'lg-body');
@@ -779,13 +798,22 @@
       grp.addEventListener('pointerleave', function () { hover(null); });
     });
 
-    function place() {
+    function place(P) {
+      // P: positions to draw (a layout change draws in-between frames);
+      // the layout itself (pos) is always the final one.
+      P = P || pos;
       // Label nudging is pairwise, so very large graphs (whose edge labels are
       // hover-only anyway) skip it to keep dragging smooth.
       var nudge = edgeEls.length <= 300, boxes = [];
-      g.nodes.forEach(function (n) { var p = pos[n.id]; if (p) nodeEls[n.id].setAttribute('transform', 'translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')'); });
+      g.nodes.forEach(function (n) { var p = P[n.id]; if (p) nodeEls[n.id].setAttribute('transform', 'translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')'); });
+      // Link labels also keep clear of every entity and its name.
+      if (nudge) g.nodes.forEach(function (n) {
+        var p = P[n.id]; if (!p) return;
+        var r = radius(n), lw = Math.min(30, labelText(n).length) * 3.3 + 4;
+        boxes.push({ x: p.x, y: p.y, hw: r + 2, hh: r + 2 }, { x: p.x, y: p.y + r + 10, hw: lw, hh: 8 });
+      });
       edgeEls.forEach(function (x) {
-        var a = pos[x.e.from], b = pos[x.e.to]; if (!a || !b) return;
+        var a = P[x.e.from], b = P[x.e.to]; if (!a || !b) return;
         var na = byIdOf(x.e.to), rb = na ? radius(na) + 3 : 16, dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
         // a gentle curve keeps parallel links apart and reads less mechanical
         var bend = Math.min(40, L * 0.12), cx = (a.x + b.x) / 2 - dy / L * bend, cy = (a.y + b.y) / 2 + dx / L * bend;
@@ -795,13 +823,13 @@
         // normal (alternating sides) until its box clears earlier labels
         var lx = (a.x + 2 * cx + b.x) / 4, ly = (a.y + 2 * cy + b.y) / 4 - 4, nx = -dy / L, ny = dx / L;
         if (nudge) {
-          var hw = Math.min(28, x.e.label.length) * 2.6 + 3;
-          for (var t = 0; t < 7; t++) {
-            var off = t ? (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 11 : 0, px = lx + nx * off, py = ly + ny * off, hit = false;
-            for (var k = 0; k < boxes.length; k++) { var o = boxes[k]; if (Math.abs(o.x - px) < o.hw + hw && Math.abs(o.y - py) < 11) { hit = true; break; } }
+          var hw = Math.min(28, x.e.label.length) * 2.8 + 3, bx = lx, by = ly;
+          for (var t = 0; t < 11; t++) {
+            var off = t ? (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 11 : 0, px = bx + nx * off, py = by + ny * off, hit = false;
+            for (var k = 0; k < boxes.length; k++) { var o = boxes[k]; if (Math.abs(o.x - px) < o.hw + hw && Math.abs(o.y - py) < (o.hh || 5.5) + 5.5) { hit = true; break; } }
             if (!hit) { lx = px; ly = py; break; }
           }
-          boxes.push({ x: lx, y: ly, hw: hw });
+          boxes.push({ x: lx, y: ly, hw: hw, hh: 5.5 });
         }
         x.lab.setAttribute('x', lx.toFixed(1)); x.lab.setAttribute('y', ly.toFixed(1));
       });
@@ -820,10 +848,57 @@
       fitK = k; tx.k = k; tx.x = (W - (maxX + minX) * k) / 2; tx.y = (H - (maxY + minY) * k) / 2; userMoved = false; applyTransform();
     }
     function minZoom() { return Math.min(0.25, fitK * 0.8); }
-    function runLayout() {
-      var kind = layoutSel.value;
+    function runLayout(animate) {
+      var kind = layoutSel.value, from = pos;
+      stopTween();
       pos = kind === 'hierarchy' ? layoutHierarchy(g, F.w, F.h) : kind === 'circular' ? layoutCircular(g, F.w, F.h) : layoutOrganic(g, F.w, F.h);
-      place(); fit();
+      var fromK = { x: tx.x, y: tx.y, k: tx.k };
+      fit();
+      if (animate === true && motionOn() && g.nodes.length <= 200 && Object.keys(from).length) tweenTo(from, fromK);
+      else place();
+    }
+    // A layout change glides every entity from where it was to its new
+    // place (and the view to its new fit) instead of jumping. The layout
+    // (pos) and the fitted view are already final; only drawing is eased.
+    var tween = null;
+    function motionOn() { var LM = window.LatticeMotion; return !!(LM && !LM.reduced() && window.requestAnimationFrame); }
+    function stopTween() { if (tween) { window.cancelAnimationFrame(tween.raf); tween = null; } }
+    function tweenTo(from, fromK) {
+      var LM = window.LatticeMotion, dur = (LM.tokens().durations.slower || 560), t0 = window.performance.now(), toK = { x: tx.x, y: tx.y, k: tx.k }, P = {};
+      tween = { raf: 0 };
+      (function frame(now) {
+        if (!tween) return;
+        var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+        g.nodes.forEach(function (n) { var a = from[n.id] || pos[n.id], b = pos[n.id]; if (b) P[n.id] = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e }; });
+        place(p < 1 ? P : pos);
+        view.setAttribute('transform', 'translate(' + (fromK.x + (toK.x - fromK.x) * e).toFixed(1) + ',' + (fromK.y + (toK.y - fromK.y) * e).toFixed(1) + ') scale(' + (fromK.k + (toK.k - fromK.k) * e).toFixed(3) + ')');
+        if (p < 1) tween.raf = window.requestAnimationFrame(frame); else { tween = null; applyTransform(); }
+      })(t0);
+    }
+    // First appearance: entities settle in from the centre in turn, then
+    // the links draw from source to target. Skipped for reduced motion and
+    // for very large graphs, and it never moves the layout itself.
+    function drawIn() {
+      var LM = window.LatticeMotion;
+      if (!motionOn() || !Element.prototype.animate || g.nodes.length > 120) return;
+      var T = LM.tokens(), ease = T.easings.expensive, d = degrees(g);
+      var order = g.nodes.slice().sort(function (a, b) { return (b.root - a.root) || (d[b.id] - d[a.id]) || byKey(a, b); });
+      var step = Math.max(8, Math.min(32, 520 / Math.max(1, order.length)));
+      order.forEach(function (n, i) {
+        var grp = nodeEls[n.id], body = grp && grp.querySelector('.lg-shape');
+        if (!grp) return;
+        LM.animate(grp, [{ opacity: 0 }, { opacity: 1 }], { duration: T.durations.slow, delay: i * step, easing: ease, fill: 'backwards' });
+        if (body) LM.animate(body, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], { duration: T.durations.slower, delay: i * step, easing: T.easings.press || ease, fill: 'backwards' });
+      });
+      var base = Math.min(order.length * step, 520) * 0.5;
+      edgeEls.forEach(function (x, i) {
+        var len = 0; try { len = x.line.getTotalLength(); } catch (_) {}
+        var delay = base + Math.min(i, 40) * 12;
+        var solid = (getComputedStyle(x.line).strokeDasharray || 'none') === 'none';
+        if (len > 0 && solid) LM.animate(x.line, [{ strokeDasharray: len + ' ' + len, strokeDashoffset: len }, { strokeDasharray: len + ' ' + len, strokeDashoffset: 0 }], { duration: T.durations.slower, delay: delay, easing: ease, fill: 'backwards' });
+        else LM.animate(x.line, [{ opacity: 0 }, { opacity: 1 }], { duration: T.durations.slow, delay: delay, easing: ease, fill: 'backwards' });
+        LM.animate(x.lab, [{ opacity: 0 }, { opacity: 1 }], { duration: T.durations.base, delay: delay + T.durations.slow, fill: 'backwards' });
+      });
     }
     function applyVisibility() {
       g.nodes.forEach(function (n) { nodeEls[n.id].style.display = hidden[n.type] ? 'none' : ''; });
@@ -921,7 +996,7 @@
     // Pan, zoom and drag.
     var drag = null, dragMoved = false;
     function toGraph(ev) { var r = stage.getBoundingClientRect(); var sx = W / r.width, sy = H / r.height; return { x: ((ev.clientX - r.left) * sx - tx.x) / tx.k, y: ((ev.clientY - r.top) * sy - tx.y) / tx.k }; }
-    function startDrag(ev, id) { ev.stopPropagation(); dragMoved = false; drag = { id: id, start: toGraph(ev), orig: { x: pos[id].x, y: pos[id].y } }; try { stage.setPointerCapture(ev.pointerId); } catch (_) {} }
+    function startDrag(ev, id) { ev.stopPropagation(); if (tween) { stopTween(); place(); applyTransform(); } dragMoved = false; drag = { id: id, start: toGraph(ev), orig: { x: pos[id].x, y: pos[id].y } }; try { stage.setPointerCapture(ev.pointerId); } catch (_) {} }
     stage.addEventListener('pointerdown', function (ev) { if (drag) return; dragMoved = false; var r = stage.getBoundingClientRect(); drag = { pan: true, sx: ev.clientX, sy: ev.clientY, ox: tx.x, oy: tx.y, scale: W / r.width }; try { stage.setPointerCapture(ev.pointerId); } catch (_) {} });
     stage.addEventListener('pointermove', function (ev) {
       if (!drag) return;
@@ -944,7 +1019,7 @@
     function zoom(f) { userMoved = true; var k = Math.max(minZoom(), Math.min(3, tx.k * f)); tx.x = W / 2 - (W / 2 - tx.x) * k / tx.k; tx.y = H / 2 - (H / 2 - tx.y) * k / tx.k; tx.k = k; applyTransform(); }
     bZoomIn.onclick = function () { zoom(1.2); }; bZoomOut.onclick = function () { zoom(1 / 1.2); }; bFit.onclick = fit;
     bLabels.onclick = function () { var on = bLabels.getAttribute('aria-pressed') !== 'true'; bLabels.setAttribute('aria-pressed', on ? 'true' : 'false'); root.classList.toggle('lg-no-labels', !on); };
-    layoutSel.onchange = runLayout;
+    layoutSel.onchange = function () { runLayout(true); };
     search.addEventListener('input', function () {
       var q = search.value.trim().toLowerCase();
       g.nodes.forEach(function (n) { nodeEls[n.id].classList.toggle('lg-match', !!q && n.label.toLowerCase().indexOf(q) >= 0); });
@@ -981,6 +1056,7 @@
       return true;
     }
     runLayout();
+    drawIn();
     if (!resize()) {
       var tries = 0;
       (function wait() { if (!root.isConnected || resize() || ++tries > 120) return; setTimeout(wait, 250); })();

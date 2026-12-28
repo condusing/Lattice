@@ -88,7 +88,12 @@
       panel.replaceChildren();
       try { (VIEWS[state.tab] || VIEWS.overview)(panel, state); }
       catch (e) { panel.append(el('p', 'case-note ws-error', 'This view could not be drawn: ' + String(e && e.message || e).slice(0, 160))); }
+      // Only a tab switch animates (frontend/insights/surface-motion.js); saves re-draw in place.
+      var changedTab = state.drawnTab !== state.tab; state.drawnTab = state.tab;
+      try { if (root.LatticeInsightsMotion) root.LatticeInsightsMotion.workspaceTab(panel, changedTab && drawnOnce); } catch (_) {}
+      drawnOnce = true;
     }
+    var drawnOnce = false;
     render();
     return state;
   }

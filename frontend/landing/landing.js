@@ -1,9 +1,12 @@
 (function(){'use strict';
 const land=document.getElementById('landing-page'),workspace=document.getElementById('workbench-layout'),legal=document.getElementById('legal');
 
-// Landing motion: the hero loads in (CSS, frontend/styles/landing-motion.css)
-// and carries a drifting canvas lattice behind its headline
-// (frontend/landing/hero-lattice.js). Nothing below the hero animates on scroll.
+// Landing motion: the hero loads in with a kinetic headline over a living
+// canvas lattice (frontend/landing/hero-lattice.js, landing-story.js,
+// frontend/styles/landing-motion.css); the sections below build in as they
+// scroll into view through the shared runtime (frontend/runtime/motion.js).
+// This file only routes between the landing, guide, legal pages and the
+// workbench, and drives the FAQ cards.
 const home=document.getElementById('home'),guide=document.getElementById('guide');
 function isGuide(h){return h==='#guide'||/^#g-[\w-]+$/.test(h);}
 let guideReady=false;

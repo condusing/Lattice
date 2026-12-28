@@ -19,12 +19,14 @@ html[data-lattice-theme="light"] { --ri-infrastructure: #3f6290; --ri-media: #6b
 html[data-lattice-theme] .risk-hero.ri-brief {
   display: grid; grid-template-columns: 148px 1fr; gap: 28px; align-items: start;
   padding: 24px 26px; margin: 0 0 16px; border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--surface); border-left: 3px solid var(--border-strong);
+  background: var(--surface); position: relative;
 }
-.ri-brief.ri-tier-low { border-left-color: var(--ri-low) !important; }
-.ri-brief.ri-tier-moderate { border-left-color: var(--ri-moderate) !important; }
-.ri-brief.ri-tier-elevated { border-left-color: var(--ri-elevated) !important; }
-.ri-brief.ri-tier-high { border-left-color: var(--ri-high) !important; }
+/* Tier rail: an inset bar in the tier colour (insights-surfaces.css draws it). */
+html[data-lattice-theme] .risk-hero.ri-brief::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ri-tier, var(--border-strong)); }
+.ri-brief.ri-tier-low { --ri-tier: var(--ri-low); }
+.ri-brief.ri-tier-moderate { --ri-tier: var(--ri-moderate); }
+.ri-brief.ri-tier-elevated { --ri-tier: var(--ri-elevated); }
+.ri-brief.ri-tier-high { --ri-tier: var(--ri-high); }
 
 .ri-dial { position: relative; width: 148px; height: 148px; }
 .ri-dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }

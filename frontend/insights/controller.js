@@ -93,6 +93,11 @@
     if (__lattice_env.activeView === "watchlist") __lattice_env.bindWatchlist();
     if (__lattice_env.activeView === "analytics") __lattice_env.mountAnalyticsGraph?.();
     if (__lattice_env.activeView === "findings") __lattice_env.mountFindingsGraph?.();
+    // Entrance choreography (frontend/insights/surface-motion.js): only a
+    // view change or the first paint animates; re-renders stay still.
+    const changed = __lattice_env.motionView !== __lattice_env.activeView;
+    try { window.LatticeInsightsMotion?.afterRender(__lattice_env.dash, { changed, prevView: __lattice_env.motionView }); } catch (_) {}
+    __lattice_env.motionView = __lattice_env.activeView;
   };
 
   // Breach metadata a result carries: name, dates, data categories and the

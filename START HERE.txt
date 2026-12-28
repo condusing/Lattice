@@ -1,4 +1,4 @@
-LATTICE — VERSION 2.0.0
+LATTICE — VERSION 2.1.0
 
 No Node.js? Use the Desktop app instead (Windows .exe, macOS .dmg, Linux AppImage/.deb) from https://github.com/condusing/Lattice/releases/latest, or Docker (docker compose up -d; see README.md). Both keep the same data folder as this ZIP.
 

@@ -1,69 +1,86 @@
-/* Lattice landing motion. The hero loads in once with a short stagger and
-   carries a drifting canvas lattice of nodes; buttons and cards get crisp
-   hover lifts and a press scale. Nothing below the hero animates on scroll.
-   Transforms and opacity only (no layout shift); theme tokens only; all
-   motion stops under prefers-reduced-motion. */
-:root { --ld-spring: cubic-bezier(.34, 1.36, .64, 1); --ld-out: cubic-bezier(.22, 1, .36, 1); }
+/* Lattice landing motion. The hero loads in with a kinetic headline (words
+   rise out of clipped lines, frontend/landing/landing-story.js splits them)
+   over the living canvas lattice (frontend/landing/hero-lattice.js); the
+   sections below build in as they scroll into view through the shared
+   runtime (frontend/runtime/motion.js, data-reveal in lattice.html). Buttons
+   and cards get crisp hover lifts and a press scale. Transforms and opacity
+   only (no layout shift); theme tokens only. Content is hidden for an
+   entrance only while <html> carries .lt-motion, so reduced-motion and no-JS
+   readers always see the finished page. */
 
-/* ---------- Hero load-in ---------- */
-@keyframes ld-rise { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.985); } to { opacity: 1; transform: none; } }
-html[data-lattice-theme] .landing-page.ld .ld-hero > :not(.ld-hero-accent),
-html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > *,
-html[data-lattice-theme] .landing-page.ld .ld-showcase .ld-stage { animation: ld-rise .38s var(--ld-spring) backwards; }
-html[data-lattice-theme] .landing-page.ld .ld-hero > .ld-eyebrow { animation-delay: 0ms; }
-html[data-lattice-theme] .landing-page.ld .ld-hero > h1 { animation-delay: 60ms; }
-html[data-lattice-theme] .landing-page.ld .ld-hero > .ld-lede { animation-delay: 120ms; }
-html[data-lattice-theme] .landing-page.ld .ld-hero > .ld-actions { animation: none; }
-html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > :nth-child(1) { animation-delay: 180ms; }
-html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > :nth-child(2) { animation-delay: 230ms; }
-html[data-lattice-theme] .landing-page.ld .ld-showcase .ld-stage { animation-duration: .42s; animation-timing-function: var(--ld-out); animation-delay: 280ms; }
+/* ---------- Hero load-in (everything but the headline, which is kinetic) ---------- */
+@keyframes ld-rise { from { opacity: 0; transform: translate3d(0, var(--reveal-distance), 0); } to { opacity: 1; transform: none; } }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero-in > :not(h1) { animation: ld-rise var(--dur-reveal) var(--ease-expensive) var(--hd, 0ms) both; }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero-in > .ld-eyebrow { --hd: 40ms; }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero-in > .ld-lede { --hd: 620ms; }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero-in > .ld-actions { --hd: 760ms; }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero-in > .ld-proof { --hd: 900ms; }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero > .ld-scroll-cue { animation: ld-rise var(--dur-reveal) var(--ease-expensive) 1300ms both; }
+/* Headline without the split (script not run yet): one rise for the block. */
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero h1:not(.is-kinetic) { animation: ld-rise var(--dur-reveal) var(--ease-expensive) 120ms both; }
 
-/* ---------- Hero accent: a drifting canvas lattice (frontend/landing/hero-lattice.js) ----------
-   The canvas sits behind the hero copy and fades out under the headline so
-   the text stays legible. It is absolutely positioned, so it never shifts layout. */
+/* ---------- Kinetic headline ---------- */
+@keyframes ld-word-in { from { transform: translate3d(0, 112%, 0) rotate(5deg); } to { transform: none; } }
+@keyframes ld-edge-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ld-node-in { from { transform: scale(0); } to { transform: scale(1); } }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero h1.is-kinetic .ld-wi { animation: ld-word-in calc(var(--dur-reveal) * 1.35) var(--ease-expensive) calc(140ms + var(--i, 0) * 95ms) both; }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero h1.is-kinetic .ld-line-2::after { animation: ld-edge-in calc(var(--dur-reveal) * 1.5) var(--ease-expensive) 820ms both; }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero h1.is-kinetic .ld-line-2::before { animation: ld-node-in var(--dur-slower) var(--ease-press) 1450ms both; }
+
+/* ---------- Hero background: the living canvas lattice ----------
+   Absolutely positioned behind the copy, so it never shifts layout. The mask
+   keeps it quiet under the text and full strength around the focal node
+   (right of the copy on wide screens, top right on phones). It drifts down a
+   little as the hero scrolls away (--hero-y, set by landing-story.js). */
 html[data-lattice-theme] .landing-page.ld .ld-hero { position: relative; isolation: isolate; }
-html[data-lattice-theme] .landing-page.ld .ld-hero > :not(.ld-hero-accent) { position: relative; z-index: 1; }
-html[data-lattice-theme] .ld-hero-accent { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; opacity: 0; animation: ld-accent-in .9s var(--ld-out) .2s forwards;
-  -webkit-mask-image: radial-gradient(ellipse 66% 62% at 50% 46%, rgba(0,0,0,.14) 0 24%, #000 60%, rgba(0,0,0,.55) 86%, transparent 100%);
-  mask-image: radial-gradient(ellipse 66% 62% at 50% 46%, rgba(0,0,0,.14) 0 24%, #000 60%, rgba(0,0,0,.55) 86%, transparent 100%); }
+html[data-lattice-theme] .ld-hero-accent { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; opacity: 0;
+  transform: translate3d(0, calc(var(--hero-y, 0) * 16%), 0);
+  animation: ld-accent-in var(--dur-slower) var(--ease-out) 80ms forwards;
+  -webkit-mask-image: radial-gradient(ellipse 64% 84% at 76% 46%, black 0 28%, rgb(0 0 0 / .6) 60%, rgb(0 0 0 / .16) 100%);
+  mask-image: radial-gradient(ellipse 64% 84% at 76% 46%, black 0 28%, rgb(0 0 0 / .6) 60%, rgb(0 0 0 / .16) 100%); }
 @keyframes ld-accent-in { to { opacity: 1; } }
+@media (max-width: 980px) {
+  html[data-lattice-theme] .ld-hero-accent { -webkit-mask-image: radial-gradient(ellipse 70% 46% at 80% 18%, black 0 26%, rgb(0 0 0 / .5) 62%, rgb(0 0 0 / .12) 100%); mask-image: radial-gradient(ellipse 70% 46% at 80% 18%, black 0 26%, rgb(0 0 0 / .5) 62%, rgb(0 0 0 / .12) 100%); }
+}
 @media (max-width: 640px) {
-  html[data-lattice-theme] .ld-hero-accent { -webkit-mask-image: radial-gradient(ellipse 80% 55% at 50% 45%, rgba(0,0,0,.06) 0 30%, #000 72%, transparent 100%); mask-image: radial-gradient(ellipse 80% 55% at 50% 45%, rgba(0,0,0,.06) 0 30%, #000 72%, transparent 100%); }
+  html[data-lattice-theme] .ld-hero-accent { -webkit-mask-image: radial-gradient(ellipse 78% 30% at 84% 6%, black 0 24%, rgb(0 0 0 / .42) 64%, rgb(0 0 0 / .1) 100%); mask-image: radial-gradient(ellipse 78% 30% at 84% 6%, black 0 24%, rgb(0 0 0 / .42) 64%, rgb(0 0 0 / .1) 100%); }
 }
 
 /* Primary button: one light sheen after the hero has loaded. */
 html[data-lattice-theme] .landing-page.ld .ld-btn { position: relative; overflow: hidden; }
-html[data-lattice-theme] .landing-page.ld .ld-hero .ld-btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .38) 50%, transparent 70%); transform: translateX(-120%); animation: ld-sheen .9s var(--ld-out) .7s 1 forwards; pointer-events: none; }
+html.lt-motion[data-lattice-theme] .landing-page.ld .ld-hero .ld-btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .38) 50%, transparent 70%); transform: translateX(-120%); animation: ld-sheen calc(var(--dur-reveal) * 1.25) var(--ease-out) 1500ms 1 forwards; pointer-events: none; }
 @keyframes ld-sheen { to { transform: translateX(120%); } }
 
 /* ---------- Micro-interactions: hover lift, press scale ---------- */
 html[data-lattice-theme] .landing-page.ld .ld-btn,
 html[data-lattice-theme] .landing-page.ld .ld-open,
+html[data-lattice-theme] .landing-page.ld .ld-cta-btn,
 html[data-lattice-theme] .landing-page.ld .ld-stage-replay,
 html[data-lattice-theme] .landing-page.ld .ld-seg button,
-html[data-lattice-theme] .landing-page.ld .ld-link { transition: transform .18s var(--ld-spring), box-shadow .18s var(--ld-out), background-color .18s ease, color .18s ease; }
-html[data-lattice-theme] .landing-page.ld .ld-mod,
-html[data-lattice-theme] .landing-page.ld .ld-st { transition: transform .22s var(--ld-out), box-shadow .22s var(--ld-out); }
+html[data-lattice-theme] .landing-page.ld .ld-link { transition: transform var(--dur-base) var(--ease-press), box-shadow var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard); }
+html[data-lattice-theme] .landing-page.ld .ld-st { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
 @media (hover: hover) {
   html[data-lattice-theme] .landing-page.ld .ld-btn:hover,
-  html[data-lattice-theme] .landing-page.ld .ld-open:hover { transform: translate3d(0, -2px, 0); box-shadow: 0 6px 18px var(--accent-soft), 0 2px 6px rgba(0, 0, 0, .08); }
+  html[data-lattice-theme] .landing-page.ld .ld-cta-btn:hover,
+  html[data-lattice-theme] .landing-page.ld .ld-open:hover { transform: translate3d(0, -2px, 0); box-shadow: var(--elev-3); }
   html[data-lattice-theme] .landing-page.ld .ld-link:hover { transform: translate3d(2px, 0, 0); }
-  html[data-lattice-theme] .landing-page.ld .ld-mod:hover,
-  html[data-lattice-theme] .landing-page.ld .ld-st:hover { transform: translate3d(0, -3px, 0); box-shadow: var(--sh-card); }
+  html[data-lattice-theme] .landing-page.ld .ld-st:hover { transform: translate3d(0, -2px, 0); box-shadow: var(--elev-2); }
 }
 html[data-lattice-theme] .landing-page.ld .ld-btn:active,
+html[data-lattice-theme] .landing-page.ld .ld-cta-btn:active,
 html[data-lattice-theme] .landing-page.ld .ld-open:active,
 html[data-lattice-theme] .landing-page.ld .ld-stage-replay:active,
-html[data-lattice-theme] .landing-page.ld .ld-seg button:active { transform: scale(.96); transition-duration: .08s; }
-html[data-lattice-theme] .landing-page.ld .ld-mod:active,
-html[data-lattice-theme] .landing-page.ld .ld-st:active { transform: scale(.985); transition-duration: .08s; }
+html[data-lattice-theme] .landing-page.ld .ld-seg button:active { transform: scale(.96); transition-duration: var(--dur-instant); }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-lattice-theme] .landing-page.ld .ld-hero > *,
-  html[data-lattice-theme] .landing-page.ld .ld-hero .ld-actions > *,
-  html[data-lattice-theme] .landing-page.ld .ld-showcase .ld-stage { animation: none !important; opacity: 1 !important; transform: none !important; }
-  html[data-lattice-theme] .ld-hero-accent { animation: none; opacity: .8; }
+  html[data-lattice-theme] .landing-page.ld .ld-hero-in > *,
+  html[data-lattice-theme] .landing-page.ld .ld-hero > .ld-scroll-cue,
+  html[data-lattice-theme] .landing-page.ld .ld-hero h1,
+  html[data-lattice-theme] .landing-page.ld .ld-hero h1 .ld-wi,
+  html[data-lattice-theme] .landing-page.ld .ld-hero h1 .ld-line-2::before,
+  html[data-lattice-theme] .landing-page.ld .ld-hero h1 .ld-line-2::after { animation: none !important; opacity: 1 !important; transform: none !important; }
+  html[data-lattice-theme] .ld-hero-accent { animation: none; opacity: .85; transform: none; }
   html[data-lattice-theme] .landing-page.ld .ld-hero .ld-btn::after { display: none; }
-  html[data-lattice-theme] .landing-page.ld .ld-btn, html[data-lattice-theme] .landing-page.ld .ld-open, html[data-lattice-theme] .landing-page.ld .ld-stage-replay,
-  html[data-lattice-theme] .landing-page.ld .ld-seg button, html[data-lattice-theme] .landing-page.ld .ld-link, html[data-lattice-theme] .landing-page.ld .ld-mod, html[data-lattice-theme] .landing-page.ld .ld-st { transition: none; transform: none !important; }
+  html[data-lattice-theme] .landing-page.ld .ld-btn, html[data-lattice-theme] .landing-page.ld .ld-open, html[data-lattice-theme] .landing-page.ld .ld-cta-btn, html[data-lattice-theme] .landing-page.ld .ld-stage-replay,
+  html[data-lattice-theme] .landing-page.ld .ld-seg button, html[data-lattice-theme] .landing-page.ld .ld-link, html[data-lattice-theme] .landing-page.ld .ld-st { transition: none; transform: none !important; }
 }

@@ -2,6 +2,20 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [2.1.0] - 2026-12-28
+
+### Changed
+
+- **Cinematic redesign of the whole interface.** A shared design foundation (type scale, spacing, elevation, radii, durations and easings as tokens in `frontend/styles/theme.css`, primitives in `frontend/styles/foundation.css`, one motion runtime in `frontend/runtime/motion.js`) now drives every surface. See `docs/DESIGN.md`.
+- **Landing page.** A storytelling layout: the headline animates in over the lattice background, each section (modules, breach exposure without the secrets, method, limits) builds as it scrolls into view with illustrated examples on reserved example data, and a scroll progress line runs under the header.
+- **Workbench.** The lookup area is a console: smoother tab and module switches, result cards that settle in with a short stagger, skeleton loading states and clearer progress while sources answer.
+- **Insights and Cases.** Restyled surfaces with animated counters and chart entrances.
+- Apple light and graphite dark are unchanged as the two themes; everything still works at 390px and stays self-contained (no CDNs, fonts or runtime dependencies).
+
+### Accessibility
+
+- All motion respects `prefers-reduced-motion`: durations drop to near zero, nothing waits on a scroll to appear, and the background canvas stays still.
+
 ## [2.0.0] - 2026-12-28
 
 ### Added

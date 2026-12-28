@@ -36,23 +36,25 @@
       f = r?.findings,
       missingDetails = __lattice_env.detailCaveat(r),
       sections = [
-        ["Observed", f?.observed || [], "What sources actually returned."],
+        ["Observed", f?.observed || [], "What sources actually returned.", "observed"],
         [
           "Potential exposure",
           f?.exposure || [],
           "Signals that may deserve privacy or verification review.",
+          "exposure",
         ],
         [
           "Unverified candidates",
           f?.candidates || [],
           "Possible matches that require independent review; none confirm identity.",
+          "candidate",
         ],
       ];
     const body = r
       ? sections
           .map(
-            ([title, items, sub]) =>
-              '<div class="context-section"><div class="context-section-head"><div><h2>' +
+            ([title, items, sub, kind]) =>
+              '<div class="context-section" data-finding-class="' + kind + '"><div class="context-section-head"><div><h2>' +
               title +
               "</h2><p>" +
               sub +

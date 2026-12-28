@@ -120,17 +120,24 @@
     'table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#86868b;font-weight:650;vertical-align:top;padding:7px 8px 7px 0}td{padding:7px 8px 7px 0;vertical-align:top;border-top:1px solid #ececf0;overflow-wrap:anywhere}' +
     '.kv th,.breach th{width:34%}.v{overflow-wrap:anywhere}.breach{border:1px solid #ececf0;border-radius:10px;padding:8px 12px;margin:0 0 8px;break-inside:avoid}' +
     '.foot{margin-top:26px;color:#86868b;font-size:11px;border-top:1px solid #ececf0;padding-top:14px}' +
+    // Presentation polish: class rail on each finding (solid for observed and
+    // provider-reported, dashed for inferred and candidate), quieter cards.
+    'h1{font-size:30px;letter-spacing:-.035em;line-height:1.1}.stat b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.stat{padding:14px}' +
+    '.subject{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.04)}.finding{position:relative;border-left:3px solid #d2d2d7;background:#fff}' +
+    '.finding:has(.c-observed){border-left-color:#248a3d}.finding:has(.c-provider-reported){border-left-color:#0066cc}.finding:has(.c-inferred){border-left-color:#b25000;border-left-style:dashed}.finding:has(.c-candidate){border-left-style:dashed;background:#fbfbfd}.finding:has(.c-disputed){border-left-color:#d70015}' +
+    'td,th{font-variant-numeric:tabular-nums}' +
     '@media (max-width:600px){body{padding:10px}.wrap{padding:18px 16px;border-radius:12px}h1{font-size:22px}.stats{grid-template-columns:repeat(2,1fr)}.subject{padding:2px 12px 10px}' +
       '.rt thead{display:none}.rt tr{display:block;border-top:1px solid #ececf0;padding:6px 0}.rt td{display:block;border:0;padding:2px 0}.rt td[data-l]:before{content:attr(data-l) ": ";color:#86868b;font-weight:650}}' +
     '@media (prefers-color-scheme:dark){body{background:#0a0a0b;color:#ececef}.wrap{background:#141416;border-color:rgba(255,255,255,.08)}.cover,h2,.run,td,.rt tr,.foot{border-color:rgba(255,255,255,.08)}' +
       '.sub,.muted,.mod,.run-head,.f-meta,h4,th,.stat span,.kicker,.foot{color:#8b8b93}.stats{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.08)}.stat{background:#19191c}' +
       '.note{background:#19191c;border-color:rgba(255,255,255,.08);color:#b8b8bf}.subject,.finding,.breach{border-color:rgba(255,255,255,.09)}.links a{color:#c9cdd6}' +
       '.c-observed{color:#86b08f;background:rgba(134,176,143,.12)}.c-provider-reported{color:#8fa3c7;background:rgba(143,163,199,.12)}.c-inferred{color:#c8a66c;background:rgba(200,166,108,.12)}.c-candidate{color:#8b8b93;background:rgba(255,255,255,.05);border-color:#38383d}.c-disputed{color:#e0665b;background:rgba(224,102,91,.12)}.c-analyst-confirmed{color:#a79bc3;background:rgba(167,155,195,.12)}' +
-      '.g-data{color:#86b08f}.g-unavailable{color:#c8a66c}}' +
+      '.g-data{color:#86b08f}.g-unavailable{color:#c8a66c}.subject{box-shadow:none}.finding{background:#141416;border-left-color:rgba(255,255,255,.16)}.finding:has(.c-candidate){background:#19191c}' +
+      '.finding:has(.c-observed){border-left-color:#86b08f}.finding:has(.c-provider-reported){border-left-color:#8fa3c7}.finding:has(.c-inferred){border-left-color:#c8a66c}.finding:has(.c-disputed){border-left-color:#e0665b}}' +
     '@media print{:root{color-scheme:light}@page{margin:14mm}body{background:#fff!important;color:#000!important;padding:0;font-size:11pt}.wrap{border:0;padding:0;max-width:none;background:#fff!important}' +
       '.cover{break-after:avoid}h2,h3,h4{break-after:avoid;color:#000!important}.subject{break-inside:auto}.subject-head,.run-head{break-after:avoid}.finding,.breach,tr{break-inside:avoid}.subject,.finding,.breach,td,.stats,.note{border-color:#ccc!important;background:#fff!important;color:#000!important}.stat{background:#fff!important}' +
       '.sub,.muted,.mod,.run-head,.f-meta,th,.stat span,.foot{color:#444!important}.links a{color:#000!important;text-decoration:none}.links a[href]:after{content:" (" attr(href) ")";font-size:9pt;color:#444}' +
-      '.pill{border:1px solid #999!important;background:#fff!important;color:#000!important}}';
+      '.pill{border:1px solid #999!important;background:#fff!important;color:#000!important}.finding{box-shadow:none!important;border-left:3px solid #999!important}.finding:has(.c-candidate),.finding:has(.c-inferred){border-left-style:dashed!important}.subject{box-shadow:none!important}}';
 
   function build(input, kit) {
     input = input || {};
