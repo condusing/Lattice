@@ -268,6 +268,54 @@ test('Crypto module: Solana, Tron and XRP use their public endpoints; unactivate
   assert.equal(x.sources.find((r) => r.name === 'XRP Ledger account info').status, 'empty');
 });
 
+test('Nano: BLAKE2b, checksum validation, extraction and nano: URIs', () => {
+  const { env } = makeEnv();
+  for (const len of [0, 1, 32, 127, 128, 129, 300]) {
+    const buf = nodeCrypto.randomBytes(len);
+    assert.equal(env.bytesToHex(env.blake2bBytes(new Uint8Array(buf), 64)), nodeCrypto.createHash('blake2b512').update(buf).digest('hex'), 'blake2b len ' + len);
+  }
+  const NANO = 'nano_1natrium1o3z5519ifou7xii8crpxpk8y65qmkih8e8bpsjri651oza8imdd';
+  const BURN = 'nano_1111111111111111111111111111111111111111111111111111hifc8npp';
+  const v = (a, c) => plain(env.validateCryptoAddress(a, c));
+  assert.equal(v(NANO).chain, 'nano');
+  assert.equal(v(NANO).valid, true);
+  assert.equal(v(NANO).checksum, 'valid');
+  assert.equal(v(BURN).valid, true, 'all-zero public key');
+  assert.equal(v(BURN.replace('nano_', 'xrb_')).addressType, 'Account (legacy xrb_ prefix)');
+  assert.equal(v(NANO.slice(0, -1) + 'e').valid, false, 'one-character typo fails the Blake2b checksum');
+  assert.equal(v(NANO.slice(0, -1) + 'e').chain, 'nano', 'a typo is still reported as a Nano address');
+  assert.equal(env.normalizeQuery('crypto', 'nano:' + NANO + '?amount=1000000000000000000000000000000'), NANO);
+  const e = plain(env.extractEntities('tips to ' + NANO + ', not ' + NANO.slice(0, -1) + 'e, legacy (' + BURN.replace('nano_', 'xrb_') + ')'));
+  assert.deepEqual(e.nano, [NANO, BURN.replace('nano_', 'xrb_')], 'typo dropped');
+  for (const k of ['bitcoin', 'litecoin', 'dogecoin', 'solana', 'tron', 'ripple', 'monero']) assert.deepEqual(e[k], [], 'no ' + k + ' false positive');
+});
+
+test('Crypto module: Nano reads account_info from a public node; an unopened account is empty', async () => {
+  const NANO = 'nano_1natrium1o3z5519ifou7xii8crpxpk8y65qmkih8e8bpsjri651oza8imdd';
+  const routes = [{
+    match: (r) => /rainstorm\.city/.test(r.url),
+    respond: (r) => JSON.parse(r.body).account === NANO
+      ? { body: { balance: '2500000000000000000000000000000', confirmed_balance: '2000000000000000000000000000000', block_count: '13', confirmed_height: '12', modified_timestamp: '1714521600' } }
+      : { body: { error: 'Account not found' } },
+  }];
+  const { env, calls } = makeEnv({ routes });
+  const a = ctxFor(env, 'crypto', env.normalizeQuery('crypto', 'nano:' + NANO + '?amount=1'));
+  await env.cryptoModule(a);
+  const sent = calls.filter((c) => /rainstorm\.city/.test(c.url));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].method, 'POST');
+  assert.deepEqual(JSON.parse(sent[0].body), { action: 'account_info', account: NANO, include_confirmed: 'true' });
+  assert.match(a.local.onChainSummary.balance.value, /^2 XNO/, 'confirmed balance, not the unconfirmed frontier balance');
+  assert.equal(a.local.onChainSummary.transactionCount.value, 12);
+  assert.equal(a.local.onChainSummary.lastSeen.value, '2024-05-01T00:00:00.000Z');
+  assert.equal(a.local.validation.checksum, 'valid');
+  const b = ctxFor(env, 'crypto', 'nano_1111111111111111111111111111111111111111111111111111hifc8npp');
+  await env.cryptoModule(b);
+  assert.equal(b.sources.find((r) => r.name === 'Nano node account info').status, 'empty');
+  await assert.rejects(env.cryptoModule(ctxFor(env, 'crypto', NANO.slice(0, -1) + 'e')), /fails local validation/);
+  assert.equal(calls.filter((c) => /rainstorm\.city/.test(c.url)).length, 2, 'no request for a failed checksum');
+});
+
 test('perceptual hash helpers are stable and discriminating', () => {
   const { env } = makeEnv();
   const grad = Array.from({ length: 1024 }, (_, i) => (i % 32) * 8);

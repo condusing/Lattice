@@ -79,7 +79,7 @@
     const chain = __lattice_env.detectCryptoChain(q);
     if (!chain)
       throw Error(
-        "Enter a Bitcoin (1…/3…/bc1…), Ethereum/EVM (0x…), Litecoin (L…/M…/ltc1…), Dogecoin (D…), Monero (4…/8…), Solana, Tron (T…) or XRP (r…) address.",
+        "Enter a Bitcoin (1…/3…/bc1…), Ethereum/EVM (0x…), Litecoin (L…/M…/ltc1…), Dogecoin (D…), Monero (4…/8…), Nano (nano_…), Solana, Tron (T…) or XRP (r…) address.",
       );
     const validation = __lattice_env.validateCryptoAddress(q, chain);
     const cfg = __lattice_env.CRYPTO_CHAINS[chain];
@@ -199,6 +199,19 @@
         if (r?.error === "actNotFound") return null;
         if (!r || r.status !== "success" || !r.account_data) throw Error("Unexpected XRPL response");
         return { chain: "XRP", balance: fmt(r.account_data.Balance), accountSequence: r.account_data.Sequence, note: "Validated-ledger account data from a public XRPL cluster. Account sequence counts transactions sent, not received." };
+      });
+    if (chain === "nano")
+      await __lattice_env.source(ctx, "Nano node account info", "https://rainstorm.city/api", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "account_info", account: q, include_confirmed: "true" }) }, (d) => {
+        if (!d || typeof d.balance !== "string" || !/^\d+$/.test(d.balance)) throw Error("Unexpected Nano node response");
+        const confirmed = typeof d.confirmed_balance === "string" && /^\d+$/.test(d.confirmed_balance);
+        const height = Number(confirmed ? d.confirmed_height : d.block_count);
+        return {
+          chain: "XNO",
+          balance: fmt(confirmed ? d.confirmed_balance : d.balance),
+          transactionCount: Number.isSafeInteger(height) && height >= 0 ? height : null,
+          lastSeen: isoFromUnix(d.modified_timestamp),
+          note: "Account data from a public Nano node. Each send or receive is one block in the account's own chain, so the count is blocks, not distinct counterparties; funds sent to the account but not yet received are not included. An unopened account is reported as empty.",
+        };
       });
     if (chain === "monero")
       ctx.notes.push("Monero hides balances and transaction graphs by design, so no explorer lookup is made; only the address format was checked locally.");

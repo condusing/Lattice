@@ -148,7 +148,7 @@
   __lattice_env.PIVOT_BY_TYPE = {
     emails: 'email', phones: 'phone', handles: 'username', domains: 'ip',
     urls: 'ip', ipv4: 'ip', ipv6: 'ip', bitcoin: 'crypto', ethereum: 'crypto',
-    litecoin: 'crypto', dogecoin: 'crypto', monero: 'crypto', solana: 'crypto', tron: 'crypto', ripple: 'crypto'
+    litecoin: 'crypto', dogecoin: 'crypto', monero: 'crypto', nano: 'crypto', solana: 'crypto', tron: 'crypto', ripple: 'crypto'
   };
 
 
@@ -158,7 +158,7 @@
     ['domains', 'Domains'], ['urls', 'URLs'], ['ipv4', 'IPv4'], ['ipv6', 'IPv6'],
     ['bitcoin', 'Bitcoin'], ['ethereum', 'Ethereum'], ['litecoin', 'Litecoin'], ['dogecoin', 'Dogecoin'],
     ['coordinates', 'Coordinates'], ['ibans', 'IBANs'], ['uuids', 'UUIDs'], ['macs', 'MAC addresses'],
-    ['monero', 'Monero (format only)'], ['solana', 'Solana'], ['tron', 'Tron'], ['ripple', 'XRP'],
+    ['monero', 'Monero (format only)'], ['nano', 'Nano'], ['solana', 'Solana'], ['tron', 'Tron'], ['ripple', 'XRP'],
     ['md5', 'MD5'], ['sha1', 'SHA-1'], ['sha256', 'SHA-256'], ['dates', 'Dates'], ['platforms', 'Platforms mentioned'], ['base64', 'Base64 blobs']
   ];
     };

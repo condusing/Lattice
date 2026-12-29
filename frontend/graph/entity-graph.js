@@ -83,7 +83,7 @@
     urls: 'url', url: 'url',
     ipv4: 'ip', ipv6: 'ip', ip: 'ip',
     bitcoin: 'wallet', ethereum: 'wallet', litecoin: 'wallet', dogecoin: 'wallet', crypto: 'wallet', wallet: 'wallet',
-    monero: 'wallet', solana: 'wallet', tron: 'wallet', ripple: 'wallet', chain: 'chain', ens: 'ens',
+    monero: 'wallet', nano: 'wallet', solana: 'wallet', tron: 'wallet', ripple: 'wallet', chain: 'chain', ens: 'ens',
     device: 'device', software: 'software', dates: 'date', date: 'date', platforms: 'platform', platform: 'platform',
     md5: 'hash', sha1: 'hash', sha256: 'hash', hash: 'hash',
     uuids: 'uuid', uuid: 'uuid', macs: 'mac', mac: 'mac', ibans: 'iban', iban: 'iban',
@@ -249,7 +249,7 @@
   }
 
   /* ---------------- Builders ---------------- */
-  var ENTITY_KEYS = ['emails', 'phones', 'handles', 'domains', 'urls', 'ipv4', 'ipv6', 'bitcoin', 'ethereum', 'litecoin', 'dogecoin', 'monero', 'solana', 'tron', 'ripple', 'coordinates', 'ibans', 'macs', 'uuids', 'md5', 'sha1', 'sha256'];
+  var ENTITY_KEYS = ['emails', 'phones', 'handles', 'domains', 'urls', 'ipv4', 'ipv6', 'bitcoin', 'ethereum', 'litecoin', 'dogecoin', 'monero', 'nano', 'solana', 'tron', 'ripple', 'coordinates', 'ibans', 'macs', 'uuids', 'md5', 'sha1', 'sha256'];
 
   // merge a module's emitted graph ({entities, links}) with its sources.
   function mergeEmitted(g, emitted, root) {

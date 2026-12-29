@@ -2,6 +2,12 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [Unreleased]
+
+### Added
+
+- **Nano (XNO) addresses.** The Crypto module and the text extractor recognise `nano_…` and legacy `xrb_…` accounts, verify their Blake2b checksum locally (a pure-JS BLAKE2b sits beside the existing SHA-256 and Keccak), accept `nano:` payment URIs, and read the confirmed balance, block count and last change from a public Nano node (`account_info`). Manual links go to Nanolooker and NanExplorer.
+
 ## [2.1.1] - 2026-12-28
 
 ### Changed
