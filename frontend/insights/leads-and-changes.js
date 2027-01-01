@@ -14,7 +14,7 @@
     domains: ["domain", "Domain", "ip"], ipv4: ["ip", "IP address", "ip"], ipv6: ["ip", "IP address", "ip"],
     bitcoin: ["crypto", "Bitcoin", "crypto"], ethereum: ["crypto", "Ethereum", "crypto"], litecoin: ["crypto", "Litecoin", "crypto"],
     dogecoin: ["crypto", "Dogecoin", "crypto"], tron: ["crypto", "Tron", "crypto"], ripple: ["crypto", "XRP", "crypto"],
-    solana: ["crypto", "Solana", "crypto"], monero: ["crypto", "Monero", "crypto"],
+    solana: ["crypto", "Solana", "crypto"], monero: ["crypto", "Monero", "crypto"], nano: ["crypto", "Nano", "crypto"],
   };
   const TYPE_LABEL = { email: "Email", phone: "Phone", username: "Username", domain: "Domain", ip: "IP", crypto: "Wallet" };
   const TYPE_ENT = { email: "contact", phone: "contact", username: "identity", domain: "infra", ip: "infra", crypto: "financial" };

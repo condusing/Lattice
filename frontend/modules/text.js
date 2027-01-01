@@ -16,6 +16,7 @@
     litecoin: { type: "wallet", module: "crypto", label: "Crypto" },
     dogecoin: { type: "wallet", module: "crypto", label: "Crypto" },
     monero: { type: "wallet", module: "crypto", label: "Crypto" },
+    nano: { type: "wallet", module: "crypto", label: "Crypto" },
     solana: { type: "wallet", module: "crypto", label: "Crypto" },
     tron: { type: "wallet", module: "crypto", label: "Crypto" },
     ripple: { type: "wallet", module: "crypto", label: "Crypto" },
@@ -145,7 +146,7 @@
       patternsCovered: [
         "emails", "phone numbers (with country hint)", "IPv4", "IPv6", "domains", "URLs",
         "social handles (@name, u/name, profile URLs)",
-        "Bitcoin/Ethereum/Litecoin/Dogecoin/Monero/Solana/Tron/XRP addresses (checksum-validated where the format has one)",
+        "Bitcoin/Ethereum/Litecoin/Dogecoin/Monero/Nano/Solana/Tron/XRP addresses (checksum-validated where the format has one)",
         "MD5/SHA-1/SHA-256 hashes", "UUIDs", "MAC addresses", "IBANs",
         "coordinates (decimal and DMS)", "dates", "known platform names", "long base64 blobs",
         "defanged indicators (hxxp, [.], [@]) are refanged before matching",

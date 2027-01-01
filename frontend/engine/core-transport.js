@@ -644,6 +644,12 @@
               "No indexed breach names returned for this address; this does not establish absence.";
             return null;
           }
+          if (data?.error === "Account not found" && name === "Nano node account info") {
+            record.status = "empty";
+            record.message =
+              "The node reports no opened account for this address; funds sent to it may still be waiting to be received, so this is not proof it is unused.";
+            return null;
+          }
           if (
             data?.error ||
             data?.Error ||

@@ -23,7 +23,7 @@
   var ALIASES = {
     emails: 'email', phones: 'phone', handles: 'alias', handle: 'alias', username: 'alias', domains: 'domain',
     urls: 'url', ipv4: 'ip', ipv6: 'ip', bitcoin: 'wallet', ethereum: 'wallet', litecoin: 'wallet', dogecoin: 'wallet',
-    monero: 'wallet', solana: 'wallet', tron: 'wallet', ripple: 'wallet', crypto: 'wallet', md5: 'hash', sha1: 'hash',
+    monero: 'wallet', nano: 'wallet', solana: 'wallet', tron: 'wallet', ripple: 'wallet', crypto: 'wallet', md5: 'hash', sha1: 'hash',
     sha256: 'hash', uuids: 'uuid', macs: 'mac', ibans: 'iban', coordinates: 'location', address: 'location',
     name: 'person', dates: 'date', platforms: 'platform', base64: 'phrase'
   };

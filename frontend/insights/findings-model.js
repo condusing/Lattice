@@ -152,7 +152,7 @@
     // with the run so Leads can list them. They are pattern candidates from
     // the user's own text, not provider reports, and not verified.
     if (raw?.source === "text" && local.entities && typeof local.entities === "object") {
-      const ENTITY_KEYS = ["emails", "phones", "handles", "domains", "ipv4", "ipv6", "bitcoin", "ethereum", "litecoin", "dogecoin", "monero", "solana", "tron", "ripple"];
+      const ENTITY_KEYS = ["emails", "phones", "handles", "domains", "ipv4", "ipv6", "bitcoin", "ethereum", "litecoin", "dogecoin", "monero", "nano", "solana", "tron", "ripple"];
       const extracted = {};
       let count = 0;
       ENTITY_KEYS.forEach((k) => {

@@ -12,11 +12,12 @@
     tron: { re: /^T[1-9A-HJ-NP-Za-km-z]{33}$/, unit: 1e6, digits: 6, unitName: "TRX", label: "Tron", explorers: (a) => [["Tronscan", "https://tronscan.org/#/address/" + a]] },
     ripple: { re: /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/, unit: 1e6, digits: 6, unitName: "XRP", label: "XRP Ledger", explorers: (a) => [["XRPScan", "https://xrpscan.com/account/" + a], ["Bithomp", "https://bithomp.com/explorer/" + a]] },
     monero: { re: /^(?:[48][1-9A-HJ-NP-Za-km-z]{94}|4[1-9A-HJ-NP-Za-km-z]{105})$/, unit: 1e12, digits: 12, unitName: "XMR", label: "Monero", explorers: () => [] },
+    nano: { re: /^(?:nano|xrb)_[13][13456789abcdefghijkmnopqrstuwxyz]{59}$/, unit: 1e30, digits: 30, unitName: "XNO", label: "Nano", explorers: (a) => [["Nanolooker", "https://www.nanolooker.com/account/" + a], ["NanExplorer", "https://nanexplorer.com/nano/account/" + a]] },
     solana: { re: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/, unit: 1e9, digits: 9, unitName: "SOL", label: "Solana", explorers: (a) => [["Solscan", "https://solscan.io/account/" + a], ["Solana Explorer", "https://explorer.solana.com/address/" + a]] },
   };
 
-  __lattice_env.CRYPTO_ENTITY_KEYS = ["bitcoin", "ethereum", "litecoin", "dogecoin", "monero", "solana", "tron", "ripple"];
-  __lattice_env.CRYPTO_KEY_CHAIN = { bitcoin: "bitcoin", ethereum: "ethereum", litecoin: "litecoin", dogecoin: "dogecoin", monero: "monero", solana: "solana", tron: "tron", ripple: "ripple" };
+  __lattice_env.CRYPTO_ENTITY_KEYS = ["bitcoin", "ethereum", "litecoin", "dogecoin", "monero", "nano", "solana", "tron", "ripple"];
+  __lattice_env.CRYPTO_KEY_CHAIN = { bitcoin: "bitcoin", ethereum: "ethereum", litecoin: "litecoin", dogecoin: "dogecoin", monero: "monero", nano: "nano", solana: "solana", tron: "tron", ripple: "ripple" };
 
   // ASCII top-level domains from the IANA root zone list (snapshot taken
   // December 2026), plus the reserved testing and documentation names
@@ -94,7 +95,7 @@
     const out = {
       emails: [], phones: [], ipv4: [], ipv6: [], urls: [], domains: [],
       handles: [], bitcoin: [], ethereum: [], litecoin: [], dogecoin: [],
-      monero: [], solana: [], tron: [], ripple: [],
+      monero: [], nano: [], solana: [], tron: [], ripple: [],
       md5: [], sha1: [], sha256: [], uuids: [], macs: [], ibans: [],
       coordinates: [], base64: [], dates: [], platforms: [],
     };
@@ -112,8 +113,8 @@
     const claim = (from, to) => claimed.push([from, to]);
     const inClaimed = (i, len) => claimed.some(([a, b]) => i >= a && i + len <= b);
     // every crypto candidate must pass its chain's local checksum
-    // (Base58Check, Bech32/Bech32m, EIP-55 for mixed-case hex, 32-byte
-    // decode for Solana). Monero is format-only. One address lands in one
+    // (Base58Check, Bech32/Bech32m, EIP-55 for mixed-case hex, Blake2b for
+    // Nano, 32-byte decode for Solana). Monero is format-only. One address lands in one
     // chain list: the first chain whose validation passes.
     const cryptoSeen = new Set();
     const pushCrypto = (key, chain, value) => {
@@ -172,6 +173,7 @@
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])(T[1-9A-HJ-NP-Za-km-z]{33})(?![A-Za-z0-9])/g)) pushCrypto("tron", "tron", m[1]);
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])(r[1-9A-HJ-NP-Za-km-z]{24,34})(?![A-Za-z0-9])/g)) pushCrypto("ripple", "ripple", m[1]);
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9])((?:[48][1-9A-HJ-NP-Za-km-z]{94}|4[1-9A-HJ-NP-Za-km-z]{105}))(?![A-Za-z0-9])/g)) pushCrypto("monero", "monero", m[1]);
+    for (const m of src.matchAll(/(?:^|[^A-Za-z0-9_])((?:nano|xrb)_[13][13456789abcdefghijkmnopqrstuwxyz]{59})(?![A-Za-z0-9_])/g)) pushCrypto("nano", "nano", m[1]);
     for (const m of src.matchAll(/(?:^|[^A-Za-z0-9/._-])([1-9A-HJ-NP-Za-km-z]{32,44})(?![A-Za-z0-9/._-])/g)) {
       // Solana keys are bare base58 with no prefix or checksum; require
       // mixed case and digits so plain words and handles never qualify.
@@ -354,7 +356,10 @@
     }
     if (module === "crypto") {
       const m = q.match(/^(?:bitcoin|litecoin|dogecoin|ethereum|monero|solana|tron|ripple|xrpl|xrp):(?:pay-)?([A-Za-z0-9]+)(?:@\d+)?(?:[/?].*)?$/i);
-      return m ? m[1] : q;
+      if (m) return m[1];
+      // nano:<account>?amount=… (the account itself contains an underscore).
+      const n = q.match(/^nano:((?:nano|xrb)_[a-z0-9]{60})(?:[/?].*)?$/i);
+      return n ? n[1] : q;
     }
     return raw;
   };
@@ -630,6 +635,77 @@
     return out;
   };
 
+  // BLAKE2b (RFC 7693), unkeyed, with a 1–64 byte digest. Nano account
+  // checksums are a 5-byte BLAKE2b of the public key.
+  const BLAKE2B_IV = ["0x6a09e667f3bcc908", "0xbb67ae8584caa73b", "0x3c6ef372fe94f82b", "0xa54ff53a5f1d36f1", "0x510e527fade682d1", "0x9b05688c2b3e6c1f", "0x1f83d9abfb41bd6b", "0x5be0cd19137e2179"].map((x) => BigInt(x));
+  const BLAKE2B_SIGMA = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],
+    [11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4], [7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8],
+    [9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13], [2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9],
+    [12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11], [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],
+    [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5], [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
+  ];
+  __lattice_env.blake2bBytes = function blake2bBytes(input, outLen = 64) {
+    const bytes = input instanceof Uint8Array ? input : Uint8Array.from(input || []);
+    if (!Number.isInteger(outLen) || outLen < 1 || outLen > 64) throw Error("BLAKE2b digest length must be 1–64 bytes");
+    const M = (1n << 64n) - 1n;
+    const rotr = (v, k) => ((v >> BigInt(k)) | (v << BigInt(64 - k))) & M;
+    const h = BLAKE2B_IV.slice();
+    h[0] ^= 0x01010000n ^ BigInt(outLen);
+    const blocks = Math.max(1, Math.ceil(bytes.length / 128));
+    for (let blk = 0; blk < blocks; blk++) {
+      const last = blk === blocks - 1;
+      const m = new Array(16);
+      for (let i = 0; i < 16; i++) {
+        let w = 0n;
+        for (let b = 7; b >= 0; b--) { const at = blk * 128 + i * 8 + b; w = (w << 8n) | BigInt(at < bytes.length ? bytes[at] : 0); }
+        m[i] = w;
+      }
+      const t = BigInt(last ? bytes.length : (blk + 1) * 128);
+      const v = h.concat(BLAKE2B_IV);
+      v[12] ^= t & M;
+      v[13] ^= t >> 64n;
+      if (last) v[14] ^= M;
+      const g = (a, b, c, d, x, y) => {
+        v[a] = (v[a] + v[b] + x) & M; v[d] = rotr(v[d] ^ v[a], 32);
+        v[c] = (v[c] + v[d]) & M; v[b] = rotr(v[b] ^ v[c], 24);
+        v[a] = (v[a] + v[b] + y) & M; v[d] = rotr(v[d] ^ v[a], 16);
+        v[c] = (v[c] + v[d]) & M; v[b] = rotr(v[b] ^ v[c], 63);
+      };
+      for (let r = 0; r < 12; r++) {
+        const s = BLAKE2B_SIGMA[r % 10];
+        g(0, 4, 8, 12, m[s[0]], m[s[1]]); g(1, 5, 9, 13, m[s[2]], m[s[3]]);
+        g(2, 6, 10, 14, m[s[4]], m[s[5]]); g(3, 7, 11, 15, m[s[6]], m[s[7]]);
+        g(0, 5, 10, 15, m[s[8]], m[s[9]]); g(1, 6, 11, 12, m[s[10]], m[s[11]]);
+        g(2, 7, 8, 13, m[s[12]], m[s[13]]); g(3, 4, 9, 14, m[s[14]], m[s[15]]);
+      }
+      for (let i = 0; i < 8; i++) h[i] ^= v[i] ^ v[i + 8];
+    }
+    const out = new Uint8Array(outLen);
+    for (let i = 0; i < outLen; i++) out[i] = Number((h[i >> 3] >> BigInt(8 * (i & 7))) & 255n);
+    return out;
+  };
+
+  // Nano account: "nano_" (or legacy "xrb_") + 60 base32 characters =
+  // 4 zero pad bits, the 256-bit ed25519 public key, and a 40-bit checksum
+  // that is the 5-byte BLAKE2b of the key with its bytes reversed.
+  const NANO_B32 = "13456789abcdefghijkmnopqrstuwxyz";
+  __lattice_env.nanoAccountDecode = function nanoAccountDecode(address) {
+    const match = /^(?:nano|xrb)_([13][13456789abcdefghijkmnopqrstuwxyz]{59})$/.exec(String(address || ""));
+    if (!match) return null;
+    let n = 0n;
+    for (const ch of match[1]) n = (n << 5n) | BigInt(NANO_B32.indexOf(ch));
+    const checksum = n & ((1n << 40n) - 1n);
+    let key = n >> 40n;
+    if (key >> 256n) return null;
+    const publicKey = new Uint8Array(32);
+    for (let i = 31; i >= 0; i--) { publicKey[i] = Number(key & 255n); key >>= 8n; }
+    const digest = __lattice_env.blake2bBytes(publicKey, 5);
+    let expected = 0n;
+    for (let i = 4; i >= 0; i--) expected = (expected << 8n) | BigInt(digest[i]);
+    return { publicKey, checksumValid: expected === checksum };
+  };
+
   __lattice_env.bytesToHex = (b) => Array.from(b || [], (x) => x.toString(16).padStart(2, "0")).join("");
 
   const B58_BTC = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -758,6 +834,13 @@
         return raw && raw.length === 32
           ? res(true, "none", "base58", "Ed25519 public key / account", "Solana addresses carry no checksum; a 32-byte decode is the only local check.")
           : res(false, "invalid", "base58", null, "Does not decode to a 32-byte Solana public key.");
+      }
+      case "nano": {
+        const d = __lattice_env.nanoAccountDecode(a);
+        if (!d) return res(false, "invalid", "nano-base32", null, "Not a Nano account (nano_ or xrb_ followed by 60 base32 characters).");
+        return d.checksumValid
+          ? res(true, "valid", "nano-base32-blake2b", /^xrb_/.test(a) ? "Account (legacy xrb_ prefix)" : "Account")
+          : res(false, "invalid", "nano-base32-blake2b", null, "The Blake2b checksum does not match (likely a typo or truncated address).");
       }
       case "monero":
         return res(null, "format_only", "monero-base58", a.length === 106 ? "Integrated address" : a[0] === "8" ? "Subaddress" : "Standard address", "Format check only; the Monero checksum is not verified locally.");

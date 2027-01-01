@@ -735,7 +735,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <p>Crypto validates a wallet address and shows public on-chain statistics.</p>
 
 <h3>Supported addresses</h3>
-<p>Bitcoin (<code>1…</code>, <code>3…</code>, <code>bc1…</code>), Ethereum and EVM (<code>0x…</code>), Litecoin (<code>L…</code>, <code>M…</code>, <code>ltc1…</code>), Dogecoin (<code>D…</code>), Monero (<code>4…</code>, <code>8…</code>), Solana, Tron (<code>T…</code>) and XRP (<code>r…</code>).</p>
+<p>Bitcoin (<code>1…</code>, <code>3…</code>, <code>bc1…</code>), Ethereum and EVM (<code>0x…</code>), Litecoin (<code>L…</code>, <code>M…</code>, <code>ltc1…</code>), Dogecoin (<code>D…</code>), Monero (<code>4…</code>, <code>8…</code>), Nano (<code>nano_…</code>, <code>xrb_…</code>), Solana, Tron (<code>T…</code>) and XRP (<code>r…</code>).</p>
 
 <h3>What it checks</h3>
 <ul>
@@ -744,6 +744,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <li><b>Solana public RPC</b> balance and latest signature.</li>
 <li><b>TronGrid</b> account summary (TRX balance only).</li>
 <li><b>XRP Ledger</b> account info.</li>
+<li><b>Nano node</b> account info (confirmed balance, block count, last change).</li>
 <li><b>ENS</b> reverse name for Ethereum addresses.</li>
 <li><b>Etherscan</b> balance and first and latest transaction, when you add its key.</li>
 </ul>
@@ -775,7 +776,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 </ol>
 
 <h3>What it extracts</h3>
-<p>Email addresses, phone numbers, social handles, domains, URLs, IPv4 and IPv6 addresses, crypto addresses (Bitcoin, Ethereum, Litecoin, Dogecoin, Monero format only, Solana, Tron, XRP), coordinates, IBANs, UUIDs, MAC addresses, MD5, SHA-1 and SHA-256 hashes, dates, platforms mentioned and base64 blobs. Defanged indicators are restored first. Crypto addresses must pass their checksum.</p>
+<p>Email addresses, phone numbers, social handles, domains, URLs, IPv4 and IPv6 addresses, crypto addresses (Bitcoin, Ethereum, Litecoin, Dogecoin, Monero format only, Nano, Solana, Tron, XRP), coordinates, IBANs, UUIDs, MAC addresses, MD5, SHA-1 and SHA-256 hashes, dates, platforms mentioned and base64 blobs. Defanged indicators are restored first. Crypto addresses must pass their checksum.</p>
 
 <h3>How to read the output</h3>
 <p><b>Extracted entities · candidates, not verified</b> groups the values by type. Each value has an arrow button that opens it in the matching lookup. The value is loaded into the form. Nothing runs until you click the run button.</p>
