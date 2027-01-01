@@ -12,6 +12,7 @@ module.exports = Object.freeze({
   "/shared/username-words.js": "shared/username-words.js",
   "/shared/username-rarity.js": "shared/username-rarity.js",
   "/shared/score-explain.js": "shared/score-explain.js",
+  "/shared/render-helpers.js": "shared/render-helpers.js",
   "/shared/contradictions.js": "shared/contradictions.js",
   "/shared/phone-agreement.js": "shared/phone-agreement.js",
   "/shared/timeline.js": "shared/timeline.js",

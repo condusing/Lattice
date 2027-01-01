@@ -23,9 +23,10 @@
  * Usable from Node and the browser (window.LatticePhoneAgreement). No I/O.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.LatticePhoneAgreement = factory();
-})(typeof globalThis === 'object' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./render-helpers.js'));
+  else root.LatticePhoneAgreement = factory(root.LatticeRenderHelpers);
+})(typeof globalThis === 'object' ? globalThis : this, function (R) {
+  var esc = R.esc, mdEsc = R.mdEsc;
   var SCHEMA = 'lattice-phone-agreement/1';
   var NOTE = 'Provider agreement compares what the offline numbering plan and each configured phone provider report for this number. Region is the numbering-plan allocation area, not the subscriber\u2019s live location. Carriers can differ after porting. A provider that was not configured or did not answer is unknown, not negative.';
   var LOCAL = 'Numbering plan (offline)';
@@ -302,7 +303,6 @@
   // ---------------------------------------------------------------- render
 
   var STATE_WORD = { agree: 'Agree', conflict: 'Conflict', single: 'Single source', unclear: 'Not comparable', unknown: 'Unknown' };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function summaryText(a) {
     var c = a.counts, parts = [];
     if (c.agree) parts.push(c.agree + ' agree');
@@ -343,14 +343,7 @@
       '<div class="lt-conflict-list lt-agree-list">' + a.fields.map(fieldHtml).join('') + '</div>' + providersHtml(a) +
       '<p class="result-note lt-conflicts-note">' + esc(NOTE) + '</p></section>';
   }
-  function sectionElement(a, doc) {
-    var d = doc || (typeof document !== 'undefined' ? document : null);
-    var h = sectionHtml(a);
-    if (!d || !h) return null;
-    var t = d.createElement('template'); t.innerHTML = h;
-    return t.content.firstElementChild;
-  }
-  function mdEsc(s) { return String(s == null ? '' : s).replace(/([\\`*_[\]<>|])/g, '\\$1').replace(/\n+/g, ' '); }
+  function sectionElement(a, doc) { return R.toElement(sectionHtml(a), doc); }
   function markdownSection(a) {
     if (!a) return '';
     var out = ['## Provider agreement', '', NOTE, '', 'Summary: ' + mdEsc(summaryText(a)), ''];

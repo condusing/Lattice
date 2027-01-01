@@ -3,18 +3,13 @@
 // though the exact count is knowable". Replicates the EXACT mock environment
 // of tests/lattice-ui.cjs 'deep dive max mode' test and dumps the sweep object
 // plus the handle/email findings that feed it. Run twice to check determinism.
-const path = require('path'), fs = require('fs'), { createServer } = require('http');
-const { chromium } = require('playwright');
-const root = path.resolve(__dirname, '..');
+const { startFixtureServer, launchBrowser, openPage } = require('./lib/harness.cjs');
 
 (async () => {
-  const server = createServer(require('../tests/helpers/fixture-server.cjs'));
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = 'http://127.0.0.1:' + server.address().port;
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-  const p = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  const { base, close } = await startFixtureServer();
+  const browser = await launchBrowser();
   const pageErrors = [];
-  p.on('pageerror', (e) => pageErrors.push(String((e && e.message) || e)));
+  const p = await openPage(browser, { width: 1200, height: 900 }, pageErrors, (e) => String((e && e.message) || e));
   await p.goto(base + '/lattice.html', { waitUntil: 'domcontentloaded' });
 
   const out = await p.evaluate(async () => {
@@ -61,5 +56,5 @@ const root = path.resolve(__dirname, '..');
   console.log(JSON.stringify({ out, pageErrors }, null, 1));
   await p.close();
   await browser.close();
-  await new Promise((r) => server.close(r));
+  await close();
 })().catch((e) => { console.error('FATAL', e); process.exit(1); });

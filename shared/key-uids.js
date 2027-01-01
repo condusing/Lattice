@@ -22,9 +22,10 @@
  * Node and browser (window.LatticeKeyUids). No I/O.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.LatticeKeyUids = factory();
-})(typeof globalThis === 'object' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./render-helpers.js'));
+  else root.LatticeKeyUids = factory(root.LatticeRenderHelpers);
+})(typeof globalThis === 'object' ? globalThis : this, function (R) {
+  var esc = R.esc, mdEsc = R.mdEsc;
   var SCHEMA = 'lattice-key-uids/1';
   var NOTE = 'Names, addresses and IDs bound to the same OpenPGP key or ORCID record. keys.openpgp.org publishes only addresses the key holder verified; other keyservers and every name are claims. A key shows what someone published, not that they still control it. Leads to review: none changes a score or decides identity, and no key or record is not a negative.';
   var SOURCES = {
@@ -145,7 +146,6 @@
 
   // -------------------------------------------------------------- render
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function summary(run) {
     var c = run.counts, parts = [];
     if (c.keys) parts.push(c.keys + ' key' + (c.keys === 1 ? '' : 's'));
@@ -168,14 +168,7 @@
       (run.names.text && run.names.state !== 'single' ? '<p class="lt-keyuids-names">' + esc(run.names.text) + '</p>' : '') +
       '<p class="result-note lt-keyuids-note">' + esc(NOTE) + '</p></section>';
   }
-  function sectionElement(run, doc) {
-    var d = doc || (typeof document !== 'undefined' ? document : null);
-    var h = sectionHtml(run);
-    if (!d || !h) return null;
-    var t = d.createElement('template'); t.innerHTML = h;
-    return t.content.firstElementChild;
-  }
-  function mdEsc(s) { return String(s == null ? '' : s).replace(/([\\`*_[\]<>|])/g, '\\$1').replace(/\n+/g, ' '); }
+  function sectionElement(run, doc) { return R.toElement(sectionHtml(run), doc); }
   function markdownSection(run) {
     if (!has(run)) return '';
     var out = ['## Key and ORCID IDs', '', NOTE, '', summary(run), ''];

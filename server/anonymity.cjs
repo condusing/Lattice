@@ -24,6 +24,7 @@
  */
 const net = require('node:net');
 const fs = require('node:fs');
+const { writeJsonAtomic, lazyShared } = require('./settings-file.cjs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
@@ -162,13 +163,7 @@ function create({ dataDir = null, connect = (o) => net.connect(o), file = 'anony
   const stats = { proxied: 0, blocked: 0, direct: 0 };
   let lastError = null;
 
-  function persist() {
-    if (!cfgPath) return;
-    fs.mkdirSync(path.dirname(cfgPath), { recursive: true, mode: 0o700 });
-    const tmp = cfgPath + '.' + process.pid + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(cfg, null, 1), { mode: 0o600 });
-    fs.renameSync(tmp, cfgPath);
-  }
+  function persist() { if (cfgPath) writeJsonAtomic(cfgPath, cfg); }
   function status() { return { ...cfg, torHost, auth: !!auth, stats: { ...stats }, lastError, userAgent: cfg.enabled ? GENERIC_USER_AGENT : null }; }
   function update(input = {}) {
     cfg = clean(input, cfg, torHost);
@@ -252,15 +247,6 @@ function create({ dataDir = null, connect = (o) => net.connect(o), file = 'anony
   return { status, update, open, tunnel, detectTor, checkExit, socksAuth, enabled: () => cfg.enabled, killSwitch: () => cfg.killSwitch, config: () => ({ ...cfg }) };
 }
 
-let shared = null;
-function sharedInstance() {
-  if (!shared) {
-    let dir = null;
-    try { dir = require('./local-storage.cjs').dataDir; } catch {}
-    shared = create({ dataDir: dir });
-  }
-  return shared;
-}
-function setShared(inst) { shared = inst; }
+const { shared: sharedInstance, setShared } = lazyShared(create);
 
 module.exports = { create, shared: sharedInstance, setShared, clean, torHostFrom, DEFAULTS, TOR_PORTS, GENERIC_USER_AGENT, EXIT_CHECK, socks5Handshake, httpConnect, blocked };

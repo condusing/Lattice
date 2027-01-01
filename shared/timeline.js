@@ -24,9 +24,10 @@
  * (window.LatticeTimeline). No I/O.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.LatticeTimeline = factory();
-})(typeof globalThis === 'object' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./render-helpers.js'));
+  else root.LatticeTimeline = factory(root.LatticeRenderHelpers);
+})(typeof globalThis === 'object' ? globalThis : this, function (R) {
+  var esc = R.esc, mdEsc = R.mdEsc;
   var SCHEMA = 'lattice-timeline/1';
   var NOTE = 'Dated facts the sources reported, in order (UTC). Flags mark sequences that look impossible or odd; sources can be wrong, accounts can be re-created and domains re-registered. A missing date is unknown, and no flag changes a score or decides identity.';
   var DAY = 86400000, MAX_EVENTS = 80, SHOW = 12;
@@ -209,7 +210,6 @@
 
   // -------------------------------------------------------------- render
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function summary(run) {
     var c = run.counts;
     return c.events + ' dated event' + (c.events === 1 ? '' : 's') + ' \u00b7 ' + (run.items.length ? run.items.length + ' flag' + (run.items.length === 1 ? '' : 's') : 'no flags');
@@ -237,14 +237,7 @@
       (run.items.length ? '<div class="lt-timeline-flags">' + run.items.map(cardHtml).join('') + '</div>' : '') +
       eventsHtml(run.events, SHOW) + '<p class="result-note lt-timeline-note">' + esc(NOTE) + '</p></section>';
   }
-  function sectionElement(run, doc) {
-    var d = doc || (typeof document !== 'undefined' ? document : null);
-    var h = sectionHtml(run);
-    if (!d || !h) return null;
-    var t = d.createElement('template'); t.innerHTML = h;
-    return t.content.firstElementChild;
-  }
-  function mdEsc(s) { return String(s == null ? '' : s).replace(/([\\`*_[\]<>|])/g, '\\$1').replace(/\n+/g, ' '); }
+  function sectionElement(run, doc) { return R.toElement(sectionHtml(run), doc); }
   function markdownSection(run) {
     if (!run || !run.events || !run.events.length) return '';
     var out = ['## Timeline', '', NOTE, '', summary(run), ''];

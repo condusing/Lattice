@@ -26,9 +26,10 @@
  * Usable from Node and the browser (window.LatticeContradictions). No I/O.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(function () { try { return require('./source-families.js'); } catch (_) { return null; } });
-  else root.LatticeContradictions = factory(function () { return root.LatticeSourceFamilies || null; });
-})(typeof globalThis === 'object' ? globalThis : this, function (getSF) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(function () { try { return require('./source-families.js'); } catch (_) { return null; } }, require('./render-helpers.js'));
+  else root.LatticeContradictions = factory(function () { return root.LatticeSourceFamilies || null; }, root.LatticeRenderHelpers);
+})(typeof globalThis === 'object' ? globalThis : this, function (getSF, R) {
+  var esc = R.esc, mdEsc = R.mdEsc;
   var SCHEMA = 'lattice-conflicts/1';
   var NOTE = 'Conflicts show self-reported values that disagree across linked accounts or findings, side by side. Lattice does not pick a value, never geolocates anyone, and a conflict does not decide identity either way.';
   var MAX_RECORDS = 120, MAX_VALUES = 12, MAX_ITEMS = 40;
@@ -403,7 +404,6 @@
 
   // ---------------------------------------------------------------- render
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* Source and family on one line, without repeating the source ("GitHub (site data)", not "GitHub \u00b7 GitHub (site data)"). */
   function sourceText(v) {
     var src = String(v.source || ''), fam = String(v.family || '');
@@ -429,13 +429,7 @@
       '<summary class="lt-conflict-badge" aria-label="' + esc('Conflict: ' + what + ', values differ. Show side by side') + '" title="' + esc('Conflicting ' + what) + '">Conflict</summary>' +
       '<div class="lt-conflict-pop">' + list.map(cardHtml).join('') + '</div></details>';
   }
-  function element(list, doc) {
-    var d = doc || (typeof document !== 'undefined' ? document : null);
-    var h = badgeHtml(list);
-    if (!d || !h) return null;
-    var t = d.createElement('template'); t.innerHTML = h;
-    return t.content.firstElementChild;
-  }
+  function element(list, doc) { return R.toElement(badgeHtml(list), doc); }
   /* "Conflicts" summary section for a result. */
   function sectionHtml(run) {
     if (!run || run.compared < 2) return '';
@@ -445,14 +439,7 @@
         '<p class="ua-empty lt-conflicts-none">No conflicting self-reported values among the ' + run.compared + ' profiles and findings compared. Missing values are never counted as agreement or conflict.</p>') +
       '<p class="result-note lt-conflicts-note">' + esc(NOTE) + '</p></section>';
   }
-  function sectionElement(run, doc) {
-    var d = doc || (typeof document !== 'undefined' ? document : null);
-    var h = sectionHtml(run);
-    if (!d || !h) return null;
-    var t = d.createElement('template'); t.innerHTML = h;
-    return t.content.firstElementChild;
-  }
-  function mdEsc(s) { return String(s == null ? '' : s).replace(/([\\`*_[\]<>|])/g, '\\$1').replace(/\n+/g, ' '); }
+  function sectionElement(run, doc) { return R.toElement(sectionHtml(run), doc); }
   function markdownSection(list) {
     if (!Array.isArray(list) || !list.length) return '';
     var out = ['## Conflicts', '', NOTE, ''];

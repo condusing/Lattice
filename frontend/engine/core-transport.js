@@ -157,11 +157,15 @@
     }
   };
 
-  __lattice_env.probeFetch = async function probeFetch(url, signal, ctx) {
+  // Probes go through the local server only, and never in local-only mode.
+  const probeGate = (ctx) => {
     if (ctx?.options?.localOnly) throw Error("local_only");
     if (!__lattice_env.isLocalPage || !window.OSINTv6.corsConfig.enabled)
       throw Error("probes_unsupported");
-    const r = await fetch("/probe", {
+  };
+  // POSTs one URL to a local probe route; `label` names it in HTTP errors.
+  const postProbe = async (route, label, url, signal) => {
+    const r = await fetch(route, {
       method: "POST",
       credentials: "same-origin",
       signal,
@@ -173,11 +177,16 @@
     if (r.status === 429) throw Error("probe_rate_limited");
     if (!r.ok) {
       const detail = await r.json().catch(() => ({}));
-      const error = Error(detail.error || "Probe failed with HTTP " + r.status);
+      const error = Error(detail.error || label + " failed with HTTP " + r.status);
       if (detail.code) error.code = detail.code;
       throw error;
     }
     return r.json();
+  };
+
+  __lattice_env.probeFetch = async function probeFetch(url, signal, ctx) {
+    probeGate(ctx);
+    return postProbe("/probe", "Probe", url, signal);
   };
 
   __lattice_env.probePageFetch = async function probePageFetch(url, signal, ctx) {
@@ -185,27 +194,9 @@
     // the URL (catalog probe hosts only), caps the capture and returns parse
     // metadata plus a SHA-256 over the captured bytes; the raw body never
     // reaches this page.
-    if (ctx?.options?.localOnly) throw Error("local_only");
-    if (!__lattice_env.isLocalPage || !window.OSINTv6.corsConfig.enabled)
-      throw Error("probes_unsupported");
+    probeGate(ctx);
     ctx.probePageRequests = (ctx.probePageRequests || 0) + 1;
-    const r = await fetch("/probe-page", {
-      method: "POST",
-      credentials: "same-origin",
-      signal,
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ url }),
-    });
-    if (r.status === 429) throw Error("probe_rate_limited");
-    if (!r.ok) {
-      const detail = await r.json().catch(() => ({}));
-      const error = Error(detail.error || "Page probe failed with HTTP " + r.status);
-      if (detail.code) error.code = detail.code;
-      throw error;
-    }
-    return r.json();
+    return postProbe("/probe-page", "Page probe", url, signal);
   };
 
   __lattice_env.enrichProfileSources = async function enrichProfileSources(ctx, specs = {}) {
@@ -736,7 +727,7 @@
     return function initializeSection() {
 
 
-  __lattice_env.VERSION = "2.2.0";
+  __lattice_env.VERSION = "2.2.1";
 
   // A loopback URL is only a transport location.  The local-proxy marker is
   // the verified capability; static localhost fixtures remain browser-only.

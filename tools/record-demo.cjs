@@ -1,5 +1,5 @@
 'use strict';
-// Records the README demo (docs/demo.gif) and screenshots (docs/screenshot-*.png)
+// Records the README demo (docs/demo.webp, an animated WebP made from a palette GIF with gif2webp) and screenshots (docs/screenshot-*.png)
 // from the real app with the made-up identifiers in tools/demo-data.json.
 // Flow: Text lookup -> result entity graph -> Add to case -> case workspace graph.
 // Needs Playwright (NODE_PATH) with Chromium (CHROMIUM_PATH) and ffmpeg on PATH.
@@ -123,10 +123,13 @@ async function freePort() { const s = net.createServer(); await new Promise(r =>
   const list = frames.map(x => `file '${x.f}'\nduration ${Math.max(0.08, x.hold).toFixed(2)}`).join('\n') + `\nfile '${frames[frames.length - 1].f}'\n`;
   const listFile = path.join(frameDir, 'list.txt'); fs.writeFileSync(listFile, list);
   const total = frames.reduce((s, x) => s + Math.max(0.08, x.hold), 0);
-  const palette = path.join(frameDir, 'palette.png'), gif = path.join(outDir, 'demo.gif');
+  const palette = path.join(frameDir, 'palette.png'), gif = path.join(frameDir, 'demo.gif'), webp = path.join(outDir, 'demo.webp');
   const width = Number(process.env.DEMO_WIDTH || 960);
   const ff = (args) => { const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...args], { encoding: 'utf8' }); if (r.status !== 0) throw new Error('ffmpeg failed: ' + r.stderr); };
   ff(['-f', 'concat', '-safe', '0', '-i', listFile, '-vf', `fps=10,scale=${width}:-1:flags=lanczos,palettegen=stats_mode=diff`, palette]);
   ff(['-f', 'concat', '-safe', '0', '-i', listFile, '-i', palette, '-t', total.toFixed(2), '-lavfi', `fps=10,scale=${width}:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, gif]);
-  console.log(JSON.stringify({ frames: frames.length, seconds: Math.round(total * 10) / 10, gif, gifBytes: fs.statSync(gif).size, frameDir }));
+  // Animated WebP keeps every frame and its timing at about a third of the GIF's size (needs gif2webp from the webp tools).
+  const w = spawnSync('gif2webp', ['-lossy', '-q', '80', '-m', '6', '-mixed', gif, '-o', webp], { encoding: 'utf8' });
+  if (w.status !== 0) throw new Error('gif2webp failed (install the webp tools): ' + (w.stderr || w.error));
+  console.log(JSON.stringify({ frames: frames.length, seconds: Math.round(total * 10) / 10, webp, webpBytes: fs.statSync(webp).size, frameDir }));
 })().catch(e => { console.error(e); process.exit(1); });

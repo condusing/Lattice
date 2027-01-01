@@ -2,6 +2,13 @@
 
 All notable changes to Lattice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lattice uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version lives in `build-version.json`; `node tools/sync-build.cjs` copies it into the static labels.
 
+## [2.2.1] - 2027-01-01
+
+### Changed
+
+- **Smaller download, nothing removed.** The README demo is now an animated WebP with the same frames and timing (1.9 MB to 0.7 MB), and the icons and screenshots are recompressed losslessly (pixel-identical). `tools/record-demo.cjs` writes the WebP directly.
+- **Less duplicated code.** Shared helpers now live in `shared/render-helpers.js` (escaping and section rendering for the Insights modules), `server/settings-file.cjs` (atomic settings writes for Anonymity and Local AI) and `tools/lib/harness.cjs` (the live-verify and probe scripts). The light-theme icon animation shares one timing and playback routine. Behaviour is unchanged; the animation was compared frame by frame.
+
 ## [2.2.0] - 2026-12-31
 
 ### Added

@@ -2,56 +2,31 @@
 // Spawns local-proxy.cjs (real network), drives the real UI, and reports what
 // actually happened. Not part of the offline suites — run on demand:
 //   node tools/deep-live-verify.cjs
-const { chromium } = require('playwright');
-const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const { ROOT, startProxy, launchBrowser, openPage, revealWorkbench, openDeep, waitDeepDone } = require('./lib/harness.cjs');
 
-const ROOT = path.resolve(__dirname, '..');
 const PORT = 3987;
 const SHOT = path.join(process.env.TEMP || ROOT, 'lattice-deep-live.png');
 
 (async () => {
-  const proxy = spawn('node', [path.join(ROOT, 'local-proxy.cjs')], {
-    env: { ...process.env, PORT: String(PORT) },
-    stdio: 'ignore',
-  });
-  const baseUrl = `http://127.0.0.1:${PORT}`;
-  let up = false;
-  for (let i = 0; i < 40 && !up; i++) {
-    try {
-      const res = await fetch(baseUrl + '/lattice.html');
-      if (res.ok) up = true; else break;
-    } catch (_) { await new Promise(r => setTimeout(r, 500)); }
-  }
-  if (!up) { console.error('local-proxy did not come up on :' + PORT); proxy.kill(); process.exit(1); }
-
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-  const p = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  const { proxy, baseUrl } = await startProxy(PORT);
+  const browser = await launchBrowser();
   const errors = [];
-  p.on('pageerror', e => errors.push(String(e)));
+  const p = await openPage(browser, { width: 1440, height: 960 }, errors);
 
   // Reveal the workbench (cold-start retry pattern).
-  await p.goto(baseUrl + '/lattice.html', { waitUntil: 'domcontentloaded' });
-  for (let i = 0; i < 6; i++) {
-    try { await p.getByRole('link', { name: /Open workbench/ }).click({ force: true, timeout: 2500 }); } catch (_) {}
-    try { await p.locator('#module-nav').waitFor({ state: 'visible', timeout: 2500 }); break; } catch (_) {}
-  }
-  if (!await p.locator('#module-nav').isVisible()) { console.error('workbench never revealed'); proxy.kill(); process.exit(1); }
+  if (!await revealWorkbench(p, baseUrl + '/lattice.html')) { console.error('workbench never revealed'); proxy.kill(); process.exit(1); }
 
   // Deep Dive module, real target mixing identifier kinds.
-  await p.locator('#module-nav .nav-item').filter({ hasText: 'Deep Dive' }).click({ force: true });
-  await p.locator('#deep-option').waitFor({ state: 'visible' });
+  await openDeep(p);
   await p.locator('#deep-budget').selectOption('80');   // keep the live run bounded
   await p.locator('#target-area').fill('contact: lattice-probe@example.org — github.com/lattice-probe');
   await p.waitForFunction(() => document.querySelectorAll('#deep-seeds .deep-seed-chip').length >= 2, null, { timeout: 10000 });
   console.log('seed chips:', await p.locator('#deep-seeds .deep-seed-chip').allTextContents());
 
   await p.locator('#textarea-button').click();
-  const done = await p.waitForFunction(
-    () => (window.__latticeLatestResult || {}).source === 'deep' && document.querySelector('#status-box')?.hidden === true,
-    null, { timeout: 420000 },
-  ).then(() => true, () => false);
+  const done = await waitDeepDone(p, 420000);
   if (!done) { console.error('deep run did not complete in 7 minutes'); await p.screenshot({ path: SHOT }); proxy.kill(); process.exit(1); }
 
   const summary = await p.evaluate(() => {

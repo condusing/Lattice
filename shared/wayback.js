@@ -19,9 +19,10 @@
  * Node and browser (window.LatticeWayback). Lookups take an injected fetch.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.LatticeWayback = factory();
-})(typeof globalThis === 'object' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./render-helpers.js'));
+  else root.LatticeWayback = factory(root.LatticeRenderHelpers);
+})(typeof globalThis === 'object' ? globalThis : this, function (R) {
+  var esc = R.esc, mdEsc = R.mdEsc;
   var SCHEMA = 'lattice-wayback/1';
   var NOTE = 'Pages a lookup found that now answer 404 or 410, with the Internet Archive\u2019s closest capture. A capture shows what the page held when it was archived, not that the account still exists or who runs it. No capture is unknown, never a negative: most pages are never archived. Nothing here changes a score or decides identity.';
   var API = 'https://archive.org/wayback/available?url=';
@@ -122,7 +123,6 @@
 
   // -------------------------------------------------------------- render
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function summary(w) {
     var c = w.counts;
     return c.links + ' gone link' + (c.links === 1 ? '' : 's') + ' \u00b7 ' + c.archived + ' archived' + (c.none ? ' \u00b7 ' + c.none + ' no capture' : '') + (c.unknown ? ' \u00b7 ' + c.unknown + ' unknown' : '');
@@ -138,14 +138,7 @@
     return '<section class="result-section lt-wayback" data-archived="' + w.counts.archived + '"><h3>Archived copies <span class="lt-agree-badge" data-state="single">' + w.counts.archived + ' of ' + w.counts.links + '</span></h3>' +
       '<p class="lt-wayback-sum">' + esc(summary(w)) + '</p><ul class="lt-wayback-list">' + w.items.map(rowHtml).join('') + '</ul><p class="result-note lt-wayback-note">' + esc(NOTE) + '</p></section>';
   }
-  function sectionElement(w, doc) {
-    var d = doc || (typeof document !== 'undefined' ? document : null);
-    var h = sectionHtml(w);
-    if (!d || !h) return null;
-    var t = d.createElement('template'); t.innerHTML = h;
-    return t.content.firstElementChild;
-  }
-  function mdEsc(s) { return String(s == null ? '' : s).replace(/([\\`*_[\]<>|])/g, '\\$1').replace(/\n+/g, ' '); }
+  function sectionElement(w, doc) { return R.toElement(sectionHtml(w), doc); }
   function markdownSection(w) {
     if (!w || !w.items || !w.items.length) return '';
     var out = ['## Archived copies', '', NOTE, '', summary(w), ''];

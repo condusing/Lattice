@@ -29,6 +29,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const G = require('../frontend/features/local-ai-grounding.js');
 const { breachMetadata } = require('./breach-redaction.cjs');
+const { writeJsonAtomic, lazyShared } = require('./settings-file.cjs');
 
 const PROVIDERS = Object.freeze({
   ollama: { name: 'Ollama', defaultUrl: 'http://127.0.0.1:11434' },
@@ -167,13 +168,7 @@ function create({ dataDir = null, file = 'local-ai.json' } = {}) {
   const cfgPath = dataDir ? path.join(dataDir, file) : null;
   let cfg = { ...DEFAULTS };
   try { if (cfgPath && fs.existsSync(cfgPath)) cfg = clean(JSON.parse(fs.readFileSync(cfgPath, 'utf8')) || {}, DEFAULTS); } catch { cfg = { ...DEFAULTS }; }
-  function persist() {
-    if (!cfgPath) return;
-    fs.mkdirSync(path.dirname(cfgPath), { recursive: true, mode: 0o700 });
-    const tmp = cfgPath + '.' + process.pid + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(cfg, null, 1), { mode: 0o600 });
-    fs.renameSync(tmp, cfgPath);
-  }
+  function persist() { if (cfgPath) writeJsonAtomic(cfgPath, cfg); }
   function status() { return { ...cfg, providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, { ...v }])), label: G.LABEL }; }
   function update(input = {}) { cfg = clean(input && typeof input === 'object' ? input : {}, cfg); persist(); return status(); }
 
@@ -219,15 +214,6 @@ function create({ dataDir = null, file = 'local-ai.json' } = {}) {
   return { status, update, models, summary, config: () => ({ ...cfg }), enabled: () => cfg.enabled };
 }
 
-let shared = null;
-function sharedInstance() {
-  if (!shared) {
-    let dir = null;
-    try { dir = require('./local-storage.cjs').dataDir; } catch {}
-    shared = create({ dataDir: dir });
-  }
-  return shared;
-}
-function setShared(inst) { shared = inst; }
+const { shared: sharedInstance, setShared } = lazyShared(create);
 
 module.exports = { create, shared: sharedInstance, setShared, validateBaseUrl, classifyHost, isLocalHost, clean, chatRequest, chatText, localRequest, PROVIDERS, DEFAULTS, MAX_RESPONSE };

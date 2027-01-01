@@ -1,7 +1,7 @@
 {
   "name": "lattice-desktop",
   "productName": "Lattice",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Lattice desktop app: runs the Lattice local server with Electron's bundled Node and opens it in a locked-down window.",
   "author": "the Lattice developers <latticetechsupport@gmail.com>",
   "license": "(Apache-2.0 OR GPL-3.0-only)",

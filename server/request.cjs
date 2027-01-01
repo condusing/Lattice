@@ -131,6 +131,12 @@ function hostAllowed(host, { probe = false, rdap = false, allowHost = null } = {
 function approxSameSite(hostA, hostB) {
   return String(hostA || '').toLowerCase().replace(/\.$/, '') === String(hostB || '').toLowerCase().replace(/\.$/, '');
 }
+// The error a failed decode surfaces: size cap, unsupported encoding, or corrupt data.
+function decodeFailure(e) {
+  if (e.code === 'ERR_BUFFER_TOO_LARGE') return new Error('Upstream response exceeds the configured limit');
+  if (String(e.message || '').startsWith('Unsupported upstream content-encoding')) return e;
+  return new Error('Failed to decompress upstream response');
+}
 // Decode an upstream body according to its Content-Encoding. HEAD responses
 // (and empty 204/304-style replies) legally carry the encoding header with no
 // payload: an empty body is returned as-is instead of failing the whole probe.
@@ -145,9 +151,7 @@ function decodeBody(raw, enc, maxResponseBytes) {
     else if (enc === 'br') decoded = zlib.brotliDecompressSync(raw, {maxOutputLength: maxResponseBytes});
     else throw new Error('Unsupported upstream content-encoding: ' + enc);
   } catch (e) {
-    if (e.code === 'ERR_BUFFER_TOO_LARGE') throw new Error('Upstream response exceeds the configured limit');
-    if (String(e.message || '').startsWith('Unsupported upstream content-encoding')) throw e;
-    throw new Error('Failed to decompress upstream response');
+    throw decodeFailure(e);
   }
   if (decoded.length > maxResponseBytes) throw new Error('Upstream response exceeds the configured limit');
   return decoded;
@@ -165,9 +169,7 @@ async function decodeBodyAsync(raw, enc, maxResponseBytes) {
     }
     throw new Error('Unsupported upstream content-encoding: ' + enc);
   } catch (e) {
-    if (e.code === 'ERR_BUFFER_TOO_LARGE') throw new Error('Upstream response exceeds the configured limit');
-    if (String(e.message || '').startsWith('Unsupported upstream content-encoding')) throw e;
-    throw new Error('Failed to decompress upstream response');
+    throw decodeFailure(e);
   }
 }
 // Provider CDNs (Cloudflare, Akamai, ...) commonly reject obvious

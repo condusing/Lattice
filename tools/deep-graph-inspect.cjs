@@ -1,26 +1,16 @@
 // Geometry/animation inspection of the deep graph render (offline, mocked fetch).
-const { chromium } = require('playwright');
 const path = require('path');
-const fs = require('fs');
-const { createServer } = require('node:http');
+const { ROOT, startFixtureServer, launchBrowser, openPage, revealWorkbench, openDeep } = require('./lib/harness.cjs');
 
-const ROOT = path.resolve(__dirname, '..');
 const SHOT_DIR = process.env.TEMP || ROOT;
 
 (async () => {
-  const server = createServer(require('../tests/helpers/fixture-server.cjs'));
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const base = 'http://127.0.0.1:' + server.address().port;
+  const { base, close } = await startFixtureServer();
 
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-  const p = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  await p.goto(base + '/lattice.html', { waitUntil: 'domcontentloaded' });
-  for (let i = 0; i < 6; i++) {
-    try { await p.getByRole('link', { name: /Open workbench/ }).click({ force: true, timeout: 2500 }); } catch (_) {}
-    try { await p.locator('#module-nav').waitFor({ state: 'visible', timeout: 2500 }); break; } catch (_) {}
-  }
-  await p.locator('#module-nav .nav-item').filter({ hasText: 'Deep Dive' }).click({ force: true });
-  await p.locator('#deep-option').waitFor({ state: 'visible' });
+  const browser = await launchBrowser();
+  const p = await openPage(browser, { width: 1440, height: 960 });
+  await revealWorkbench(p, base + '/lattice.html');
+  await openDeep(p);
   await p.locator('#target-area').fill('contact: lattice-probe@example.org and twitter.com/lattice-probe');
   await p.evaluate(() => {
     window.fetch = async (input, init = {}) => {
@@ -130,5 +120,5 @@ const SHOT_DIR = process.env.TEMP || ROOT;
   await p.screenshot({ path: path.join(SHOT_DIR, 'lattice-deep-rail.png'), clip: { x: 0, y: 0, width: 250, height: 960 } });
   console.log('shots:', path.join(SHOT_DIR, 'lattice-deep-graph-inspect.png'), '+', path.join(SHOT_DIR, 'lattice-deep-graph-inspect-full.png'), '+', path.join(SHOT_DIR, 'lattice-deep-rail.png'));
   await browser.close();
-  await new Promise(r => server.close(r));
+  await close();
 })().catch(e => { console.error('FATAL', e); process.exit(1); });

@@ -3,6 +3,24 @@
   loader.register("workbench", function (__lattice_env) {
     "use strict";
 
+  // "Profile page content" block: one table per fetched profile page excerpt.
+  const profilePageDetails = (pages, note, open = false) => {
+    const [pageDetails, pageBody] = __lattice_env.details("Profile page content");
+    if (open) pageDetails.open = true;
+    pageBody.append(__lattice_env.node("p", "result-note", note));
+    pages.forEach((page) => pageBody.append(__lattice_env.table({
+      site: page.site,
+      url: page.url,
+      title: page.title,
+      canonical: page.canonical,
+      "page content excerpt": page.pageExcerpt,
+      status: page.status,
+      capturedBytes: page.capturedBytes,
+      fetchedAt: page.fetchedAt,
+    })));
+    return pageDetails;
+  };
+
   __lattice_env.renderEmailAssociations = function renderEmailAssociations(root, r) {
     const sec = __lattice_env.section("Public email associations");
     sec.append(__lattice_env.node("p", "result-note", "Public profile and commit metadata are leads, not confirmed registrations or proof of ownership. GitHub searches may be incomplete or rate-limited."));
@@ -17,22 +35,7 @@
         if (source.completedAt) body.append(__lattice_env.node("p", null, `Checked: ${source.completedAt}`));
         body.append(__lattice_env.table(source.data || {}));
         const pages = Array.isArray(source.data?.profilePages) ? source.data.profilePages : [];
-        if (pages.length) {
-          const [pageDetails, pageBody] = __lattice_env.details("Profile page content");
-          pageDetails.open = true;
-          pageBody.append(__lattice_env.node("p", "result-note", "Only explicit provider-returned profile URLs are fetched. The text below is a bounded sanitized excerpt, not a complete page copy."));
-          pages.forEach((page) => pageBody.append(__lattice_env.table({
-            site: page.site,
-            url: page.url,
-            title: page.title,
-            canonical: page.canonical,
-            "page content excerpt": page.pageExcerpt,
-            status: page.status,
-            capturedBytes: page.capturedBytes,
-            fetchedAt: page.fetchedAt,
-          })));
-          body.append(pageDetails);
-        }
+        if (pages.length) body.append(profilePageDetails(pages, "Only explicit provider-returned profile URLs are fetched. The text below is a bounded sanitized excerpt, not a complete page copy.", true));
       } else body.append(__lattice_env.node("p", null, source.message || "No result available; this is not proof of absence."));
       sec.append(item);
     }
@@ -274,21 +277,8 @@
         if (s.data !== null && s.data !== undefined) {
           body.append(__lattice_env.table(s.data));
           const pages = Array.isArray(s.data?.profilePages) ? s.data.profilePages : [];
-          if (pages.length && r.source !== "email") {
-            const [pageDetails, pageBody] = __lattice_env.details("Profile page content");
-            pageBody.append(__lattice_env.node("p", "result-note", "Bounded sanitized page-text excerpts from explicit provider-returned profile URLs; raw HTML is not returned."));
-            pages.forEach((page) => pageBody.append(__lattice_env.table({
-              site: page.site,
-              url: page.url,
-              title: page.title,
-              canonical: page.canonical,
-              "page content excerpt": page.pageExcerpt,
-              status: page.status,
-              capturedBytes: page.capturedBytes,
-              fetchedAt: page.fetchedAt,
-            })));
-            body.append(pageDetails);
-          }
+          if (pages.length && r.source !== "email")
+            body.append(profilePageDetails(pages, "Bounded sanitized page-text excerpts from explicit provider-returned profile URLs; raw HTML is not returned."));
         }
         // Response evidence: provenance for what this card claims. Unknown
         // fields stay null instead of being invented (browser-only edition

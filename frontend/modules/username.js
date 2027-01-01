@@ -346,6 +346,18 @@
       return;
     }
     const e = encodeURIComponent(q);
+    // Manual search links plus the unchecked-variants note, whether or not the URL catalog ran.
+    const addManualLinks = () => {
+      for (const [n, u] of (window.OSINT_SITES && window.OSINT_SITES.manual) ||
+        [])
+        __lattice_env.link(ctx, n, u.replace("{u}", e));
+      __lattice_env.link(
+        ctx,
+        "Search exact handle",
+        "https://www.google.com/search?q=" + encodeURIComponent('"' + q + '"'),
+      );
+      if (variants.length) ctx.local.usernameVariants = { generated: variants, checked: false, note: "Variant guesses are checked with WhatsMyName content markers only when that catalog runs." };
+    };
     const githubKey = __lattice_env.isLocalPage && ctx.options.useKeyed ? await ctx.key("github") : null;
     const githubOptions = githubKey
       ? { headers: { Authorization: "Bearer " + githubKey } }
@@ -715,18 +727,10 @@
             "The large URL-status catalog was not selected. Its templates are not verified account integrations.",
         },
       };
-      for (const [n, u] of (window.OSINT_SITES && window.OSINT_SITES.manual) ||
-        [])
-        __lattice_env.link(ctx, n, u.replace("{u}", e));
-      __lattice_env.link(
-        ctx,
-        "Search exact handle",
-        "https://www.google.com/search?q=" + encodeURIComponent('"' + q + '"'),
-      );
+      addManualLinks();
       ctx.notes.push(
         "The large username URL-status catalog was not checked. API results and manual links remain separate; matching usernames do not establish identity.",
       );
-      if (variants.length) ctx.local.usernameVariants = { generated: variants, checked: false, note: "Variant guesses are checked with WhatsMyName content markers only when that catalog runs." };
       __lattice_env.finalizeUsernameIntel(ctx);
       return;
     }
@@ -896,15 +900,7 @@
           }
         : null,
     };
-    for (const [n, u] of (window.OSINT_SITES && window.OSINT_SITES.manual) ||
-      [])
-      __lattice_env.link(ctx, n, u.replace("{u}", e));
-    __lattice_env.link(
-      ctx,
-      "Search exact handle",
-      "https://www.google.com/search?q=" + encodeURIComponent('"' + q + '"'),
-    );
-    if (variants.length) ctx.local.usernameVariants = { generated: variants, checked: false, note: "Variant guesses are checked with WhatsMyName content markers only when that catalog runs." };
+    addManualLinks();
     __lattice_env.finalizeUsernameIntel(ctx);
     ctx.notes.push(
       "Matching usernames across platforms do not establish that the accounts belong to the same person. OpenAlex results are name candidates, not identity matches. Manual links have not been checked. Catalog results depend on third-party sites not blocking automated requests and change without notice.",
